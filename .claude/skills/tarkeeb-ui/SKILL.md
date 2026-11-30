@@ -41,10 +41,13 @@ Related third-party skills: `frontend-design`, `color-system`, `accessibility-au
 `/` → the Library (`library/LibraryPage.tsx`: Continue, books, vocab tiles, account menu) ·
 `/books/:bookSlug/:position` editor (position runs through the whole book) ·
 `/vocab/isms|verbs|particles` banks · `/terms` My terms · `/grammar`, `/grammar/overview`,
-`/grammar/<cx id>`, `/grammar/focus/<term id>` the Grammar map (`grammar/`: React Flow over core
-`grammar-graph`, ELK in a worker; **public**, outside the sign-in gate; motion rows 43–47 of the
-labelling handoff). Its search card and focus view (what uses a term, what fills it, "Can X be a
-Y?"): `docs/HANDOFF-grammar-search.md`, motion rows 48–58. Back on the banks and My terms goes to
+`/grammar/sarf`, `/grammar/<cx id>`, `/grammar/focus/<term id>` the Grammar map (`grammar/`: React
+Flow over core `grammar-graph`, ELK in a worker; **public**, outside the sign-in gate; motion rows
+43–47 of the labelling handoff). Its search card and focus view (what uses a term, what fills it,
+"Can X be a Y?"): `docs/HANDOFF-grammar-search.md`, motion rows 48–58. `/grammar/sarf` is word
+forms (the «الصرف» Sarf tab; `docs/HANDOFF-sarf.md` §7, core `grammar-graph/sarf.ts`): verb forms,
+kinds of noun, declension classes and their signs; a word class opens its focus view, a verb form
+its principal parts (`grammar/BabPanel.tsx`, under the search card; a sheet on a phone). Back on the banks and My terms goes to
 the Library when opened from there (router state `{ from: 'library' }`), else to the last
 sentence. Pages open at their top (`ScrollRestoration` in the root layout route).
 

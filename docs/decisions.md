@@ -1376,6 +1376,44 @@ made inside the spec:
   example lists only the bināʾ fields. The Inspector follows the registry; narrowing those two to
   nouns and verbs (and pronouns) is a registry change for its owner.
 
+The Grammar map's Ṣarf view (branch `sarf-map`, 2026-11-30; HANDOFF-sarf §7), choices inside the
+spec:
+
+- *Each band is laid out on its own* (`elk.ts`: a graph that keeps its order and has groups takes
+  `SEPARATE_CHILDREN`, its edges inside their group), *and ELK packs the three*: verbs on the
+  right, nouns to their left, the declension classes below. Why: ELK refuses model order across a
+  hierarchy (`INCLUDE_CHILDREN`), and the course's order matters (ن ض س ف ك ح, then II–X; رفع
+  نصب جر جزم); its model-order packing runs left to right, against the reading.
+- *The declension classes are blocks packed by ELK*, each class with its signs, not listed in
+  the registry's order. Why: that order is the matching order (most specific first), not a
+  reading order.
+- *Four node kinds* (`bab`, `branch`, `decl`, `sign`) and a `band` group. A verb form reads
+  «(ن) نَصَرَ يَنْصُرُ» (`babLabel` 'course' and the model verb) over the course's gloss; a sign
+  names its state under it (rafʿ…), so colour is never the only signal, and the other signs a
+  state allows (`also`) are in its card. The kinds' labels are the registry's (`babKinds`,
+  `attr/derivation`'s values); the bands are titled by the attributes `verb_form`, `derivation`
+  and `irab_sign`. A subclass sits under its parent (مصدر ميمي under مصدر), by the kind it
+  inherits (`derivationOf`).
+- *The verb form's panel sits under the search card*, in the column every view keeps clear, not
+  at the right edge, where it covered the forms it was opened from; a full-height modal sheet on
+  a phone. It is not in the address; a second click or Esc closes it. The model verb's tables
+  are its `tables` prop (`BabPanel`), filled at integration by the vocab workstream's
+  `vocab/BabTables.tsx`.
+- *The tab is «الصرف» Sarf*, the attribute group's pair, as the editor's tab; on a phone the pair
+  stacks so the three route tabs keep one row down to 320 px (the spec asks for 360). The Ṣarf
+  view keeps its camera like the map and the overview; a walk from it comes back to it ("Back to
+  Sarf").
+- *A node's details card shows only under `(hover: hover)` or on a focus a key moved*, in every
+  view of the map, and the map's `:hover` rules move under `(hover: hover)`. Was: a tap left a
+  card up on a phone. Why: HANDOFF-sarf §7 and the media-query rule.
+- *Every grammar-graph node is at least 42 px tall* (`metrics.ts` `MIN_H`, a one-line role
+  chip's), its lines centred. Was: 39 px for a one-line class (مصدر ميمي, اسم مصدر have no
+  English), 23 px at the reading zoom. Why: WCAG 2.2's 24 px in the canvas; the map's one-line
+  classes grow by 3 px.
+- *`npm run graph` writes `sarf.svg`*; the map's and the overview's files link to it ("Word
+  forms"), and the files leave out links to focus views, which they never write. In the app's
+  download a word class links to its focus view.
+
 ## Major versions at init (2026-11-20)
 
 Node 24 · npm 11 · TypeScript 7 · React 19 · React Router 8 · Vite 8 · @vitejs/plugin-react 6 ·
