@@ -88,6 +88,10 @@ Why it works (design-skills rationale):
 
 ## 3. Interaction spec — v2 · A · Vim ("cursor + verbs", 2026-11-27)
 
+> **The ṣarf pass** (`t`, ⋯ › Word forms; word forms, word by word) is not part of this flow: its
+> own state machine, keys and motion are in `docs/HANDOFF-sarf.md` §2 (rows S1–S7 in §9). Nothing
+> here changes for it, and `t` does nothing while the label popover is open.
+
 > **This section was rewritten for labelling flow v2, variant A · Vim**, the flow the user chose
 > on 2026-11-27 over B · Guided and C · Palette (the record, with the benchmark and the three
 > flows compared: `docs/labelling-flow-v2.md`). You decide **on the word** (anchored popovers),

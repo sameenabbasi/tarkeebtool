@@ -152,6 +152,43 @@ the end "Word forms: done."
   (`setBottomInset`). On its side the sheet docks beside the rail, 360 wide.
 - **iPad**: the desktop card with the touch rules.
 
+**As built** (`apps/web/src/editor/sarf/`: `sarfPass.ts` the reducer, `passModel.ts` its rows,
+`passRuntime.ts` its effects, `SarfPassCard.tsx` the card and the sheet's content; keys in
+`keymap.ts`, section "Word forms", mode `form`). The rules, numbered as the code and
+`sarfPass.test.ts` cite them:
+
+| # | From | Event | Guard | Action | To |
+|---|---|---|---|---|---|
+| P1 | off, closing | `START` | a word with rows: the cursor's, else the next in reading order (wrapping) | close any label menu; the cursor to it; announce | asking (its first row) |
+| P2 | off | `START` | none | announce "No word here has a form to record." | off |
+| P3 | asking | `PICK(row, v)` | `v` not recorded | commit (one undo step); remember the row | asking |
+| P4 | asking | `PICK` of the chosen value, `CLEAR` | something recorded | commit the clear (a tense or kind goes back to فعل / اسم) | asking |
+| P5 | asking | `SYNC` after a pick | a row after it | that row (a row the pick brought comes right after it) | asking |
+| P6 | asking | `SYNC` after a pick | it was the last row | as `NEXT_WORD`; a refused pick moves nothing | advancing |
+| P7 | asking | `SYNC` | the word is gone | the next word not visited (glide), else as P16 | asking, closing |
+| P8 | asking | `SYNC` | the word has no rows now | as `SKIP_WORD` ("no form to record") | advancing |
+| P9 | asking | `SYNC` | otherwise | the focused row stays, else the next one in the old order | asking |
+| P10 | asking | `NEXT_ROW` `PREV_ROW` `FOCUS_ROW` | — | the row moves (no wrap; Tab is native) | asking |
+| P11 | asking | `NEXT_WORD` | — | announce "w: n recorded. Next: x."; the advance (exit 100 + 80) | advancing |
+| P12 | asking | `SKIP_WORD` | — | announce "Skipped. Next: x."; the advance; nothing committed | advancing |
+| P13 | asking | `PREV_WORD` | — | the previous word with rows (wrapping); the glide only | asking |
+| P14 | asking, advancing | `CLICK_PART(p)` | `p` has rows | the glide to `p`; a word without says so and the pass stays | asking |
+| P15 | advancing | `ADVANCE` (timer, or a key typed ahead) | a word not visited, after `w` (wrapping) | the cursor to it; its rows fade in | asking |
+| P16 | advancing | `ADVANCE` | none left | "Word forms: done."; focus to the tile | closing |
+| P17 | advancing | `CLICK_PART`, `END`, `UNDO`, `CANCEL_ADVANCE` (Esc) | — | stop the advance first (Esc: only that) | per event |
+| P18 | asking, advancing | `END` | — | focus to the tile; the exit (100; 150 on a phone) | closing |
+| P19 | asking, advancing | `UNDO` (undo, redo) | — | stay on the word; its rows again (P9) | asking |
+| P20 | closing | `CLOSED` | — | — | off |
+
+Departures, each with its reason in decisions.md ("The ṣarf pass"): the advance goes to the next
+word the pass has *not been on*, so it visits every word once however it started or wandered; a
+key for a row during the advance brings the next word at once and acts there (the label flow's
+rule 16c), Esc only stops it; a long flat row keeps its first five values and the rest behind
+More…, a noun's kind is grouped by `derivation` with Other kinds… a search; on a phone the counter
+is the sheet's kicker (the sheet covers the chip's place for the whole pass); a tool, a label menu,
+⋯ and Contents end the pass; the toolbar's Vocab link became an icon button so the bar keeps one
+row with Word forms in it.
+
 ## 3. The ṣīgha grid (component)
 
 **Overview.** One control for the fourteen conjugations, laid out as the course's tables are

@@ -68,8 +68,9 @@ signed-out browser sets `test.use({ storageState: { cookies: [], origins: [] } }
   sections › squares, Library and Vocab bank; opens on the filter, else the current square; the
   squares, the tabs and the book list are each one roving Tab stop: arrows / h j k l, Enter, Esc
   back to the title). ‹ › and squares fade the card out first (`editor/goTo.ts`). Right: type
-  segmented control اسم/فعل/حرف, Role ▾ (focus comes back to it when its menu closes), Notes and
-  Inspector (icon buttons), Vocab link. On a phone the Contents panel is a full-height modal sheet
+  segmented control اسم/فعل/حرف, Role ▾ (focus comes back to it when its menu closes), Notes,
+  Inspector and Word forms (icon buttons; Word forms is the ṣarf pass's toggle, `aria-pressed`
+  while it runs), Vocab (an icon link, its name kept, so the bar keeps one row). On a phone the Contents panel is a full-height modal sheet
   (tabs, book, list and legend scroll as one; Library and Vocab bank in its footer); on touch its
   filter waits for a tap and the current square has focus.
 - **Sentence card**: paper, centred, max 1056px, grows downward; a layer appears only
@@ -79,7 +80,7 @@ signed-out browser sets `test.use({ storageState: { cookies: [], origins: [] } }
   the lines at Amiri 20/32).
   Uppercase caption row labels on the left. Header: "Sentence n", word/part count, reading
   picker (when the analysis has readings), advisory count, Relations (n) toggle, mode pill
-  (NORMAL · VISUAL (n) · RELATE … → ? · FILL · HINTS), status (Not started / "4 of 6 parts
+  (NORMAL · VISUAL (n) · RELATE … → ? · FILL · HINTS · «الصرف» WORD FORMS 3/7), status (Not started / "4 of 6 parts
   labelled" + bar / Complete pill), Export (spec JSON). Under the diagram, the which-key hint line
   (keys that apply now, from the keymap).
 - **The model is the tarkīb spec** (`docs/tarkib-spec`, `tarkeeb-domain` skill): parts are leaf
@@ -115,6 +116,18 @@ signed-out browser sets `test.use({ storageState: { cookies: [], origins: [] } }
   click a hole, then the part or group that fills it (`ui.filling`). Erase removes a hole.
 - **Relate**: two clicks → `label/RelationPopover.tsx` (the role's `expects_relation` first).
   **Implicit**: `ImplicitPopover.tsx` (مستتر presets, or محذوف/مقدر/في الفعل + optional text).
+- **The ṣarf pass** (`editor/sarf/`: `sarfPass.ts` the pure reducer, `passModel.ts` its rows,
+  `passRuntime.ts` its effects, `SarfPassCard.tsx`; docs/HANDOFF-sarf.md §2, state table "As
+  built"): a second walk, never a step of the labelling flow. `t` (Normal mode; nothing while the
+  label popover is open), the toolbar's Word forms, ⋯ › Word forms on a phone. It visits each
+  written word with rows (`passRows`, in ṣarf's scope) in reading order, asks its rows (the
+  subclass, then the `pass` attributes: chips of the course's pairs, the ṣīgha grid for a verb),
+  commits each pick at once (one undo step) and goes on by itself after the last row (exit 100 +
+  80, as the label flow's advance). Desktop and iPad: a card under the word in the label popover's
+  look, gliding to the next; a phone: the shared label sheet (EditorView keeps it up while the
+  pass runs). Its keys are the keymap's section "Word forms" (mode `form`: 1–9, h l, j k, Enter,
+  Delete, Space skip, Shift+Enter / PageUp, Esc). While it runs a click on a word goes to it; a
+  tool or a label menu ends it. It never counts toward progress.
 - **Inspector card** (`Inspector.tsx`, toolbar or I): class, the part's facts, facets (derived
   ones read-only), role/qualifiers/position override, relations, alternatives (role-only or a copy
   of a group) and readings, advisories with "I mean this" overrides. Every list is from the
@@ -141,7 +154,9 @@ signed-out browser sets `test.use({ storageState: { cookies: [], origins: [] } }
 - **On a phone** (`usePhone()`: compact, or short with touch; `docs/HANDOFF-mobile.md` §3a): the
   toolbar is the app bar (`AppBar` in `Toolbar.tsx`: ‹ · title ▾ · › · ⋯ `MoreMenu.tsx`), the tools
   are the action bar (`ActionBar.tsx`, a rail at the right edge on its side), the pill is the chip
-  above it (`ModeChip`), and the corner controls are not drawn (they are in ⋯). On a wide touch
+  above it (`ModeChip`), and the corner controls are not drawn (they are in ⋯). ⋯ has a Word forms
+  row (the ṣarf pass, in the label sheet; its kicker carries the counter, since the sheet covers
+  the chip's place); the action bar keeps its seven buttons. On a wide touch
   screen (iPad) the toolbar is two rows.
 - **Sheets on a phone** (`ui/Sheet.tsx`, mobile §4a–4g): every menu is a sheet over the action
   bar (which slides away), one at a time; on its side, docked beside the rail. Contents, the
@@ -206,8 +221,9 @@ opens the inspector. Text widths are measured in the browser (core stays DOM-fre
   h l ← → neighbours (RTL: ← is the next word), w b reading order, j ↓ parent, k ↑ child, 0 $,
   n N next/previous needing work, f hints, Enter = click, 1 2 3 type, r role, c construction,
   s split, o implied word, a relate, v visual (Space, g), x erase, . repeat, u / Ctrl+R undo/redo
-  (Ctrl/Cmd+Z too), i inspector, m notes, - collapse, [ ] sentences, ? key sheet. Esc: the advance
-  only → the menu → hints/fill/relate/visual → a waiting tool → the selection. No single key fires
+  (Ctrl/Cmd+Z too), i inspector, m notes, t word forms (the ṣarf pass), - collapse, [ ] sentences,
+  ? key sheet. Esc: the advance only → the menu → the ṣarf pass → hints/fill/relate/visual → a
+  waiting tool → the selection. No single key fires
   while typing, behind a modal, or inside a popover, menu or card. f hints only nodes on screen.
 - Keys outside the diagram (same table, section "Contents, vocab and terms", mode `list`;
   `ui/roving.ts`): h l ← → / k j ↑ ↓ / Home End through squares, tabs and rows (each list one

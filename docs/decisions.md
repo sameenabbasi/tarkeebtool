@@ -1451,6 +1451,48 @@ The vocab bank's facts (branch `sarf-vocab`, HANDOFF-sarf §5, §8), changes to 
 - *BabTables offers only the tables the slides give*: Command is the positive, literal one
   (`amr`); an enhanced form has no Command or Passive tab, (ك) no Passive.
 
+The ṣarf pass (branch `sarf-pass`, HANDOFF-sarf §2), choices made inside the spec:
+
+- *Who is visited*: a written word with rows from `passRows` that is in ṣarf's scope
+  (`isMutamakkin`); implied words never. Why: `passRows` alone still gives a جامد verb its ṣīgha
+  and voice rows, and §2a passes it over.
+- *The advance goes to the next word in reading order (wrapping) the pass has not been on*; with
+  none left it ends («Word forms: done.»). Why: started mid-sentence it still visits every word
+  once, and after ‹ or a click on another word it carries on where the learner left off.
+- *A key for a row during the advance brings the next word at once and acts there* (a digit picks
+  on it, Space skips it, Enter only arrives), as the label flow's rule 16c; Esc only stops the
+  advance (16b); a click, ×, undo stop it, then act (16). §2c read "cancels, then handles it".
+  Why: a digit after a cancel would edit the word just left.
+- *Choosing the chosen tense (or kind) again sets the class back to its root* (فعل, اسم), never
+  clears the type; a subclass is `class.set` alone, as the Inspector's class select: facts the
+  new subclass does not take stay, under "Not for this class". Why: the pass never touches the
+  labelling, and one pick is one undo step.
+- *Long rows*: a flat list of more than six values shows the registry's first five and keeps the
+  rest behind More… (the noun's number: §2b's five, then the attached classes and collectives);
+  the noun's kind is grouped by `derivation` (through the class's ancestors), the classes without
+  one behind Other kinds…, a search (core `searchTerms`); a recorded value behind either still
+  shows. Why: no list typed in the app, and the registry's order already puts the common first.
+- *Row captions*: the card's own English name (Tense, Ṣīgha, Voice, Ending, Form; Kind, Number,
+  Ṣarf, Cause), then the registry's Arabic; the subclass row's Arabic is `attr/tense`'s for a
+  verb and `attr/derivation`'s for a noun. A `pass` attribute the card does not name shows its
+  `en`. Digits (1–9) show on the focused row only.
+- *On a phone the counter is the sheet's kicker* ("Word forms · 3 of 7"), not a chip: the pass's
+  sheet is up for the whole pass and covers the chip's place above the action bar. The pill reads
+  «الصرف» · WORD FORMS 3/7 on the desktop and the iPad.
+- *What else ends the pass*: a tool (Split, Group…), a label menu opening (the type switch, a role
+  chip), ⋯ or Contents on a phone (one sheet at a time). A click on a word with no form says so
+  and the pass stays; a click on a group's label and press-and-hold do nothing while it runs; `t`
+  in its own mode stops it. Why: the pass never opens the labelling (§2c).
+- *The card is its own Floating UI card in the label popover's look*, not `Anchored`: it needs
+  the glide to the next word, a pinned footer and a body that scrolls past the room under the
+  word. `SheetContent` gains an optional pinned footer, a key handler and a back icon.
+- *On a phone the action bar, and its Undo, is under the sheet for the whole pass* (mobile §4a, as
+  during labelling); a second tap on the chosen chip clears it, and Ctrl/⌘+Z works with a
+  keyboard. §2c's "the action bar's Undo" holds once the sheet is down.
+- *The toolbar's Vocab link is an icon button on the desktop too* (as on the iPad), named
+  "Vocab". Was: icon and text. Why: with Word forms beside Notes and Inspector the bar needed
+  about 50 px more than its one row at 1440 had.
+
 ## Major versions at init (2026-11-20)
 
 Node 24 · npm 11 · TypeScript 7 · React 19 · React Router 8 · Vite 8 · @vitejs/plugin-react 6 ·

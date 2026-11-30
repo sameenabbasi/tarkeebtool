@@ -67,6 +67,7 @@ import { SplitPopover } from './SplitPopover.tsx';
 import {
   endPass,
   focusPass,
+  passOn,
   passUndo,
   setPassPhone,
   togglePass,
@@ -294,7 +295,7 @@ export function EditorView(p: EditorViewProps) {
   const overview = useDiagramView((s) => s.overview);
   // The overview shows the sentence's shape, not one word's menu: a sheet up goes down for it.
   useEffect(() => {
-    if (overview && phone && menuIsOpen()) dismissMenus();
+    if (overview && phone && (menuIsOpen() || passOn())) dismissMenus();
   }, [overview, phone]);
   const chip = useLinger(
     phone && !sheetUp && (mode !== 'normal' || picking)
