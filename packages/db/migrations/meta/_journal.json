@@ -71,6 +71,13 @@
       "when": 1795810026977,
       "tag": "0009_rename_harf_rada",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796055769461,
+      "tag": "0010_vocab_facts",
+      "breakpoints": true
     }
   ]
 }

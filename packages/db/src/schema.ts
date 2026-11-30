@@ -1,4 +1,4 @@
-import type { AnalysisDoc, BookContents } from '@tarkeeb/core';
+import type { AnalysisDoc, AttrValue, BookContents } from '@tarkeeb/core';
 import { sql } from 'drizzle-orm';
 import {
   boolean,
@@ -8,7 +8,6 @@ import {
   jsonb,
   pgTable,
   primaryKey,
-  smallint,
   text,
   timestamp,
   unique,
@@ -25,6 +24,12 @@ const timestamps = () => ({
     .$onUpdate(() => new Date()),
 });
 const textArray = (name: string) => text(name).array().notNull().default(sql`'{}'::text[]`);
+/**
+ * A vocab entry's facts: the same registry `attr/…` → value pairs a word carries (registry 0.3;
+ * docs/decisions.md "Ṣarf"). Checked by core's `entryFactsErrors` before it is written.
+ */
+const facts = () =>
+  jsonb('facts').$type<Partial<Record<string, AttrValue>>>().notNull().default({});
 
 /**
  * A learner's account. Books and sentences are shared; everything a learner makes (analyses,
@@ -212,6 +217,7 @@ export const vocabIsms = pgTable(
     brokenPlurals: textArray('broken_plurals'),
     english: text('english').notNull().default(''),
     root: textArray('root'),
+    facts: facts(),
     note: text('note'),
     ...timestamps(),
   },
@@ -226,25 +232,14 @@ export const vocabVerbs = pgTable(
     past: text('past').notNull(),
     present: text('present').notNull(),
     masdars: textArray('masdars'),
-    formKind: text('form_kind', { enum: ['simple', 'complex'] }).notNull(),
-    simplePattern: smallint('simple_pattern'),
-    complexForm: smallint('complex_form'),
     english: text('english').notNull().default(''),
     root: textArray('root'),
+    facts: facts(),
     note: text('note'),
     ...timestamps(),
   },
-  (t) => [
-    index('vocab_verbs_user_idx').on(t.userId),
-    check('vocab_verbs_form_kind_check', sql`${t.formKind} in ('simple', 'complex')`),
-    check('vocab_verbs_simple_pattern_range', sql`${t.simplePattern} between 1 and 6`),
-    check('vocab_verbs_complex_form_range', sql`${t.complexForm} between 2 and 10`),
-    check(
-      'vocab_verbs_form_consistency',
-      sql`(${t.formKind} = 'simple' and ${t.simplePattern} is not null and ${t.complexForm} is null)
-       or (${t.formKind} = 'complex' and ${t.complexForm} is not null and ${t.simplePattern} is null)`,
-    ),
-  ],
+  // The verb form (bāb) is a fact: `facts['attr/verb_form']`, a bab/ id (migration 0010).
+  (t) => [index('vocab_verbs_user_idx').on(t.userId)],
 );
 
 export const vocabParticles = pgTable(
@@ -254,6 +249,7 @@ export const vocabParticles = pgTable(
     userId: owner(),
     particle: text('particle').notNull(),
     meaning: text('meaning').notNull(),
+    facts: facts(),
     note: text('note'),
     ...timestamps(),
   },
