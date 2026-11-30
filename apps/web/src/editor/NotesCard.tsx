@@ -1,19 +1,30 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  type AttrMap,
   type Bank,
   blankEntry,
   classOf,
+  type EntryUse,
+  entryDifferences,
+  entryFacts,
+  entryUse,
+  type FactPhrase,
+  factName,
+  hasArabic,
   type IsmEntry,
+  type Op,
   type Part,
   type ParticleEntry,
   type VerbEntry,
 } from '@tarkeeb/core';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { api, BANK_SLUG } from '../app/api.ts';
 import { Button } from '../ui/Button.tsx';
 import { Chip } from '../ui/Chip.tsx';
 import { giveBack, panelEscape, useOpener } from '../ui/focus.ts';
+import { DUR, TOAST_HOLD, useLinger, useReducedMotion } from '../ui/motion.ts';
 import { Sheet, SheetFooter, SheetHead, SheetScroll, sheetPanel } from '../ui/Sheet.tsx';
+import { Toast } from '../ui/Toast.tsx';
 import { cleanEntry, IsmForm, ParticleForm, VerbForm } from '../vocab/forms.tsx';
 import type { CardSheet } from './Inspector.tsx';
 import styles from './NotesCard.module.css';
@@ -82,6 +93,16 @@ export function NotesCard({ part, bank, sheet }: { part: Part; bank: Bank; sheet
     setSaved(false);
   };
 
+  // "Use this entry" (HANDOFF-sarf §5): the saved entry's facts, onto this word, by the learner's
+  // own action only. Never on open, on save or on linking.
+  const node = useDoc((s) => s.doc?.nodes[part.id]);
+  const attrs = node && 'attrs' in node ? (node.attrs as AttrMap | undefined) : undefined;
+  const linked = note && note.bank === bank ? existing.data?.entry : undefined;
+  const facts = linked ? entryFacts(linked) : {};
+  const use = linked ? entryUse(part.id, part.wordClass, attrs, facts) : null;
+  const differs = linked ? entryDifferences(part.wordClass, attrs, facts) : [];
+  const using = useEntry(use);
+
   // Esc leaves a field, then closes the card; focus goes back to what opened it (the toolbar's
   // Notes, or the cursor for `m`). With focus inside, the editor's single keys don't fire.
   const opener = useOpener();
@@ -118,6 +139,43 @@ export function NotesCard({ part, bank, sheet }: { part: Part; bank: Bank; sheet
       {save.isPending ? 'Saving…' : 'Save to vocab bank'}
     </Button>
   );
+  const entryUseBlock = (using.shown || differs.length > 0) && (
+    <div className={styles.use}>
+      {using.shown && (
+        <>
+          <p className={styles.preview}>
+            {use ? <Preview use={use} /> : 'The word has its entry’s facts.'}
+          </p>
+          <Button
+            ref={using.button}
+            variant="secondary"
+            className={styles.useButton}
+            aria-disabled={!use || undefined}
+            aria-label={
+              use
+                ? `Use this entry: set ${use.count} ${use.count === 1 ? 'fact' : 'facts'}`
+                : 'Use this entry: nothing to set'
+            }
+            onClick={using.apply}
+          >
+            Use this entry
+          </Button>
+        </>
+      )}
+      {differs.length > 0 && (
+        <p className={styles.differs}>
+          Differs from its entry:{' '}
+          {differs.map((attr, i) => (
+            <Fragment key={attr}>
+              {i > 0 && ', '}
+              <Named text={factName(attr)} />
+            </Fragment>
+          ))}
+          .
+        </p>
+      )}
+    </div>
+  );
   const form = (
     <>
       {bank === 'ism' && <IsmForm value={draft as IsmEntry} onChange={change} />}
@@ -153,6 +211,7 @@ export function NotesCard({ part, bank, sheet }: { part: Part; bank: Bank; sheet
           />
           <SheetScroll>
             <p className={styles.meta}>{where}.</p>
+            {entryUseBlock}
             {form}
           </SheetScroll>
           <SheetFooter>
@@ -160,6 +219,7 @@ export function NotesCard({ part, bank, sheet }: { part: Part; bank: Bank; sheet
             {saveButton}
           </SheetFooter>
         </section>
+        {using.toast(true)}
       </Sheet>
     );
   }
@@ -190,7 +250,84 @@ export function NotesCard({ part, bank, sheet }: { part: Part; bank: Bank; sheet
         </div>
       </div>
 
+      {entryUseBlock}
       {form}
+      {using.toast(false)}
     </section>
   );
+}
+
+/** Text that may be Arabic (a fact the registry names only in Arabic), set as such. */
+const Named = ({ text }: { text: string }) =>
+  hasArabic(text) ? <span lang="ar">{text}</span> : text;
+
+const Phrase = ({ p }: { p: FactPhrase }) => (
+  <>
+    {p.name && `${p.name} `}
+    <Named text={p.value} />
+  </>
+);
+
+/** "Sets: root ب ي ع · form (ض) · Transitive; replaces: Intransitive." */
+function Preview({ use }: { use: EntryUse }) {
+  const list = (ps: FactPhrase[]) =>
+    ps.map((p, i) => (
+      // biome-ignore lint/suspicious/noArrayIndexKey: the phrases are positional.
+      <Fragment key={i}>
+        {i > 0 && ' · '}
+        <Phrase p={p} />
+      </Fragment>
+    ));
+  return (
+    <>
+      Sets: {list(use.sets)}
+      {use.replaces.length > 0 && <>; replaces: {list(use.replaces)}</>}.
+    </>
+  );
+}
+
+/**
+ * The button's life and its toast. The button shows while the entry has something to set and
+ * stays after it is used (focus stays on it, §5), until the card closes; Undo in the toast
+ * undoes that one step, only while it is still the last one.
+ */
+function useEntry(use: EntryUse | null) {
+  const button = useRef<HTMLButtonElement>(null);
+  const [used, setUsed] = useState(false);
+  const [toast, setToast] = useState<{ op: Op; count: number; n: number } | null>(null);
+  const [held, setHeld] = useState(false);
+  const reduced = useReducedMotion();
+  const shownToast = useLinger(toast, reduced ? 0 : DUR.fast);
+  useEffect(() => {
+    if (!toast || held) return;
+    const t = window.setTimeout(() => setToast(null), TOAST_HOLD);
+    return () => window.clearTimeout(t);
+  }, [toast, held]);
+
+  const apply = () => {
+    if (!use) return;
+    if (!useDoc.getState().apply(use.op)) return;
+    setUsed(true);
+    setToast((t) => ({ op: use.op, count: use.count, n: (t?.n ?? 0) + 1 }));
+  };
+  const undo = () => {
+    const { past, undo } = useDoc.getState();
+    if (toast && past.at(-1)?.op === toast.op) undo();
+    setToast(null);
+    setHeld(false);
+    button.current?.focus();
+  };
+  const render = (phone: boolean) =>
+    shownToast.value && (
+      <Toast
+        key={shownToast.value.n}
+        place={phone ? 'bar' : undefined}
+        state={shownToast.state}
+        onHold={setHeld}
+        action={{ label: 'Undo', onClick: undo }}
+      >
+        Applied {shownToast.value.count} {shownToast.value.count === 1 ? 'fact' : 'facts'}
+      </Toast>
+    );
+  return { button, shown: use !== null || used, apply, toast: render };
 }

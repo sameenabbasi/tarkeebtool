@@ -69,3 +69,46 @@
 .meta:where(p) {
   margin: 0;
 }
+
+/* "Use this entry" (HANDOFF-sarf §5): under the entry's summary line, its preview above the
+   outlined button (Save to vocab bank stays the one filled button). */
+.use {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
+
+.preview {
+  margin: 0;
+  font: var(--text-small);
+}
+
+.preview :lang(ar),
+.differs :lang(ar) {
+  font: var(--ar-label);
+  font-weight: 700;
+}
+
+.useButton[aria-disabled="true"] {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+/* Information only, never a block: where the word differs from its entry. */
+.differs {
+  margin: 0;
+  font: var(--text-small);
+  color: var(--text-muted);
+}
+
+/* On a phone (the sheet): one column, the button full width and 48 px. */
+@media (width < 640px) {
+  .use {
+    align-items: stretch;
+  }
+
+  .useButton {
+    min-height: var(--size-input);
+  }
+}
