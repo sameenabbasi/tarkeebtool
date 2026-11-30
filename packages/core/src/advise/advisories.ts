@@ -1,9 +1,10 @@
 /**
  * Advisories (spec §14 tier 2): computed live from the registry, never stored, never blocking.
  * Only overrides are stored, as `{rule, reason?}` on the node or edge; an overridden advisory
- * stays listed, muted, with its reason.
+ * stays listed, muted, with its reason. Families: content-model and role fit (here), one word's
+ * facts against the registry's tables (`leaf.ts`), agreement and transitivity (`agreement.ts`).
  */
-import type { CompositionNode, Id, Override } from '../model/doc.ts';
+import type { CompositionNode } from '../model/doc.ts';
 import { makeView, type View, type ViewSpec } from '../model/view.ts';
 import {
   type Condition,
@@ -13,17 +14,13 @@ import {
   slugOf,
   termLabel,
 } from '../registry/index.ts';
+import { type Advisory, valueLabel, withOverride } from './advisory.ts';
+import { pairAdvisories } from './agreement.ts';
 import { roleFit } from './compat.ts';
 import { cmMax, cmRequired, cmRoles, contentModel } from './contentModel.ts';
+import { valueAdvisories, wordAdvisories } from './leaf.ts';
 
-export interface Advisory {
-  /** Stable rule ID, used by overrides: `<term>#<check>[:<detail>]`. */
-  rule: string;
-  severity: 'info' | 'warn';
-  target: { node: Id } | { edge: Id };
-  message: string;
-  overridden?: Override;
-}
+export type { Advisory };
 
 /** Plain-language description of a failed condition, from its predicate and arguments. */
 export function describeCondition(c: Condition): string {
@@ -51,6 +48,13 @@ export function describeCondition(c: Condition): string {
       return `expects a ${list(c.role)} inside it`;
     case 'pred/sibling_class':
       return `expects its ${termLabel(String(c.role))} to be a ${list(c.class)}`;
+    case 'pred/governor_attr':
+      return `expects its governor's ${termLabel(String(c.attr))} to be ${(Array.isArray(c.value)
+        ? c.value
+        : [c.value]
+      )
+        .map((v) => valueLabel(String(c.attr), String(v)))
+        .join(' / ')}`;
     case 'pred/not':
       return `not: ${describeCondition(c.of as Condition)}`;
     case 'pred/any':
@@ -59,11 +63,6 @@ export function describeCondition(c: Condition): string {
       return c.pred;
   }
 }
-
-const withOverride = (a: Advisory, overrides: Override[] | undefined): Advisory => {
-  const o = overrides?.find((x) => x.rule === a.rule);
-  return o ? { ...a, overridden: o } : a;
-};
 
 /** Every advisory in one view of the document. */
 export function advisories(
@@ -88,8 +87,16 @@ export function advisories(
         ),
       );
     }
+    if (n.kind === 'leaf' || n.kind === 'implicit') {
+      // One word's facts against the registry's tables; none for a custom class (spec §14).
+      if (!(n.wordClass && isUserTerm(n.wordClass)))
+        out.push(...valueAdvisories(n), ...wordAdvisories(view, n));
+      continue;
+    }
+    out.push(...valueAdvisories(n));
     if (n.kind !== 'composition') continue;
     out.push(...compositionAdvisories(view, n));
+    out.push(...pairAdvisories(view, n));
   }
   return out;
 }
