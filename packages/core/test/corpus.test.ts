@@ -6,6 +6,7 @@ import { makeView } from '../src/model/view.ts';
 import { irab } from '../src/project/irab.ts';
 import { NARRATIVE_PROJECTION, narrative } from '../src/project/narrative.ts';
 import { projectionOf } from '../src/registry/index.ts';
+import { arabicWords, says } from './cite.ts';
 import { loadExample } from './examples.ts';
 
 interface Item {
@@ -20,28 +21,6 @@ interface Item {
   irab?: string[];
   gaps: { cite: string; why: string }[];
 }
-
-/**
- * The Arabic words of a line, in order: quoted words («…», “…”, "…") and everything that is not
- * Arabic are set aside; diacritics and tatweel are stripped and hamza and yaa forms folded.
- */
-function arabicWords(line: string): string[] {
-  return line
-    .normalize('NFC')
-    .replace(/«[^»]*»|“[^”]*”|"[^"]*"/g, ' ')
-    .replace(/[ً-ٰٟۖ-ۭـ]/g, '')
-    .replace(/[أإآٱ]/g, 'ا')
-    .replace(/ى/g, 'ي')
-    .split(/[^ء-ي]+/)
-    .filter(Boolean);
-}
-
-/** Do the cited words all appear, in order, in the line? */
-const says = (line: string[], cite: string[]) => {
-  let i = 0;
-  for (const w of line) if (w === cite[i]) i++;
-  return cite.length > 0 && i === cite.length;
-};
 
 const dirs = ['corpus', 'corpus-private'].map((d) => join(import.meta.dirname, d));
 const items: Item[] = dirs.flatMap((dir) =>
