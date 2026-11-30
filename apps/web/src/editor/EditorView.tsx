@@ -64,6 +64,16 @@ import { isTopGroup, nodeNeedsWork } from './nav.ts';
 import cardStyles from './SentenceCard.module.css';
 import { SentenceCard } from './SentenceCard.tsx';
 import { SplitPopover } from './SplitPopover.tsx';
+import {
+  endPass,
+  focusPass,
+  passUndo,
+  setPassPhone,
+  togglePass,
+  usePass,
+} from './sarf/passRuntime.ts';
+import { SarfPassCard } from './sarf/SarfPassCard.tsx';
+import { PASS_DONE, placeOf } from './sarf/sarfPass.ts';
 import { currentView, redo, undo, useDoc, useHistory, useUi, useView } from './store.ts';
 import { AppBar, type Tool, Toolbar } from './Toolbar.tsx';
 import { displayMode } from './vim.ts';
@@ -168,6 +178,9 @@ export function EditorView(p: EditorViewProps) {
   const flowPopover = useFlow((s) => s.popover);
   const split = useFlow((s) => s.split);
   const announcement = useFlow((s) => s.announcement);
+  // The ṣarf pass (docs/HANDOFF-sarf.md §2): its own walk, beside the labelling flow.
+  const pass = usePass();
+  const passRun = pass.phase === 'asking' || pass.phase === 'advancing';
 
   const selectedPart = view && ui.selected ? partOf(view, ui.selected) : undefined;
   const status = doc ? docStatus(doc) : 'not_started';
@@ -243,7 +256,13 @@ export function EditorView(p: EditorViewProps) {
   const groupNext = useFlow((s) => s.groupNext);
   const menuOpen = flowPopover?.phase === 'enter' || !!split || !!ui.popover;
   const partNext = phone && advancing && view ? nextUnlabelled(view, advancing) : null;
-  const sheetUp = phone && (menuOpen || !!partNext || !!groupNext);
+  // The pass renders into the same sheet, which stays up through its advance (timeline S-B).
+  const sheetUp = phone && (menuOpen || !!partNext || !!groupNext || passRun);
+  useEffect(() => setPassPhone(phone), [phone]);
+  // One thing at a time: a label menu opening (the type switch, a role chip) ends the pass.
+  useEffect(() => {
+    if (menuOpen && passRun) endPass();
+  }, [menuOpen, passRun]);
   const sheet = usePresence(sheetUp, reduced ? 0 : DUR.brisk);
   // The height the sheet covers: the diagram keeps the cursor 12 px above it (§4h) and the page
   // can scroll clear of it.
@@ -270,7 +289,7 @@ export function EditorView(p: EditorViewProps) {
   );
   const keySheet = usePresence(ui.keySheet, reduced ? 0 : DUR.normal);
 
-  const mode = displayMode(ui);
+  const mode = displayMode({ ...ui, form: passRun });
   const picking = mode === 'visual' || (mode === 'normal' && ui.tool === 'group');
   const overview = useDiagramView((s) => s.overview);
   // The overview shows the sentence's shape, not one word's menu: a sheet up goes down for it.
@@ -310,10 +329,12 @@ export function EditorView(p: EditorViewProps) {
 
   const onType = (t: WordType) => dispatch({ type: 'TOOLBAR_TYPE', wordType: t });
   const doUndo = () => {
+    passUndo();
     undo();
     dispatch({ type: 'UNDO' });
   };
   const doRedo = () => {
+    passUndo();
     redo();
     dispatch({ type: 'UNDO' });
   };
@@ -410,9 +431,11 @@ export function EditorView(p: EditorViewProps) {
               nothingLabelled: status === 'not_started',
               allLabelled: parts > 0 && labelled === parts && status !== 'complete',
               cursor: cursorKind(view, ui.selected),
+              pass: passRun ? 'on' : pass.done ? 'done' : null,
             })
           : null
       }
+      passDone={pass.done && !passRun}
       menuUp={menuUp !== null}
       mode={mode}
       cursor={cursorKind(view, ui.selected)}
@@ -482,6 +505,7 @@ export function EditorView(p: EditorViewProps) {
             onReading: (id) => useDoc.getState().setReading(id),
             onExport,
             onMessage: (text) => setMessage((m) => ({ text, n: (m?.n ?? 0) + 1 })),
+            onForms: togglePass,
           }}
         />
       ) : (
@@ -514,6 +538,8 @@ export function EditorView(p: EditorViewProps) {
           inspectorOpen={inspectorOpen}
           inspectorEnabled={canInspect(view, inspectId)}
           onInspector={() => ui.toggleInspector()}
+          formsOn={passRun}
+          onForms={togglePass}
         />
       )}
       <main
@@ -541,6 +567,7 @@ export function EditorView(p: EditorViewProps) {
               count={ui.picked.length}
               source={nameOf(ui.pending)}
               slot={fillingRole}
+              form={placeOf(pass.list, pass.partId)}
             />
           }
           onExport={onExport}
@@ -586,9 +613,16 @@ export function EditorView(p: EditorViewProps) {
               ui.select(target.id);
               ui.toggleInspector(true);
             }}
-            openPart={flowPopover?.phase === 'enter' ? flowPopover.partId : null}
+            openPart={
+              flowPopover?.phase === 'enter' ? flowPopover.partId : passRun ? pass.partId : null
+            }
             openGroup={groupOpen}
             onBackground={() => {
+              // The pass keeps its word; focus goes back into its card.
+              if (passRun) {
+                focusPass();
+                return;
+              }
               ui.setPending(null);
               ui.closePopover();
               useUi.setState({ mode: 'normal', picked: [], hints: null });
@@ -635,6 +669,7 @@ export function EditorView(p: EditorViewProps) {
       )}
       {phone && splitShown.value && splitWordOf(splitShown.value.wordIndex)}
       <LabelPopover view={view} />
+      <SarfPassCard view={view} />
       {groupShown.value && doc.nodes[groupShown.value.id] && (
         <GroupPopover
           key={groupShown.value.id}
@@ -733,6 +768,7 @@ function HintLine({
   fillingRole,
   refusal,
   allLabelled,
+  passDone,
 }: {
   /** On touch (any width, mobile §4i): the line in taps, from `tapHint`; null with a keyboard. */
   touch: string | null;
@@ -746,6 +782,8 @@ function HintLine({
   fillingRole: string | null;
   refusal: string | null;
   allLabelled: boolean;
+  /** The ṣarf pass has been through every word (docs/HANDOFF-sarf.md §2e). */
+  passDone: boolean;
 }) {
   const ar = (t: string) => (
     <span lang="ar" className={cardStyles.hintAr}>
@@ -795,6 +833,14 @@ function HintLine({
             </Button>
           </>
         )}
+      </>
+    );
+  }
+  if (mode === 'form') {
+    return (
+      <>
+        <span>Pick its form:</span>
+        {keys}
       </>
     );
   }
@@ -863,6 +909,16 @@ function HintLine({
       );
   }
   const sentence = mode === 'normal' && cursor === 'sentence';
+  if (passDone && mode === 'normal') {
+    return (
+      <>
+        <span>
+          {PASS_DONE} <Kbd>t</Kbd> starts again.
+        </span>
+        {keys}
+      </>
+    );
+  }
   return (
     <>
       {sentence && <span>{SENTENCE_NEXT}</span>}

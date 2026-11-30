@@ -36,6 +36,7 @@ import {
   Spline,
   SquareDashed,
   Undo2,
+  WholeWord,
   X,
   ZoomIn,
   ZoomOut,
@@ -81,6 +82,8 @@ const icons = {
   fit: Maximize,
   fullScreen: Expand,
   leaveFullScreen: Shrink,
+  /** Word forms: the ṣarf pass (docs/HANDOFF-sarf.md §2a). */
+  forms: WholeWord,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof icons;

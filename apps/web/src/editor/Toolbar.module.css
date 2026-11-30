@@ -120,8 +120,20 @@
   font-weight: 700;
 }
 
+/* Vocab is an icon button, named for assistive tech, as Notes, Inspector and Word forms are: with
+   Word forms beside them the bar keeps its one row at 1440 (docs/decisions.md "Ṣarf", the pass). */
 .vocab {
-  margin-inline-start: var(--space-sm);
+  width: var(--hit-target);
+  padding: 0;
+}
+
+.vocabText {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* ---------- iPad and other wide touch screens: two deliberate rows (mobile §3e, frame L) ----------
@@ -158,21 +170,6 @@
   /* A finger's 44 (mobile §2b.3). */
   .segment {
     height: var(--hit-target);
-  }
-
-  .vocab {
-    width: var(--hit-target);
-    margin-inline-start: 0;
-    padding: 0;
-  }
-
-  .vocabText {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 }
 

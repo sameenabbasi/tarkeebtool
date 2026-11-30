@@ -12,7 +12,7 @@ import { createPortal } from 'react-dom';
 import { create } from 'zustand';
 import { Button } from './Button.tsx';
 import { keepTabInside } from './focus.ts';
-import { Icon } from './Icon.tsx';
+import { Icon, type IconName } from './Icon.tsx';
 import { keyboardInset, onKeyboard } from './keyboard.ts';
 import { DUR, prefersReducedMotion, SHEET_CLOSE_AT, SHEET_FLICK } from './motion.ts';
 import styles from './Sheet.module.css';
@@ -341,6 +341,7 @@ export function SheetHead({
   heading,
   onBack,
   backLabel = 'Back',
+  backIcon = 'back',
   closeLabel = 'Close',
   onClose,
 }: {
@@ -353,6 +354,8 @@ export function SheetHead({
   heading?: ReactNode;
   onBack?: () => void;
   backLabel?: string;
+  /** The back button's icon (the ṣarf pass's ‹ previous word). */
+  backIcon?: IconName;
   closeLabel?: string;
   onClose: () => void;
 }) {
@@ -363,7 +366,7 @@ export function SheetHead({
           variant="ghost"
           iconOnly
           aria-label={backLabel}
-          icon={<Icon name="back" />}
+          icon={<Icon name={backIcon} />}
           className={styles.back}
           onClick={onBack}
         />
@@ -454,7 +457,14 @@ export interface SheetContentProps {
   title?: ReactNode;
   onBack?: () => void;
   backLabel?: string;
+  backIcon?: IconName;
   onClose: () => void;
+  /** Pinned under the body, in thumb reach (the ṣarf pass's Skip and Next ›). */
+  footer?: ReactNode;
+  /** Keys inside the content, before its own Esc (a handler that took the key prevents it). */
+  onKeyDown?: (e: KeyboardEvent<HTMLDivElement>) => void;
+  /** Marks the content for its owner (`data-sarf-pass`). */
+  data?: Record<`data-${string}`, string>;
   ref?: Ref<HTMLDivElement>;
   children: ReactNode;
 }
@@ -472,7 +482,11 @@ export function SheetContent({
   title,
   onBack,
   backLabel,
+  backIcon,
   onClose,
+  footer,
+  onKeyDown,
+  data,
   ref,
   children,
 }: SheetContentProps) {
@@ -500,7 +514,13 @@ export function SheetContent({
       data-swap={swap || undefined}
       inert={state === 'exit'}
       className={styles.content}
+      {...data}
       onKeyDown={(e) => {
+        onKeyDown?.(e);
+        if (e.defaultPrevented) {
+          keepTabInside(e, own.current);
+          return;
+        }
         if (e.key === 'Escape') {
           e.stopPropagation();
           onClose();
@@ -513,9 +533,11 @@ export function SheetContent({
         title={title}
         onBack={onBack}
         backLabel={backLabel}
+        backIcon={backIcon}
         onClose={onClose}
       />
       <div className={styles.body}>{children}</div>
+      {footer && <div className={styles.contentFooter}>{footer}</div>}
     </div>,
     slot,
   );

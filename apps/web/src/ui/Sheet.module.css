@@ -171,6 +171,18 @@
   pointer-events: none;
 }
 
+/* A menu's own footer, pinned under its body in thumb reach (the ṣarf pass's Skip and Next ›). */
+.contentFooter {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md) var(--space-md);
+  border-block-start: var(--border-thin) solid var(--border-subtle);
+  background: var(--surface-paper);
+}
+
 .body {
   flex: 1 1 auto;
   min-height: 0;

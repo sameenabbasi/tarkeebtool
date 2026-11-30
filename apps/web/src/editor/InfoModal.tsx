@@ -52,6 +52,15 @@ const STEPS: [string, ReactNode][] = [
       own label: <Kbd>Enter</Kbd> labels it.
     </>,
   ],
+  [
+    'Word forms',
+    <>
+      <Kbd>t</Kbd> (or Word forms in the toolbar) walks the words again, one at a time, and asks
+      each for its form: a verb’s tense, {ar('الصيغة')} and voice, a noun’s kind, number and{' '}
+      {ar('الصرف')}. A choice is recorded at once (<Kbd>1</Kbd>–<Kbd>9</Kbd> or a click);{' '}
+      <Kbd>Space</Kbd> skips a word, <Kbd>Esc</Kbd> stops. Particles are passed over.
+    </>,
+  ],
   RELATE,
   INSPECT,
   READ,
@@ -77,6 +86,14 @@ const STEPS_TOUCH: [string, ReactNode][] = [
       then Group them; say what they form ({ar('مركب إضافي')}, {ar('جار ومجرور')},{' '}
       {ar('جملة فعلية')}…) and their role. Groups build up from the words, bottom-up. When nothing
       else needs a label, tap the sentence’s own label.
+    </>,
+  ],
+  [
+    'Word forms',
+    <>
+      Word forms (in ⋯ on a phone) walks the words again, one at a time, and asks each for its form:
+      a verb’s tense, {ar('الصيغة')} and voice, a noun’s kind, number and {ar('الصرف')}. Tap it, or
+      Skip; the next word comes up by itself. Particles are passed over.
     </>,
   ],
   RELATE,

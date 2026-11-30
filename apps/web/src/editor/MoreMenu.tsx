@@ -20,6 +20,8 @@ export interface MoreMenuProps {
   onExport: (kind: ExportKind) => Promise<void>;
   /** A message for the learner ("Copied the text."): the editor shows it as a toast (§3a). */
   onMessage: (text: string) => void;
+  /** Word forms: the ṣarf pass, in the label sheet (docs/HANDOFF-sarf.md §2a). */
+  onForms: () => void;
 }
 
 type Page = 'main' | 'readings' | 'export' | 'settings';
@@ -95,6 +97,13 @@ export function MoreMenu(p: MoreMenuProps) {
         aria-pressed={p.inspector.open}
         disabled={!p.inspector.enabled}
         onClick={act(p.inspector.onToggle)}
+      />
+      <Row
+        row="forms"
+        icon="forms"
+        label="Word forms"
+        detail="each word’s form, word by word"
+        onClick={act(p.onForms)}
       />
       <Row
         row="relations"

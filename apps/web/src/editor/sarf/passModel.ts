@@ -26,7 +26,7 @@ import {
   valuesFor,
   type WordClass,
 } from '@tarkeeb/core';
-import { attrOp, pairLabel } from './sections.ts';
+import { attrOp } from './sections.ts';
 
 /**
  * The ṣarf pass's rows as the card draws them (docs/HANDOFF-sarf.md §2b): core `passRows` turned
@@ -79,7 +79,7 @@ export interface Chip {
 export interface ChipGroup {
   id: string;
   /** A heading over the chips («جامد · underived», the twelve causes' three headings). */
-  head?: string;
+  head?: { ar: string; en?: string };
   chips: Chip[];
 }
 
@@ -140,6 +140,11 @@ export const passWords = (view: View): Id[] =>
 export const rowKeys = (view: View, id: Id): RowKey[] =>
   visits(view, id) ? passRows(view, id).map(rowKey) : [];
 
+const headOf = (t: { ar: string; alt?: Value['alt']; en?: string }) => ({
+  ar: courseLabel(t),
+  ...(t.en ? { en: t.en } : {}),
+});
+
 const chipOfValue = (v: Value): Chip => ({
   value: v.id,
   ar: courseLabel(v),
@@ -176,7 +181,7 @@ function classRow(row: Extract<PassRow, { kind: 'class' }>): Omit<ChipRow, keyof
   const groups: ChipGroup[] = KINDS.flatMap((k) => {
     const of = row.options.filter((c) => derivationOf(c.id) === k).map(chipOfClass);
     const v = findValue(derivation?.values, k);
-    return of.length ? [{ id: k, ...(v ? { head: pairLabel(v) } : {}), chips: of }] : [];
+    return of.length ? [{ id: k, ...(v ? { head: headOf(v) } : {}), chips: of }] : [];
   });
   const rest = row.options.filter((c) => !derivationOf(c.id)).map(chipOfClass);
   return {
@@ -205,7 +210,7 @@ function attrRow(
         const chips = valuesFor(a, cls)
           .filter((v) => babOf(v.id)?.kind === k.id)
           .map((v) => ({ value: v.id, ar: v.ar, en: babLabel(v.id, 'course') }));
-        return chips.length ? [{ id: k.id, head: pairLabel(k), chips }] : [];
+        return chips.length ? [{ id: k.id, head: headOf(k), chips }] : [];
       }),
     };
   }
@@ -214,7 +219,7 @@ function attrRow(
     return {
       groups: row.values.map((v) => ({
         id: v.id,
-        ...(v.heading ? { head: pairLabel(v) } : {}),
+        ...(v.heading ? { head: headOf(v) } : {}),
         chips: choosableValues(v.heading ? (v.children ?? []) : [v]).map(chipOfValue),
       })),
     };

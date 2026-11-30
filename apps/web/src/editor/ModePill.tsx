@@ -1,16 +1,21 @@
+import { attributeGroups } from '@tarkeeb/core';
 import type { Mode } from './keymap.ts';
 import styles from './ModePill.module.css';
 
+/** «الصرف»: the registry's name for the ṣarf section, which the pass records. */
+const SARF = () => attributeGroups().find((g) => g.id === 'sarf')?.ar ?? '';
+
 /**
  * The cursor's mode, in the card header (A · Vim): NORMAL · VISUAL (2) · RELATE ذَهَبْ → ? · FILL
- * مجرور · HINTS. A status region, so a mode change is announced; colour is never the only signal
- * (the word names the mode).
+ * مجرور · HINTS · «الصرف» WORD FORMS 3/7 (the ṣarf pass). A status region, so a mode change is
+ * announced; colour is never the only signal (the word names the mode).
  */
 export function ModePill({
   mode,
   count = 0,
   source,
   slot,
+  form,
   className,
 }: {
   mode: Mode;
@@ -21,7 +26,28 @@ export function ModePill({
   source?: string | null;
   /** Fill: the slot's role. */
   slot?: string | null;
+  /** Form: the word's place among the words the pass visits (never the sentence's progress). */
+  form?: { n: number; m: number };
 }) {
+  if (mode === 'form') {
+    return (
+      <span
+        role="status"
+        className={[styles.pill, 'm-state', className].filter(Boolean).join(' ')}
+        data-mode={mode}
+      >
+        <bdi lang="ar" className={styles.ar}>
+          {SARF()}
+        </bdi>
+        <span className={styles.name}>· WORD FORMS</span>
+        {form && form.m > 0 && (
+          <span className={styles.extra}>
+            {form.n}/{form.m}
+          </span>
+        )}
+      </span>
+    );
+  }
   return (
     <span
       role="status"

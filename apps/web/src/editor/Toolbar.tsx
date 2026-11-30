@@ -63,6 +63,9 @@ export interface ToolbarProps {
   inspectorOpen: boolean;
   inspectorEnabled: boolean;
   onInspector: () => void;
+  /** The ṣarf pass is running (docs/HANDOFF-sarf.md §2a): Word forms shows pressed. */
+  formsOn: boolean;
+  onForms: () => void;
 }
 
 export function Toolbar(p: ToolbarProps) {
@@ -168,7 +171,21 @@ export function Toolbar(p: ToolbarProps) {
           icon={<Icon name="inspector" />}
           onClick={p.onInspector}
         />
-        <Link to="/vocab/isms" className={buttonClass('toolbar', false, styles.vocab)}>
+        <Button
+          variant="toolbar"
+          iconOnly
+          aria-label="Word forms"
+          aria-pressed={p.formsOn}
+          aria-keyshortcuts={ariaKeys('sarf')}
+          title="Word forms (T): each word’s form, word by word"
+          icon={<Icon name="forms" />}
+          onClick={p.onForms}
+        />
+        <Link
+          to="/vocab/isms"
+          title="Vocab banks"
+          className={buttonClass('toolbar', false, styles.vocab)}
+        >
           <Icon name="vocab" />
           <span className={styles.vocabText}>Vocab</span>
         </Link>
