@@ -5,6 +5,7 @@ import {
   narrative,
   openAdvisories,
   progress,
+  sarf,
   type View,
   writtenWords,
 } from '@tarkeeb/core';
@@ -16,7 +17,7 @@ import { Icon } from '../ui/Icon.tsx';
 import { type ExportKind, ExportMenu } from './ExportMenu.tsx';
 import { GeneratedText } from './GeneratedText.tsx';
 import styles from './SentenceCard.module.css';
-import type { SaveState } from './store.ts';
+import type { GeneratedTab, SaveState } from './store.ts';
 
 export interface SentenceCardProps {
   view: View;
@@ -33,8 +34,8 @@ export interface SentenceCardProps {
   /** Relation arcs: drawn or hidden (spec §15.3). */
   relationsShown?: boolean;
   onRelations?: () => void;
-  generated: 'irab' | 'tarkib';
-  onGenerated: (g: 'irab' | 'tarkib') => void;
+  generated: GeneratedTab;
+  onGenerated: (g: GeneratedTab) => void;
   /** The diagram. */
   children: ReactNode;
   /** Hint row under the diagram: the keys that apply now (which-key). */
@@ -69,6 +70,7 @@ export function SentenceCard({
   // A word with nothing labelled yet has nothing to say: its line is left out.
   const lines = useMemo(() => irab(doc, view).filter((l) => l.body !== '.'), [doc, view]);
   const story = useMemo(() => narrative(doc, view), [doc, view]);
+  const forms = useMemo(() => sarf(doc, view), [doc, view]);
   const open = useMemo(() => openAdvisories(advisories(doc, view)), [doc, view]);
   const words = writtenWords(doc).length;
   const readings = Object.values(doc.readings ?? {});
@@ -160,7 +162,13 @@ export function SentenceCard({
         {hint && <div className={styles.hint}>{hint}</div>}
         {/* Growth rule: the generated text is the last layer; it appears with the first role. */}
         {lines.length > 0 && (
-          <GeneratedText irab={lines} narrative={story} tab={generated} onTab={onGenerated} />
+          <GeneratedText
+            irab={lines}
+            narrative={story}
+            sarf={forms}
+            tab={generated}
+            onTab={onGenerated}
+          />
         )}
       </section>
     </AppearProvider>

@@ -4,9 +4,9 @@ import { open } from './routes.ts';
 /**
  * Screenshots of cards and pages (phase 5) for review and the canvas's "Built" row: the inspector,
  * notes, Contents, How it works and the key list as full-height sheets at 390 × 844, notes with the
- * keyboard up (simulated), the generated text's tabs and the toast; the iPad's cards and popovers
- * at 820 × 1180; the side sheets at 844 × 390. Only with SHOTS=<folder>, only in the `phone`
- * project:
+ * keyboard up (simulated), the generated text's tabs (the Sarf tab empty) and the toast; the
+ * iPad's cards and popovers at 820 × 1180; the side sheets at 844 × 390. Only with
+ * SHOTS=<folder>, only in the `phone` project:
  *   SHOTS=/tmp/shots npm run e2e:phone -w @tarkeeb/web -- screens
  */
 
@@ -84,9 +84,12 @@ test('cards screenshots', async ({ page: p }, info) => {
   await p.keyboard.press('?');
   await shot(p, 'keys-390');
   await close(p);
-  // The generated text: I'rab | Tarkib side by side.
+  // The generated text: I'rab | Tarkib | Sarf side by side; the Sarf tab while it is empty.
   await p.getByRole('tablist', { name: 'Generated text' }).scrollIntoViewIfNeeded();
   await shot(p, 'generated-390');
+  await p.getByRole('tab', { name: /Sarf/ }).tap();
+  await shot(p, 'generated-sarf-390');
+  await p.getByRole('tab', { name: /I'rab/ }).tap();
   // The toast: above the action bar (the clipboard allowed, as a learner's browser does).
   await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await open(p, '/preview/blank');

@@ -185,6 +185,9 @@ export type Popover =
   | { kind: 'preset' }
   | { kind: 'groupLabel'; id: Id; step: 'construction' | 'role'; query: string };
 
+/** The generated text's tab: the iʿrāb, the tarkīb narrative, or the «الصرف» section. */
+export type GeneratedTab = 'irab' | 'tarkib' | 'sarf';
+
 /** Autosave state, shown quietly in the card header. */
 export type SaveState =
   | { state: 'idle' }
@@ -227,7 +230,7 @@ interface UiState extends VimSlice {
   inspectorOpen: boolean;
   /** Relation types drawn on the diagram: all, or only those drawn this session (§15.3). */
   relations: 'all' | Set<string>;
-  generated: 'irab' | 'tarkib';
+  generated: GeneratedTab;
   /** Groups folded into one tile on the diagram (gap G8; view only, kept while on this sentence). */
   collapsed: ReadonlySet<Id>;
   save: SaveState;
@@ -248,7 +251,7 @@ interface UiState extends VimSlice {
   toggleInspector: (open?: boolean) => void;
   showRelation: (type: string) => void;
   toggleAllRelations: () => void;
-  setGenerated: (g: 'irab' | 'tarkib') => void;
+  setGenerated: (g: GeneratedTab) => void;
   toggleCollapsed: (id: Id) => void;
   setSave: (s: SaveState) => void;
   setRefusal: (r: string | null) => void;
@@ -277,7 +280,7 @@ const initialUi = {
   notesOpen: false,
   inspectorOpen: false,
   relations: new Set<string>() as 'all' | Set<string>,
-  generated: 'irab' as const,
+  generated: 'irab' as GeneratedTab,
   collapsed: new Set<Id>() as ReadonlySet<Id>,
   save: { state: 'idle' } as SaveState,
   refusal: null,

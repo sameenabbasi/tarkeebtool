@@ -1,5 +1,5 @@
-import { irab, makeView, narrative } from '@tarkeeb/core';
-import { render, screen, within } from '@testing-library/react';
+import { type AnalysisDoc, irab, makeView, narrative, sarf } from '@tarkeeb/core';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { examples } from '../app/examples.ts';
 import { GeneratedText } from './GeneratedText.tsx';
@@ -13,6 +13,7 @@ describe('GeneratedText', () => {
       <GeneratedText
         irab={irab(doc, view)}
         narrative={narrative(doc, view)}
+        sarf={[]}
         tab="irab"
         onTab={() => {}}
       />,
@@ -29,6 +30,7 @@ describe('GeneratedText', () => {
       <GeneratedText
         irab={irab(doc, view)}
         narrative={narrative(doc, view)}
+        sarf={[]}
         tab="tarkib"
         onTab={() => {}}
       />,
@@ -44,10 +46,72 @@ describe('GeneratedText', () => {
   });
 });
 
+describe('GeneratedText, the «الصرف» tab (docs/HANDOFF-sarf.md §6)', () => {
+  /** ex01 with كِتَابَ recorded as an active participle, its source verb, bāb and wazn. */
+  const withForms = (): AnalysisDoc => {
+    const d = structuredClone(doc);
+    const n = d.nodes['ex01:n3'];
+    if (n?.kind !== 'leaf') throw new Error('no leaf');
+    n.wordClass = 'class/ism_fail';
+    n.attrs = {
+      ...n.attrs,
+      'attr/lemma': 'كتب',
+      'attr/verb_form': 'bab/a_u',
+      'attr/wazn': 'فعال',
+    };
+    return d;
+  };
+  const card = (d: AnalysisDoc, tab: 'irab' | 'sarf', onTab = () => {}) => {
+    const v = makeView(d);
+    return render(
+      <GeneratedText
+        irab={irab(d, v)}
+        narrative={narrative(d, v)}
+        sarf={sarf(d, v)}
+        tab={tab}
+        onTab={onTab}
+      />,
+    );
+  };
+
+  it('is the third tab, there even when no word has a line', () => {
+    let picked = '';
+    card(doc, 'irab', ((t: string) => {
+      picked = t;
+    }) as () => void);
+    const tabs = screen.getAllByRole('tab').map((t) => t.textContent);
+    expect(tabs).toEqual(["الإعرابI'rab", 'التركيبTarkib', 'الصرفSarf']);
+    fireEvent.click(screen.getByRole('tab', { name: /Sarf/ }));
+    expect(picked).toBe('sarf');
+  });
+
+  it('says so in one muted line while no word records its form', () => {
+    card(doc, 'sarf');
+    expect(screen.queryByRole('list', { name: 'Sarf, word by word' })).toBeNull();
+    expect(screen.getByText(/No word has its form recorded yet/).textContent).toBe(
+      'No word has its form recorded yet: add it in the Inspector’s الصرف Sarf section.',
+    );
+  });
+
+  it("lists a line per word that records its form, as the I'rab lists its lines", () => {
+    const d = withForms();
+    card(d, 'sarf');
+    const list = screen.getByRole('list', { name: 'Sarf, word by word' });
+    expect(list.getAttribute('dir')).toBe('rtl');
+    expect(list.getAttribute('lang')).toBe('ar');
+    const items = within(list)
+      .getAllByRole('listitem')
+      .map((li) => li.textContent?.trim());
+    expect(items).toEqual(['كِتَابَ: اسم فاعل من كتب، باب نصر، وزنه فعال.']);
+    // The word in bold, in its case's colour, as on an I'rab line.
+    expect(within(list).getByText('كِتَابَ:').tagName).toBe('B');
+  });
+});
+
 describe('GeneratedText motion (§5d row 13)', () => {
   const lines = irab(doc, view);
   const at = (ls: typeof lines) => (
-    <GeneratedText irab={ls} narrative={[]} tab="irab" onTab={() => {}} />
+    <GeneratedText irab={ls} narrative={[]} sarf={[]} tab="irab" onTab={() => {}} />
   );
 
   it('keeps a removed line in place, marked to exit, then drops it', async () => {

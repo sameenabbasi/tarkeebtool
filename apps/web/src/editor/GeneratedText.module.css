@@ -64,6 +64,17 @@
   font-weight: 700;
 }
 
+/* The Sarf tab with no line yet: one muted line of UI chrome, the section named in its pair. */
+.empty {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--text-muted);
+}
+
+.emptyAr {
+  font: var(--ar-label);
+}
+
 /* The tarkīb narrative is English prose with Arabic terms: left to right, body font. */
 .narrative {
   align-self: stretch;
@@ -76,8 +87,8 @@
 }
 
 /* Phones: the card has no side padding (the diagram runs edge to edge), so the text pads itself.
-   The I'rab | Tarkib tabs sit side by side in one 44 px row (mobile §3a; the heading stays for
-   screen readers), the lines at Amiri 20/32. */
+   The I'rab | Tarkib | Sarf tabs sit side by side in one 44 px row (mobile §3a; HANDOFF-sarf §6;
+   the heading stays for screen readers), the lines at Amiri 20/32. */
 @media (width < 640px), (height < 500px) and (pointer: coarse) {
   .section {
     gap: var(--space-sm);
@@ -99,8 +110,20 @@
     flex-wrap: nowrap;
   }
 
+  /* Three tabs in 328 px (a 360 px screen): tighter padding and gaps, the Arabic at the compact
+     chip size. Each stays 44 px tall and wider than 44. */
   .header .tabs {
     flex-wrap: nowrap;
+    gap: var(--space-xs);
+  }
+
+  .header .tabs [role="tab"] {
+    gap: var(--space-xs);
+    padding: 0 var(--space-sm);
+  }
+
+  .header .tabs [role="tab"] [lang="ar"] {
+    font: var(--ar-chip-compact);
   }
 
   .list {

@@ -114,6 +114,18 @@ export const STATES: State[] = [
     },
   },
   {
+    // The generated text's third tab, empty (docs/HANDOFF-sarf.md §6): three tabs in one row.
+    name: 'sarf tab',
+    go: async (p) => {
+      await open(p, '/preview/examples/ex01');
+      const tab = p.getByRole('tab', { name: /Sarf/ });
+      await tab.scrollIntoViewIfNeeded();
+      await tab.tap();
+      await expect(p.getByText(/^No word has its form recorded yet/)).toBeVisible();
+      await settle(p);
+    },
+  },
+  {
     name: 'contents',
     go: async (p) => {
       await open(p, '/books/spec-examples/1');
