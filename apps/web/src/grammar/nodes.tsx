@@ -8,7 +8,7 @@ import {
   NodeToolbar,
   Position,
 } from '@xyflow/react';
-import type { CSSProperties } from 'react';
+import { type CSSProperties, useState } from 'react';
 import { Icon } from '../ui/Icon.tsx';
 import { DUR, usePresence } from '../ui/motion.ts';
 import type { GEdgeData, GGroupData, GNodeData, GraphFlowEdge } from './flow.ts';
@@ -23,15 +23,18 @@ function detailLines(title: string, en: string | undefined): { id: string; lines
 
 /**
  * A node of the grammar graph: a button (its click opens a construction, opens the node in place
- * or, in a focus view, walks to it), sized by core so the canvas and the SVG share one layout.
- * Hovering or focusing it shows its details and dims what it is not linked to. A focus view's
- * placeholder ("Takes nothing") is no button: there is nothing to do with it.
+ * or, in a focus view, walks to it; in the Ṣarf view a word class shows its links and a verb form
+ * its principal parts), sized by core so the canvas and the SVG share one layout. Hovering or
+ * focusing it dims what it is not linked to and shows its details card: under `(hover: hover)`,
+ * or on a focus a key moved (a tap never leaves a card up). A focus view's placeholder ("Takes
+ * nothing") is no button: there is nothing to do with it.
  */
 export function GraphNode({ id, data }: NodeProps<Node<GNodeData, 'gnode'>>) {
   const { g, box } = data;
   const ui = useGraphUi();
+  const [keyed, setKeyed] = useState(false);
   const dim = ui.lit !== null && !ui.lit.nodes.has(id);
-  const card = usePresence(ui.hovered === id && !g.placeholder, DUR.fast);
+  const card = usePresence(ui.hovered === id && !g.placeholder && (ui.cards || keyed), DUR.fast);
   const focus = ui.view.kind === 'focus';
   const action = actionOf(g, ui.view);
   const links = showsLinks(g, ui.view);
@@ -93,6 +96,7 @@ export function GraphNode({ id, data }: NodeProps<Node<GNodeData, 'gnode'>>) {
         data-dim={dim || undefined}
         data-centre={(focus && g.side === 'centre') || undefined}
         data-asked={ui.asked.has(id) || undefined}
+        data-chosen={(g.bab && ui.chosen === g.bab) || undefined}
         style={style}
         aria-label={
           focus && action === 'walk to it'
@@ -101,7 +105,7 @@ export function GraphNode({ id, data }: NodeProps<Node<GNodeData, 'gnode'>>) {
         }
         aria-current={focus && g.side === 'centre' ? 'true' : undefined}
         aria-keyshortcuts={links ? 'F' : undefined}
-        aria-expanded={g.toggle ? g.toggle.open : undefined}
+        aria-expanded={g.bab ? ui.chosen === g.bab : g.toggle ? g.toggle.open : undefined}
         onClick={() => ui.activate(g)}
         onPointerEnter={() => {
           ui.hover(id);
@@ -111,9 +115,14 @@ export function GraphNode({ id, data }: NodeProps<Node<GNodeData, 'gnode'>>) {
         onFocus={(e) => {
           ui.hover(id);
           ui.intent(g);
-          if (e.currentTarget.matches(':focus-visible')) ui.reveal(id);
+          const byKey = e.currentTarget.matches(':focus-visible');
+          setKeyed(byKey);
+          if (byKey) ui.reveal(id);
         }}
-        onBlur={() => ui.hover(null)}
+        onBlur={() => {
+          setKeyed(false);
+          ui.hover(null);
+        }}
       >
         <span lang="ar" dir="rtl" className={styles.ar}>
           {g.ar}

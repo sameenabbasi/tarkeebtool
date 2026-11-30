@@ -43,6 +43,7 @@ const shut = { families: new Set<string>(), classes: new Set<string>(), cats: ne
 const majrur = toFlow(await layoutGraph(focusGraph('role/majrur', shut), engine));
 // نص is used in nothing: its right side is a placeholder, placed by a hidden edge.
 const nass = toFlow(await layoutGraph(focusGraph('cx/nass', shut), engine));
+const sarf = toFlow(await layoutGraph(viewGraph({ kind: 'sarf' }), engine));
 
 const byId = (f: Flow | { nodes: Flow['nodes'] }, id: string) => f.nodes.find((n) => n.id === id);
 
@@ -139,6 +140,36 @@ describe('a focus view', () => {
     expect(fitsOn(majrur, { x: 10, y: 10, zoom: 1 }, big)).toBe(true);
     expect(fitsOn(majrur, { x: 10, y: 10, zoom: 1 }, big, 100)).toBe(false);
     expect(n?.data).toBeDefined();
+  });
+});
+
+describe('the Ṣarf view (HANDOFF-sarf §7, motion S11)', () => {
+  it('draws its three bands under its nodes, and every edge with a defined arrowhead', () => {
+    const bands = sarf.nodes.filter((n) => n.type === 'ggroup');
+    expect(bands.map((n) => n.id)).toEqual(['band:verbs', 'band:nouns', 'band:declensions']);
+    const defined = new Set(MARKERS.map(([id]) => id));
+    for (const e of sarf.edges) {
+      expect(e.data?.colour).toMatch(/^var\(--/);
+      expect(defined).toContain(e.data?.marker);
+    }
+    // A sign is drawn in its state's colour: its link from the class is the case's edge colour.
+    const e = sarf.edges.find((x) => x.target === 'decl/muthanna:rafa');
+    expect(e?.data?.colour).toBe('var(--case-raf-edge)');
+  });
+
+  it('from the map, the word classes both draw glide; the rest fade in where they are', () => {
+    const change: Change = { prev: folded, next: sarf };
+    const start = startFrame(change);
+    expect(byId(start, 'class/ism')?.position).toEqual(byId(folded, 'class/ism')?.position);
+    expect(byId(start, 'bab/a_u')?.className).toContain('m-graph-hidden');
+    expect(byId(start, 'bab/a_u')?.position).toEqual(byId(sarf, 'bab/a_u')?.position);
+    // Links fade (a ghost of the old ones), never drawn on.
+    expect(start.edges).toEqual([]);
+    const move = moveFrame(change);
+    expect(byId(move, 'class/ism')?.position).toEqual(byId(sarf, 'class/ism')?.position);
+    expect(byId(move, 'class/ism')?.className ?? '').not.toContain('m-graph-enter');
+    expect(byId(move, 'bab/a_u')?.className).toContain('m-graph-enter');
+    expect(byId(move, 'cx/jumla_ismiyya')?.className).toContain('m-graph-exit');
   });
 });
 

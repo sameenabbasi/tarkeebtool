@@ -1,11 +1,20 @@
-import { GRAPH_AR_PX, GRAPH_DASH, type GraphLegendEntry, graphLegend } from '@tarkeeb/core';
+import {
+  GRAPH_AR_PX,
+  GRAPH_DASH,
+  type GraphLegendEntry,
+  type GraphLegendVariant,
+  graphLegend,
+} from '@tarkeeb/core';
 import type { CSSProperties } from 'react';
 import styles from './GrammarPage.module.css';
 import graph from './Graph.module.css';
 import { GEOMETRY } from './geometry.ts';
 
-/** The key to the map: the same rows as the SVG's legend, plus the map's folded families. */
-export function Legend({ variant }: { variant: 'grammar' | 'overview' }) {
+/**
+ * The key to a view: the same rows as the SVG's legend (the map's, the overview's or the Ṣarf
+ * view's), plus, on the map, its folded families.
+ */
+export function Legend({ variant }: { variant: GraphLegendVariant }) {
   const rows = graphLegend(variant);
   if (variant === 'grammar')
     rows.splice(1, 0, [

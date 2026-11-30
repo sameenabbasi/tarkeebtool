@@ -16,6 +16,10 @@ export interface GraphUi {
   path: ReadonlySet<string> | null;
   /** The nodes standing for the asked term: the selected ring, dashed (focus view). */
   asked: ReadonlySet<string>;
+  /** The verb form whose principal parts are open beside the canvas (Ṣarf view): its ring. */
+  chosen: string | null;
+  /** Details cards only where a pointer hovers (`(hover: hover)`) or a key moved focus. */
+  cards: boolean;
   hover(id: string | null): void;
   /** A click (or Enter) on a node: open its construction, open or close it in place, or walk. */
   activate(g: GNode): void;
@@ -36,7 +40,10 @@ export function useGraphUi(): GraphUi {
 
 const sameView = (a: GraphView, b: GraphView) =>
   a.kind === b.kind &&
-  (a.kind === 'map' || a.kind === 'overview' || (b as { id?: string }).id === a.id);
+  (a.kind === 'map' ||
+    a.kind === 'overview' ||
+    a.kind === 'sarf' ||
+    (b as { id?: string }).id === a.id);
 
 /** What a click on the node does, in words (its details card and accessible name). */
 export function actionOf(g: GNode, view: GraphView): string | undefined {
@@ -47,6 +54,9 @@ export function actionOf(g: GNode, view: GraphView): string | undefined {
     if (g.side === 'centre') return undefined;
     return termOfNode(g) ? 'walk to it' : undefined;
   }
+  // The Ṣarf view: a verb form opens its principal parts, a word class its links.
+  if (g.bab) return 'see its principal parts';
+  if (g.to?.kind === 'focus') return 'show its links';
   if (g.toggle?.kind === 'family') return g.toggle.open ? 'hide its roles' : 'show its roles';
   if (g.toggle?.kind === 'class')
     return g.toggle.open ? 'hide its subclasses' : 'show its subclasses';

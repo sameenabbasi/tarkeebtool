@@ -31,6 +31,7 @@ it('the download is the full view as a standalone SVG, linking back to the page'
 it('names the file as npm run graph does', () => {
   expect(svgFileName({ kind: 'map' })).toBe('grammar.svg');
   expect(svgFileName({ kind: 'overview' })).toBe('overview.svg');
+  expect(svgFileName({ kind: 'sarf' })).toBe('sarf.svg');
   expect(svgFileName({ kind: 'construction', id: 'cx/idafa' })).toBe('idafa.svg');
   expect(svgFileName({ kind: 'focus', id: 'role/majrur' })).toBe('role-majrur.svg');
 });
@@ -44,4 +45,13 @@ it('a focus view downloads whole, its placeholder drawn and its hidden edge not'
   // One drawn edge per visible link: the placeholder's layout-only edge is left out.
   const drawn = viewGraph(view).edges.filter((e) => !e.hidden).length;
   expect(doc.querySelectorAll('path[marker-end]')).toHaveLength(drawn);
+});
+
+it('the Ṣarf view downloads whole; its word classes link to their links on the page', async () => {
+  const view = { kind: 'sarf' } as const;
+  const svg = graphSvgFile(view, await layoutGraph(viewGraph(view), engine), 'https://t.test');
+  const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+  expect(doc.querySelector('parsererror')).toBeNull();
+  expect(svg).toContain('href="https://t.test/grammar/focus/class/ism"');
+  expect(svg).toContain('attached to: takes that class’s signs');
 });

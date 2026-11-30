@@ -12,7 +12,7 @@ export function graphSvgFile(view: GraphView, layout: GraphLayout, origin: strin
   return graphSvg(view, layout, { link: (to) => `${origin}${viewPath(to)}`, fontCss });
 }
 
-/** The file name: grammar.svg, overview.svg or the construction's slug. */
+/** The file name: grammar.svg, overview.svg, sarf.svg, the construction's slug or the term's. */
 export const svgFileName = (view: GraphView) => viewFile(view).split('/').pop() as string;
 
 export async function downloadGraphSvg(view: GraphView) {

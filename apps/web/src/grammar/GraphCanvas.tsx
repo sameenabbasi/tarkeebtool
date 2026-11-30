@@ -21,6 +21,7 @@ import {
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { matchKey } from '../editor/keymap.ts';
 import { Button } from '../ui/Button.tsx';
+import { MEDIA, useMedia } from '../ui/breakpoints.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { cubicBezier, DUR, EASE, useReducedMotion } from '../ui/motion.ts';
 import { isField, modalUp } from '../ui/roving.ts';
@@ -112,6 +113,12 @@ export interface GraphCanvasProps {
   /** A focus view's answer: the path to light (term ids, role first) and the asked term. */
   path?: readonly string[] | null;
   asked?: string | null;
+  /**
+   * A side panel at the top right, beside the zoom controls (it stays in full screen): the Ṣarf
+   * view's verb form, `chosen`, whose node wears the selected ring.
+   */
+  aside?: ReactNode;
+  chosen?: string | null;
 }
 
 export function GraphCanvas(props: GraphCanvasProps) {
@@ -140,9 +147,12 @@ function Canvas({
   search,
   path,
   asked,
+  aside,
+  chosen = null,
 }: GraphCanvasProps) {
   const rf = useReactFlow();
   const reduced = useReducedMotion();
+  const cards = useMedia(MEDIA.hover);
   const box = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [frame, setFrame] = useState<Frame | null>(null);
@@ -481,6 +491,8 @@ function Canvas({
         : lighting && { nodes: lighting.nodes, edges: lighting.edges },
       path: lighting?.edges ?? null,
       asked: askedSet,
+      chosen,
+      cards,
       hover: (id) => setHovered(id),
       // A click during a change starts the next one from where this one was going.
       activate: onActivate,
@@ -495,6 +507,8 @@ function Canvas({
     near,
     lighting,
     askedSet,
+    chosen,
+    cards,
     onActivate,
     onCloseFamily,
     onIntent,
@@ -563,7 +577,8 @@ function Canvas({
             }}
             ariaLabelConfig={{ 'minimap.ariaLabel': 'Overview of the whole graph' }}
           >
-            <Panel position="top-right">
+            <Panel position="top-right" className={styles.topRight}>
+              {aside}
               <div className={styles.controls}>
                 <Button
                   variant="ghost"
@@ -663,11 +678,12 @@ function Canvas({
   );
 }
 
-/** A node's colour on the mini map: its case for roles and families, gold for the rest. */
+/** A node's colour on the mini map: its case for roles, families and signs, gold for the rest. */
 function miniColour(n: GraphFlowNode): string {
   if (n.type === 'ggroup') return 'transparent';
   const g = n.data.g;
-  if (g.kind === 'role' || g.kind === 'family') return `var(--case-${g.colour}-edge)`;
-  if (g.kind === 'cx') return 'var(--gold-600)';
+  if (g.kind === 'role' || g.kind === 'family' || g.kind === 'sign')
+    return `var(--case-${g.colour}-edge)`;
+  if (g.kind === 'cx' || g.kind === 'decl') return 'var(--gold-600)';
   return 'var(--gold-300)';
 }

@@ -6,6 +6,8 @@
   position: relative;
   width: 100%;
   height: 100%;
+  /* A size container: a side panel (the Ṣarf view's verb form) is never taller than the canvas. */
+  container-type: size;
   --xy-background-color: var(--surface-paper);
   --xy-minimap-background-color: var(--surface-paper);
   --xy-minimap-mask-background-color: var(--graph-fills-bg);
@@ -68,8 +70,10 @@
   cursor: pointer;
 }
 
-.node[data-action]:hover {
-  box-shadow: 0 0 0 var(--border-thin) var(--selected-ring);
+@media (hover: hover) {
+  .node[data-action]:hover {
+    box-shadow: 0 0 0 var(--border-thin) var(--selected-ring);
+  }
 }
 
 .node[data-dim] {
@@ -173,6 +177,40 @@
 .node[data-kind="ref"] {
   border-color: var(--gold-800);
   background: var(--gold-100);
+}
+
+/* ---------- the Ṣarf view (docs/HANDOFF-sarf.md §7; core svg.ts nodeStyle draws the same) ---------- */
+
+/* A verb form: its letter or numeral and its model verb. */
+.node[data-kind="bab"] {
+  border-color: var(--gold-700);
+  background: var(--gold-50);
+}
+
+/* A kind a class divides into: مجرد / مزيد, جامد / مصدر / مشتق. */
+.node[data-kind="branch"] {
+  border-color: var(--gold-700);
+  border-radius: var(--radius-pill);
+  background: var(--gold-100);
+}
+
+.node[data-kind="decl"] {
+  border: var(--border-tile) solid var(--gold-800);
+  border-radius: var(--radius-segmented);
+  background: var(--gold-100);
+}
+
+/* A declension class's sign in one state, in that state's case colour (named under it too). */
+.node[data-kind="sign"] {
+  border-color: var(--case-edge);
+  background: var(--case-fill);
+  color: var(--case-text);
+}
+
+/* The verb form whose principal parts are open beside the canvas. */
+.node[data-chosen] {
+  outline: var(--border-selected) solid var(--selected-ring);
+  outline-offset: var(--space-2xs);
 }
 
 /* ---------- a focus view (docs/HANDOFF-grammar-search.md §6c) ---------- */
@@ -312,8 +350,10 @@ button.groupHead {
   cursor: pointer;
 }
 
-button.groupHead:hover {
-  background: var(--graph-family-bg);
+@media (hover: hover) {
+  button.groupHead:hover {
+    background: var(--graph-family-bg);
+  }
 }
 
 .groupAr {
@@ -414,6 +454,13 @@ button.groupHead:hover {
 }
 
 /* ---------- chrome ---------- */
+
+/* The top right: a side panel, when one is open, then the zoom controls. */
+.topRight {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+}
 
 .controls {
   display: flex;

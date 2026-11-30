@@ -1,6 +1,7 @@
 import {
   alsoAllowedIn,
   arLabel,
+  attributeGroups,
   canFill,
   constructionLines,
   constructionOf,
@@ -14,6 +15,7 @@ import {
   registryCounts,
   registryLabel,
   roleCase,
+  sarfCounts,
 } from '@tarkeeb/core';
 import type { Viewport } from '@xyflow/react';
 import {
@@ -33,10 +35,11 @@ import { AppearProvider, useAppear } from '../render/appear.tsx';
 import { Button, buttonClass } from '../ui/Button.tsx';
 import { Crossfade } from '../ui/Crossfade.tsx';
 import { Icon } from '../ui/Icon.tsx';
-import { DUR, useExitList, usePresence } from '../ui/motion.ts';
+import { DUR, useExitList, useLinger, usePresence } from '../ui/motion.ts';
 import { isField, modalUp } from '../ui/roving.ts';
 import { Tabs } from '../ui/Tabs.tsx';
 import page from '../vocab/VocabPage.module.css';
+import { BabPanel } from './BabPanel.tsx';
 import { downloadGraphSvg } from './downloadGraphSvg.ts';
 import styles from './GrammarPage.module.css';
 import graph from './Graph.module.css';
@@ -109,11 +112,20 @@ function focusNode(id: string): boolean {
 
 const focusCanvas = () => document.querySelector<HTMLElement>('[data-graph-canvas]')?.focus();
 
+/** The views with a route tab of their own: the map, the overview and word forms. */
+const TABBED = ['map', 'overview', 'sarf'] as const;
+const tabOf = (v: GraphView | null) =>
+  v && (TABBED as readonly string[]).includes(v.kind) ? v.kind : '';
+
+/** Each tabbed view's key: the map's, the overview's or the Ṣarf view's own rows. */
+const LEGEND = { map: 'grammar', overview: 'overview', sarf: 'sarf' } as const;
+
 /**
- * The Grammar map: the registry as an interactive graph (React Flow), in four views: the whole
- * map, the constructions overview, one construction, and one term's links (the focus view, with
- * the search card's "Can X be a Y?"). One page for all of them, so moving between views animates
- * instead of reloading. Public; a signed-in learner's terms show too.
+ * The Grammar map: the registry as an interactive graph (React Flow), in five views: the whole
+ * map, the constructions overview, one construction, one term's links (the focus view, with the
+ * search card's "Can X be a Y?") and word forms (the Ṣarf view, docs/HANDOFF-sarf.md §7). One page
+ * for all of them, so moving between views animates instead of reloading. Public; a signed-in
+ * learner's terms show too.
  */
 export function GrammarPage() {
   const { '*': splat } = useParams();
@@ -121,6 +133,8 @@ export function GrammarPage() {
   const back = backTarget(location.state);
   const view = viewFromPath(splat);
   const base = baseState(location.state);
+  // The Inspector's section, in the course's pair («الصرف» Sarf), from the registry.
+  const sarf = attributeGroups().find((g) => g.id === 'sarf');
   return (
     <>
       <header className={page.bar}>
@@ -135,10 +149,17 @@ export function GrammarPage() {
         <div className={page.tools}>
           <Tabs
             label="Grammar views"
-            value={view?.kind === 'overview' ? 'overview' : view?.kind === 'map' ? 'map' : ''}
+            value={tabOf(view)}
             items={[
               { id: 'map', label: 'Map', href: GRAMMAR_PATH, state: base },
               { id: 'overview', label: 'Overview', href: `${GRAMMAR_PATH}/overview`, state: base },
+              {
+                id: 'sarf',
+                label: sarf?.en ?? 'Sarf',
+                labelAr: sarf?.ar,
+                href: viewPath({ kind: 'sarf' }),
+                state: base,
+              },
             ]}
           />
         </div>
@@ -191,6 +212,9 @@ function Grammar({ view }: { view: GraphView }) {
   const lastFocusOpen = useRef<FocusOpen>(CLOSED);
   const searchRef = useRef<HTMLInputElement>(null);
   const askRef = useRef<HTMLInputElement>(null);
+  /** The Ṣarf view's open verb form (its principal parts beside the canvas, a sheet on a phone). */
+  const [bab, setBab] = useState<string | null>(null);
+  const babShown = useLinger(view.kind === 'sarf' ? bab : null, DUR.fast);
 
   // ---- the focus view: its term, its question and answer, what it has open
   const focusId = view.kind === 'focus' ? view.id : null;
@@ -220,6 +244,9 @@ function Grammar({ view }: { view: GraphView }) {
   const base = baseState(location.state);
 
   const key = viewKey(view);
+  // Leaving the Ṣarf view closes its verb form.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the view (`key`) changes.
+  useEffect(() => setBab(null), [key]);
   const oKey =
     view.kind === 'map' ? openKey(open) : view.kind === 'focus' ? focusOpenKey(focusOpen) : '';
   const version = termsKey();
@@ -362,6 +389,16 @@ function Grammar({ view }: { view: GraphView }) {
         if (g.toggle.kind !== 'cat') toggle(g.toggle.kind, g.toggle.id, g.key);
         return;
       }
+      // The Ṣarf view: a verb form opens or closes its principal parts; a word class its links.
+      if (g.bab) {
+        const id = g.bab;
+        setBab((b) => (b === id ? null : id));
+        return;
+      }
+      if (g.to?.kind === 'focus') {
+        showLinksNow.current(g.to.id, g.key, nodeFocused());
+        return;
+      }
       if (g.to && viewKey(g.to) !== key) {
         motion.current = { anchor: g.key, grow: true };
         navigate(viewPath(g.to), { state: base });
@@ -387,7 +424,8 @@ function Grammar({ view }: { view: GraphView }) {
       if (g.toggle) {
         if (g.toggle.kind !== 'cat')
           layoutAhead({ kind: 'map' }, asMapOpen(flip(open, g.toggle.kind, g.toggle.id)), true);
-      } else if (g.to && viewKey(g.to) !== key) layoutAhead(g.to, undefined, true);
+      } else if (g.to?.kind === 'focus') layoutAhead(g.to, walkOpen(g.to.id, null), true);
+      else if (g.to && viewKey(g.to) !== key) layoutAhead(g.to, undefined, true);
     },
     [view, focusOpen, askedId, open, key],
   );
@@ -433,12 +471,15 @@ function Grammar({ view }: { view: GraphView }) {
         } else if (focusId) {
           e.preventDefault();
           leaveNow.current();
+        } else if (bab) {
+          e.preventDefault();
+          setBab(null);
         }
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [focusId, askedId]);
+  }, [focusId, askedId, bab]);
 
   // ---- the live region (§8): a pick or a walk, an answer, the results count
   const announce = useCallback(
@@ -503,6 +544,8 @@ function Grammar({ view }: { view: GraphView }) {
               </p>
             )}
           </div>
+        ) : view.kind === 'sarf' ? (
+          <SarfTitles />
         ) : (
           <div className={styles.titles}>
             <h2 id="grammar-view-title" className={styles.title}>
@@ -546,7 +589,7 @@ function Grammar({ view }: { view: GraphView }) {
               </Button>
             </>
           )}
-          {(view.kind === 'map' || view.kind === 'overview') && (
+          {tabOf(view) && (
             <Button
               variant="text"
               aria-expanded={legend}
@@ -574,14 +617,14 @@ function Grammar({ view }: { view: GraphView }) {
               : 'The whole view at full size, with every family and word class open.'}
           </span>
         </div>
-        {legendPresence.mounted && (view.kind === 'map' || view.kind === 'overview') && (
+        {legendPresence.mounted && tabOf(view) && (
           <div
             id="grammar-legend"
             className={styles.legendBox}
             data-motion={legendMoved ? 'pop' : undefined}
             data-state={legendPresence.state}
           >
-            <Legend variant={view.kind === 'map' ? 'grammar' : 'overview'} />
+            <Legend variant={LEGEND[view.kind as keyof typeof LEGEND]} />
           </div>
         )}
       </section>
@@ -596,6 +639,14 @@ function Grammar({ view }: { view: GraphView }) {
           status={status}
           path={path}
           asked={askedId}
+          chosen={babShown.state === 'enter' ? (babShown.value ?? null) : null}
+          aside={
+            babShown.value && (
+              // tables={<BabTables … />}: the model verb's conjugation tables (HANDOFF-sarf §8c),
+              // the vocab workstream's vocab/BabTables.tsx, wired in at integration.
+              <BabPanel id={babShown.value} state={babShown.state} onClose={() => setBab(null)} />
+            )
+          }
           search={
             <GraphSearch
               centre={centre}
@@ -707,6 +758,33 @@ function Crumb({ exiting = false, children }: { exiting?: boolean; children: Rea
       <span aria-hidden="true">›</span>
       {children}
     </span>
+  );
+}
+
+/** The Ṣarf view's heading: what it draws and what a click does (HANDOFF-sarf §7). */
+function SarfTitles() {
+  const sarf = attributeGroups().find((g) => g.id === 'sarf');
+  return (
+    <div className={styles.titles}>
+      <h2 id="grammar-view-title" className={styles.title}>
+        {sarf && (
+          <span lang="ar" dir="rtl" className={styles.titleAr}>
+            {sarf.ar}
+          </span>
+        )}
+        <span>Word forms</span>
+      </h2>
+      <p className={styles.line}>
+        {registryLabel()} · {sarfCounts()}
+      </p>
+      <p className={styles.line}>
+        Three bands, each right to left: verbs → simple and enhanced → the verb forms, each its
+        model verb; nouns → underived, source noun, derived → their word classes; each declension
+        class → its sign in each state, in the state’s colour (an attached class points to the class
+        whose signs it takes). Click a word class for its links, a verb form for its principal
+        parts.
+      </p>
+    </div>
   );
 }
 

@@ -1,0 +1,138 @@
+/* A verb form's principal parts (docs/HANDOFF-sarf.md §7): a card beside the canvas on a wide
+   screen (in the canvas's top-right panel, so it stays in full screen), a full-height sheet on a
+   phone. The canvas is a size container: the card is never taller than it. */
+
+.aside {
+  display: flex;
+  flex-direction: column;
+  width: min(calc(var(--width-graph-card) + var(--space-xl) + var(--space-sm)), 45cqw);
+  max-height: calc(100cqh - 2 * var(--space-md));
+  overflow: hidden;
+  border: var(--border-thin) solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+  background: var(--surface-paper);
+  box-shadow: var(--shadow-pop);
+  color: var(--text-ink);
+  pointer-events: all;
+}
+
+.aside:focus {
+  outline: none;
+}
+
+.aside:focus-visible {
+  box-shadow:
+    var(--shadow-pop),
+    0 0 0 var(--glow-ring) var(--selected-glow);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-sm) var(--space-xs) var(--space-md);
+  border-bottom: var(--border-thin) solid var(--border-subtle);
+}
+
+.titles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+  padding-top: var(--space-xs);
+}
+
+.kicker {
+  color: var(--text-muted);
+  font: var(--text-caption);
+  letter-spacing: var(--caption-tracking);
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+}
+
+.titleAr {
+  font: var(--ar-title);
+}
+
+.en {
+  margin: 0;
+  color: var(--text-muted);
+  font: var(--text-small);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.sheetBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+/* ---------- the principal parts ---------- */
+
+.parts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-md);
+  min-height: var(--hit-target);
+  padding-block: var(--space-xs);
+  border-bottom: var(--border-thin) solid var(--border-subtle);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.partAr {
+  font: var(--ar-label);
+}
+
+.partEn {
+  color: var(--text-muted);
+  font: var(--text-small);
+}
+
+.value {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0;
+}
+
+.ar {
+  font: var(--ar-chip);
+}
+
+.forms {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2xs) var(--space-sm);
+}
+
+.meaning {
+  font: var(--text-body);
+}

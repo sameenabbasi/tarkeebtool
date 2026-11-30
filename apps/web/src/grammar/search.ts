@@ -131,6 +131,7 @@ const isOrigin = (v: unknown): v is GraphView => {
   return (
     k === 'map' ||
     k === 'overview' ||
+    k === 'sarf' ||
     (k === 'construction' && typeof (v as { id?: unknown }).id === 'string')
   );
 };
@@ -165,16 +166,18 @@ export function crumbsOf(trail: readonly string[], max = 3) {
   };
 }
 
-/** The origin crumb's words: "Map", "Overview" or the construction's English name. */
+/** The origin crumb's words: "Map", "Overview", "Sarf" or the construction's English name. */
 export function originLabel(v: GraphView): string {
   if (v.kind === 'overview') return 'Overview';
+  if (v.kind === 'sarf') return 'Sarf';
   if (v.kind === 'construction') return graphTermOf(v.id)?.en ?? v.id;
   return 'Map';
 }
 
-/** "Back to the map", "Back to the overview", "Back to nominal sentence". */
+/** "Back to the map", "Back to the overview", "Back to Sarf", "Back to nominal sentence". */
 export function backToLabel(v: GraphView): string {
   if (v.kind === 'overview') return 'Back to the overview';
+  if (v.kind === 'sarf') return 'Back to Sarf';
   if (v.kind === 'construction') return `Back to ${graphTermOf(v.id)?.en ?? 'its diagram'}`;
   return 'Back to the map';
 }
