@@ -1342,6 +1342,40 @@ Checks that read the ṣarf layer (branch `sarf-advise`; SPEC §14 "Advisory fam
   the `attr/transitivity` value ids. Why: no registry field holds it yet; an `objects` field on
   each value would move it into the registry.
 
+The Inspector's sections and the ṣīgha grid (branch `sarf-inspector`, HANDOFF-sarf §3–§4), choices
+made inside the spec:
+
+- *A command verb's absent cells come from core* (`absentCells(cls)` in `sarf/sigha.ts`: a
+  `class/fiil_amr` has only the `amr` table's cells, #7–#12). Why: the grid's `disabled` for the
+  Inspector and the pass alike, and the class → table link is grammar, so it lives in core.
+- *The grid's course number sits in the cell's reading-start corner*, not above the pronoun. Why:
+  at 64 px the pronoun's vowel marks ran into "#3"; the corner keeps the spec's cell size.
+- *On a phone the grid's cells share the width beside a 56 px header* (at least 84 px a cell at 360
+  wide). Why: §3's 3 × 92 + 76 does not fit in 360 − 2 × 16.
+- *Row headers read "3rd M" from the registry* (the person's `en` up to its first space, the
+  gender's initial), with "3rd person, Masculine" for screen readers. Why: nothing typed in the
+  component.
+- *`1` waits 600 ms (`DIGIT_WAIT`, ui/motion.ts) for 0–4 before it chooses #1*; any other key, or
+  leaving the grid, chooses #1 at once. Why: one pick, one op (never #1 then #12), and the pass's
+  advance must not fire on the `1` of `12`.
+- *Field captions are the course's Arabic, then the attribute's `en`* («الصرف · triptote or
+  diptote»); options are value pairs; verb forms read «نَصَرَ يَنْصُرُ · (ن)» under the registry's
+  two kinds (`babKinds`) as option groups.
+- *An open attribute that has values (سبب البناء، سبب التقدير، سبب الحذف) is a select*; a recorded
+  value outside the list shows as an extra option. A field whose `when` no longer holds stays while
+  it is recorded, so it can be cleared.
+- *The root is recorded when focus leaves its boxes, or on Enter* (one undo step), not per letter;
+  a letter moves focus to the next box.
+- *«المعجم» opens by itself whenever something in it is recorded*, even if the learner last shut
+  it; their "open" keeps it open for every word. «الإعراب» and «الصرف» follow the learner's last
+  choice (open at first). Keys: `tarkeeb.inspector.<group>`.
+- *"Use" records only the suggested facts not yet recorded*, as one batch; once all are, the
+  suggestion goes.
+- *A حرف shows العدد (ṣarf) and الجنس and المجموعة المعجمية (dictionary) besides its bināʾ
+  fields*, because attributes.yaml gives `attr/number` and `attr/gender` no `applies_to`; §4's
+  example lists only the bināʾ fields. The Inspector follows the registry; narrowing those two to
+  nouns and verbs (and pronouns) is a registry change for its owner.
+
 ## Major versions at init (2026-11-20)
 
 Node 24 · npm 11 · TypeScript 7 · React 19 · React Router 8 · Vite 8 · @vitejs/plugin-react 6 ·

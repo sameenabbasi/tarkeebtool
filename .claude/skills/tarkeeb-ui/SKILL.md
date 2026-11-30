@@ -112,9 +112,20 @@ signed-out browser sets `test.use({ storageState: { cookies: [], origins: [] } }
   click a hole, then the part or group that fills it (`ui.filling`). Erase removes a hole.
 - **Relate**: two clicks → `label/RelationPopover.tsx` (the role's `expects_relation` first).
   **Implicit**: `ImplicitPopover.tsx` (مستتر presets, or محذوف/مقدر/في الفعل + optional text).
-- **Inspector card** (`Inspector.tsx`, toolbar or I): class, attributes, facets (derived ones
-  read-only), role/qualifiers/position override, relations, alternatives (role-only or a copy of a
-  group) and readings, advisories with "I mean this" overrides. Every list is from the registry.
+- **Inspector card** (`Inspector.tsx`, toolbar or I): class, the part's facts, facets (derived
+  ones read-only), role/qualifiers/position override, relations, alternatives (role-only or a copy
+  of a group) and readings, advisories with "I mean this" overrides. Every list is from the
+  registry. A part's facts are the registry's three sections (`editor/sarf/Sections.tsx` over the
+  pure `sections.ts`; docs/HANDOFF-sarf.md §4): «الإعراب» «الصرف» «المعجم», disclosures (S8,
+  `.m-collapse`; open or shut kept per section in localStorage, المعجم opens by itself with a
+  value) listing `attributesFor(class)` whose `when` holds (fields rise in and fade out, S9).
+  Closed lists are native selects with the course's pairs (optgroups for headings and the verb
+  forms' two kinds), open facts text fields (Enter or blur), the root letter boxes (3–5), and a
+  verb's or pronoun's person, gender and number the ṣīgha grid (`editor/sarf/SighaGrid.tsx`, §3:
+  an ARIA layout grid, one Tab stop, `cellOps` in one undo step; shared with the ṣarf pass).
+  Deprecated facts show only where recorded, stale ones under "Not for this class", both with
+  Clear. With Suggestions on, "Suggested: … · Use" beside the sign (`signSuggestion`, one batch).
+  On a phone: one column, the grid `compact`.
 - **Notes card** opens below the sentence card; primary = Save to vocab bank. The part ↔ entry
   link is `vocab_occurrences` (leaf node id), returned with the analysis as `vocab`.
 - **On a phone the inspector and notes are full-height modal sheets** (their `sheet` prop, from
@@ -159,7 +170,8 @@ signed-out browser sets `test.use({ storageState: { cookies: [], origins: [] } }
   `TapList`), the colours, then the keys under "With a keyboard"; the `?` sheet likewise, as "Taps
   and keys") and Settings
   (popover above the gear; Suggestions switch, off by default, kept in localStorage — it gates
-  the spec's only suggestions: مقدم/مؤخر from word order, shown in the inspector; My terms; and,
+  the spec's suggestions: مقدم/مؤخر from word order and the expected sign, shown in the
+  inspector; My terms; and,
   set apart by a rule, the account: username and Sign out).
 - Icons: Lucide via `ui/Icon` names only. Modals: `ui/Modal` (native `<dialog>`).
 

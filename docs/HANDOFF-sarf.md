@@ -29,7 +29,7 @@ missing.
 | Helper | Use |
 |---|---|
 | `attributesFor(cls, {group, on, deprecated, attrs})`, `appliesTo`, `valuesFor`, `choosableValues`, `staleAttrs`, `isMutamakkin`, `attributeGroups` | Which fields a part shows, with which values (Inspector, pass, `setTypeOp`) |
-| `sighaCells`, `cellOf(attrs)`, `cellOps(nodeId, cell)`, `numberSigha` | The fourteen cells; one batch op writes person, gender, number |
+| `sighaCells`, `cellOf(attrs)`, `cellOps(nodeId, cell)`, `numberSigha`, `absentCells(cls)` | The fourteen cells; one batch op writes person, gender, number; the cells a class cannot take (a command verb: only #7–#12) |
 | `declensionOf(view, id, state?)` → `{decl, certain}`, `expectedSign`, `allowsSign`, `originalSign`, `isSubstitute`, `estimateFor`, `signSuggestion` | Signs from facts: wording, advisories, the suggestion |
 | `abwab`, `babOf`, `babLabel(id, 'course' \| school)`, `conjugate(babId, paradigmId)` | Verb forms and their model-verb tables |
 | `passRows(view, id)` | The ṣarf pass's rows for a part, from the registry |
@@ -192,6 +192,13 @@ cell's name: "#3, They (M3+), هُمْ" (the course's number and English first, 
 word's ending (that would be analysis). The pass shows it as its second row for a verb; the
 Inspector shows it in place of the three person/gender/number selects.
 
+**As built** (`apps/web/src/editor/sarf/SighaGrid.tsx`; decisions.md "Ṣarf", the Inspector's
+lines): props as above plus `note?` (the line under the grid; `partialNote(attrs)` from the same
+module writes the partial-record one); `disabled` from core `absentCells(cls)`. Departures: the
+course number sits in the cell's reading-start corner (above the pronoun it ran into the vowel
+marks at 64 px); on a phone the header is 56 px and the cells share the rest (§3's 92 + 76 does
+not fit at 360); `1` waits 600 ms for 0–4 before choosing #1, so a pick is always one op.
+
 ## 4. Inspector sections
 
 The Word section's collapsed "Attributes" list (16 hard-coded selects, the same for every word)
@@ -224,6 +231,12 @@ fields the part's class takes (`attributesFor`).
 - **Phone** (the Inspector's full-height sheet, mobile §2b.1): one column; selects and fields 48 px
   tall with 16 px text; the ṣīgha grid at its compact size; a focused field scrolls above the
   keyboard (`ui/keyboard.ts`). **iPad**: the card, with the touch rules.
+
+**As built** (`apps/web/src/editor/sarf/`): `sections.ts` (the model: `sectionsFor`, options,
+`signUse`), `Sections.tsx` (the disclosures and fields). One departure: a حرف also shows العدد
+(ṣarf) and الجنس and المجموعة المعجمية (dictionary), because attributes.yaml gives `attr/number` and
+`attr/gender` no `applies_to`; the Inspector follows the registry, and narrowing them is a registry
+change. The other choices made inside this section are in decisions.md ("Ṣarf").
 
 ## 5. "Use this entry"
 
