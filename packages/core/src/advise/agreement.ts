@@ -298,18 +298,19 @@ export function pairAdvisories(view: View, n: CompositionNode): Advisory[] {
       !classAncestry(sCls).includes('class/damir');
     const vNum = fact(view, verb.node, 'attr/number');
     const sNum = fact(view, subject.node, 'attr/number');
-    const vp = firstPos(view, verb.node);
-    const sp = firstPos(view, subject.node);
     const sWord = numberWord(sNum);
+    const before = () => {
+      const vp = firstPos(view, verb.node);
+      const sp = firstPos(view, subject.node);
+      return vp !== undefined && sp !== undefined && vp < sp;
+    };
     if (
       visibleNoun &&
       vNum &&
       sNum &&
-      vp !== undefined &&
-      sp !== undefined &&
-      vp < sp &&
       (sWord === 'muthanna' || sWord === 'plural') &&
-      numberWord(vNum) !== 'mufrad'
+      numberWord(vNum) !== 'mufrad' &&
+      before()
     )
       out.push(
         withOverride(
