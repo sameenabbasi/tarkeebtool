@@ -26,6 +26,37 @@ export interface Deploy {
 
 export const DEPLOYS: readonly Deploy[] = [
   {
+    id: '2026-11-30-3',
+    date: '2026-11-30',
+    title: 'Word forms (ṣarf)',
+    changes: [
+      {
+        kind: 'added',
+        text: 'Word forms: press t, or Word forms in the toolbar (under ⋯ on a phone), to walk through the sentence and record each word’s form. A verb asks its tense, its conjugation (#1 to #14, as your course tables them), its voice and its form, (ن) (ض) … or II to X. A noun asks its kind (جامد، مصدر، مشتق), its number, whether it is a diptote and why, and its ending. Skip any word; labelling works as before.',
+      },
+      {
+        kind: 'improved',
+        text: 'The Inspector sorts a word’s details into الإعراب, الصرف and المعجم, and shows only what fits the word: a past verb has no case sign to ask, a particle no form. One tap on the conjugation table sets person, gender and number together.',
+      },
+      {
+        kind: 'improved',
+        text: 'The i’rab now says why a sign stands in for another, and where a hidden vowel sits: «…وعلامة جره الفتحة نيابة عن الكسرة لأنه ممنوع من الصرف للعلمية والعجمة», «…الضمة المقدرة على الألف». A new الصرف tab lists each word’s form, source verb and pattern, and the text export includes it.',
+      },
+      {
+        kind: 'added',
+        text: 'New checks, each with “I mean this”: a sign that the word’s recorded number or kind does not take, a نعت or خبر that does not agree, and more objects than a verb’s recorded transitivity allows. They speak only about what you recorded.',
+      },
+      {
+        kind: 'added',
+        text: 'The Grammar map has a Sarf view: the verb forms with their conjugation tables, the three kinds of noun, and the declension classes with their sign in each case.',
+      },
+      {
+        kind: 'improved',
+        text: 'Vocab entries hold a word’s facts (gender, human or non-human, diptote, ending, transitivity…), a verb’s form is picked from your course’s forms instead of starting at the first, and Use this entry on the Notes card copies an entry’s facts onto the word in one step you can undo.',
+      },
+    ],
+  },
+  {
     id: '2026-11-30-2',
     date: '2026-11-30',
     title: 'Tarkeeb on your phone',
