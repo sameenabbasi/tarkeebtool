@@ -148,6 +148,31 @@ export const STATES: State[] = [
     },
   },
   {
+    // The ṣarf pass in the label sheet (docs/HANDOFF-sarf.md §2f): a verb's rows and its grid.
+    name: 'word forms sheet',
+    go: async (p) => {
+      await open(p, '/preview/examples/ex01');
+      await fromMore(p, /^Word forms/);
+      await expect(sheetContent(p, /^Word forms of قَرَأَ$/)).toBeVisible();
+      await settle(p);
+    },
+  },
+  {
+    // …and a noun's, with Other kinds… open (its search waits for a tap).
+    name: 'word forms sheet, a noun',
+    go: async (p) => {
+      await open(p, '/preview/examples/ex01');
+      await fromMore(p, /^Word forms/);
+      const verb = sheetContent(p, /^Word forms of قَرَأَ$/);
+      await verb.getByRole('button', { name: 'Skip' }).tap();
+      const noun = sheetContent(p, /^Word forms of الطَّالِبُ$/);
+      await expect(noun).toBeVisible();
+      await noun.getByRole('button', { name: 'Other kinds…' }).tap();
+      await expect(noun.getByRole('combobox', { name: 'Other kinds' })).toBeVisible();
+      await settle(p);
+    },
+  },
+  {
     name: 'notes',
     go: async (p) => {
       await open(p, '/preview/examples/ex01');

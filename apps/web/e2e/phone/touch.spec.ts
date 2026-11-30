@@ -188,3 +188,41 @@ test('the sheet follows a finger on its handle: a short drag snaps back, a long 
   await f.up();
   await expect(sheet).toHaveCount(0);
 });
+
+test('the ṣarf pass by finger: a swipe leaves it put, a long drag on its handle ends it', async ({
+  page: p,
+}) => {
+  const f = await finger(p);
+  await open(p, '/preview/examples/ex01');
+  await p.getByRole('button', { name: 'More' }).tap();
+  await p.getByRole('dialog', { name: 'More' }).getByRole('button', { name: /^Word forms/ }).tap();
+  const pass = p
+    .locator('[data-sheet-content]:not([inert])')
+    .and(p.getByRole('dialog', { name: 'Word forms of قَرَأَ' }));
+  await expect(pass).toBeVisible();
+  await p.waitForTimeout(400);
+  // A tap on a chip records it; a real swipe on the diagram leaves the pass where it is.
+  const voice = pass.getByRole('button', { name: /^المعروف,/ });
+  await voice.tap();
+  await expect(voice).toHaveAttribute('aria-pressed', 'true');
+  const other = await centre(p, 'كِتَابَ');
+  await f.swipe(other.x, other.y, 120, 0);
+  await p.waitForTimeout(300);
+  await expect(pass).toBeVisible();
+  // Past a third of the sheet's height on its handle: the pass ends with it.
+  const sheet = p.locator('[data-sheet]:not([data-modal])');
+  const grip = sheet.locator('[data-sheet-drag]').first();
+  const g = await grip.boundingBox();
+  if (!g) throw new Error('no grip');
+  const x = g.x + g.width / 2;
+  const y = g.y + g.height / 2;
+  const h = (await sheet.boundingBox())?.height ?? 300;
+  await f.down(x, y);
+  for (let i = 1; i <= 12; i++) {
+    await f.move(x, y + (i * h) / 20);
+    await p.waitForTimeout(16);
+  }
+  await f.up();
+  await expect(sheet).toHaveCount(0);
+  await expect(p.locator('[data-sarf-pass]')).toHaveCount(0);
+});
