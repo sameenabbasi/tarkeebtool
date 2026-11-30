@@ -114,8 +114,8 @@ export interface GraphCanvasProps {
   path?: readonly string[] | null;
   asked?: string | null;
   /**
-   * A side panel at the top right, beside the zoom controls (it stays in full screen): the Ṣarf
-   * view's verb form, `chosen`, whose node wears the selected ring.
+   * A side panel under the search card, in the column every view keeps clear for it (it stays
+   * in full screen): the Ṣarf view's verb form, `chosen`, whose node wears the selected ring.
    */
   aside?: ReactNode;
   chosen?: string | null;
@@ -577,8 +577,7 @@ function Canvas({
             }}
             ariaLabelConfig={{ 'minimap.ariaLabel': 'Overview of the whole graph' }}
           >
-            <Panel position="top-right" className={styles.topRight}>
-              {aside}
+            <Panel position="top-right">
               <div className={styles.controls}>
                 <Button
                   variant="ghost"
@@ -657,13 +656,14 @@ function Canvas({
               nodeColor={(n) => miniColour(n as GraphFlowNode)}
               nodeStrokeWidth={0}
             />
-            {search && (
+            {(search || aside) && (
               <Panel
                 ref={panel}
                 position="top-left"
                 className={`${styles.searchPanel} nowheel nopan nodrag`}
               >
                 {search}
+                {aside}
               </Panel>
             )}
           </ReactFlow>

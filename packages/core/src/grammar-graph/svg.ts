@@ -7,14 +7,17 @@ import { constructionOf } from '../registry/index.ts';
 import type { ElkPoint, Layout, Placed, PlacedEdge, PlacedGroup } from './elk.ts';
 import {
   AR_FONT,
+  AR_LINE,
   AR_PX,
   box,
   EN_FONT,
+  EN_LINE,
   EN_PX,
   GROUP_AR_PX,
   LABEL_LINE,
   LABEL_PX,
   PAD_Y,
+  SUB_LINE,
   SUB_PX,
   textWidth,
 } from './metrics.ts';
@@ -95,7 +98,10 @@ function nodeSvg(p: Placed, href: string | undefined): string {
   out.push(
     `<rect x="${f(p.x)}" y="${f(p.y)}" width="${b.w}" height="${b.h}" rx="${Math.min(s.rx, b.h / 2)}" fill="${s.fill}" stroke="${s.stroke}" stroke-width="${s.width}"${n.dashed ? ' stroke-dasharray="5 4"' : ''}/>`,
   );
-  let y = p.y + PAD_Y + arPx * 0.75;
+  // A node raised to the least height (metrics MIN_H) keeps its lines in the middle.
+  const lines =
+    PAD_Y * 2 + arPx * AR_LINE + b.en.length * EN_PX * EN_LINE + (n.sub ? SUB_PX * SUB_LINE : 0);
+  let y = p.y + Math.max(0, (b.h - lines) / 2) + PAD_Y + arPx * 0.75;
   out.push(
     `<text x="${f(cx)}" y="${f(y)}" font-size="${arPx}"${n.kind === 'cx' ? ' font-weight="700"' : ''} fill="${s.text}" text-anchor="middle" dominant-baseline="central" direction="rtl">${esc(n.ar)}</text>`,
   );

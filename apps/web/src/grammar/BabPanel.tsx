@@ -155,7 +155,7 @@ export function BabParts({ id }: { id: string }) {
       </>
     ),
     value: (
-      <span className={styles.forms}>
+      <span dir="rtl" className={styles.forms}>
         {ar(babLabel(id, 'course'))}
         {tarkib && ar(tarkib)}
       </span>

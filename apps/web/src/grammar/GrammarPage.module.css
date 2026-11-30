@@ -183,3 +183,34 @@ a.crumbAr {
   padding: 0;
   list-style: none;
 }
+
+/* ---------- phone (docs/HANDOFF-sarf.md §7, §10) ----------
+   The route tabs keep one 44 px row down to a 320 px screen: «الصرف» stacks over "Sarf", the
+   Arabic at the compact chip size over the English caption, as the editor's generated-text tabs
+   do. */
+@media (width < 640px), (height < 500px) and (pointer: coarse) {
+  .views {
+    --size-tab: var(--hit-target);
+    flex-wrap: nowrap;
+    gap: var(--space-xs);
+  }
+
+  .views [role="tab"] {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+    padding: 0 var(--space-sm);
+  }
+
+  .views [role="tab"]:has([lang="ar"]) {
+    font: var(--text-caption);
+  }
+
+  .views [role="tab"]:has([lang="ar"]):not([aria-selected="true"]) {
+    font-weight: 500;
+  }
+
+  .views [role="tab"] [lang="ar"] {
+    font: var(--ar-chip-compact);
+  }
+}

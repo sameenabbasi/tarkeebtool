@@ -141,6 +141,17 @@ export const STATES: State[] = [
     },
   },
   {
+    // The grammar map's Ṣarf view (docs/HANDOFF-sarf.md §7): a tap on a verb form opens its
+    // principal parts in a full-height sheet.
+    name: 'verb form sheet',
+    go: async (p) => {
+      await open(p, '/grammar/sarf');
+      await p.locator('.react-flow__node[data-id="bab/a_i"] button').tap();
+      await expect(p.getByRole('dialog', { name: /^Verb form \(ض\)/ })).toBeVisible();
+      await settle(p);
+    },
+  },
+  {
     name: 'contents',
     go: async (p) => {
       await open(p, '/books/spec-examples/1');

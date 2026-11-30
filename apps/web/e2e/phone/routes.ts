@@ -13,6 +13,7 @@ export const ROUTES = [
   { name: 'terms', path: '/terms' },
   { name: 'whats-new', path: '/whats-new' },
   { name: 'grammar-map', path: '/grammar' },
+  { name: 'grammar-sarf', path: '/grammar/sarf' },
 ] as const;
 
 /** Open a page and let it settle: data loaded, fonts in (text widths depend on them). */

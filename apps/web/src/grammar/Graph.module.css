@@ -6,7 +6,7 @@
   position: relative;
   width: 100%;
   height: 100%;
-  /* A size container: a side panel (the Ṣarf view's verb form) is never taller than the canvas. */
+  /* A size container: the search card's column (and a side panel in it) stays inside it. */
   container-type: size;
   --xy-background-color: var(--surface-paper);
   --xy-minimap-background-color: var(--surface-paper);
@@ -54,6 +54,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  /* A node at core's least height (metrics MIN_H) keeps its lines in the middle. */
+  justify-content: center;
   padding: var(--g-pad-y) var(--g-pad-x);
   border: var(--border-control) solid var(--border-default);
   border-radius: var(--radius-swatch);
@@ -444,23 +446,21 @@ button.groupHead {
   box-shadow: none;
 }
 
-/* The search card's panel (top left, over the canvas, in full screen too). */
+/* The search card's panel (top left, over the canvas, in full screen too); under it, a side
+   panel when one is open (the Ṣarf view's verb form), which gives way as the card grows. */
 .canvas .searchPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
   width: min(
     calc(var(--width-graph-card) + var(--space-xl) + var(--space-sm)),
     calc(100% - 2 * var(--space-md))
   );
+  max-height: calc(100cqh - 2 * var(--space-md));
   margin: var(--space-md);
 }
 
 /* ---------- chrome ---------- */
-
-/* The top right: a side panel, when one is open, then the zoom controls. */
-.topRight {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-sm);
-}
 
 .controls {
   display: flex;

@@ -1,12 +1,12 @@
-/* A verb form's principal parts (docs/HANDOFF-sarf.md §7): a card beside the canvas on a wide
-   screen (in the canvas's top-right panel, so it stays in full screen), a full-height sheet on a
-   phone. The canvas is a size container: the card is never taller than it. */
+/* A verb form's principal parts (docs/HANDOFF-sarf.md §7): a card under the search card on a
+   wide screen (the column every view keeps clear; in full screen too), a full-height sheet on a
+   phone. It takes what height the search card leaves, and scrolls inside. */
 
 .aside {
   display: flex;
+  flex: 0 1 auto;
   flex-direction: column;
-  width: min(calc(var(--width-graph-card) + var(--space-xl) + var(--space-sm)), 45cqw);
-  max-height: calc(100cqh - 2 * var(--space-md));
+  min-height: 0;
   overflow: hidden;
   border: var(--border-thin) solid var(--border-subtle);
   border-radius: var(--radius-panel);
@@ -38,7 +38,7 @@
 .titles {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2xs);
+  gap: var(--space-sm);
   min-width: 0;
   padding-top: var(--space-xs);
 }
@@ -104,6 +104,7 @@
 .name {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   min-width: 0;
 }
 

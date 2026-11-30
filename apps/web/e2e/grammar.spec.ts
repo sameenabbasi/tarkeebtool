@@ -101,6 +101,57 @@ test('Download SVG is the whole view, every family drawn, with Amiri inside', as
   expect(await svgOf(oneFile)).toContain('Also allowed here');
 });
 
+test('Sarf: the third tab draws word forms; a class opens its links, a verb form its parts', async ({
+  page: p,
+}) => {
+  await p.goto('/grammar');
+  await p.evaluate(() => sessionStorage.clear());
+  await p.reload();
+  const tabs = p.getByRole('tablist', { name: 'Grammar views' });
+  await expect(tabs.getByRole('tab')).toHaveText(['Map', 'Overview', 'الصرفSarf']);
+  await tabs.getByRole('tab', { name: /Sarf/ }).click();
+  await expect(p).toHaveURL(/\/grammar\/sarf$/);
+  await expect(tabs.getByRole('tab', { name: /Sarf/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(p.getByRole('heading', { level: 2, name: /Word forms/ })).toBeVisible();
+  await expect(node(p, 'bab/a_u')).toContainText('نَصَرَ يَنْصُرُ');
+  await expect(node(p, 'decl/muthanna:rafa')).toContainText('الألف');
+  await expect(p.getByText('attached to: takes that class’s signs')).toBeVisible();
+  await shot(p, 'grammar-sarf');
+
+  // A verb form opens its principal parts beside the canvas; Esc closes them, focus goes back.
+  await node(p, 'bab/a_u').click();
+  const panel = p.getByRole('complementary', { name: 'نَصَرَ يَنْصُرُ' });
+  await expect(panel).toBeVisible();
+  await expect(panel).toContainText('Verb form (ن)');
+  await expect(panel).toContainText('نَصْرٌ');
+  await expect(node(p, 'bab/a_u')).toHaveAttribute('aria-expanded', 'true');
+  await shot(p, 'grammar-sarf-bab');
+  await p.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await expect(node(p, 'bab/a_u')).toHaveAttribute('aria-expanded', 'false');
+
+  // A word class opens its links; the walk comes back to Sarf.
+  await node(p, 'class/ism_fail').click();
+  await expect(p).toHaveURL(/\/grammar\/focus\/class\/ism_fail$/);
+  await expect(
+    p.getByRole('navigation', { name: 'Where you are' }).getByRole('link', { name: 'Sarf' }),
+  ).toBeVisible();
+  await p.getByRole('link', { name: 'Back to Sarf' }).click();
+  await expect(p).toHaveURL(/\/grammar\/sarf$/);
+  await expect(p.getByRole('heading', { level: 2, name: /Word forms/ })).toBeVisible();
+  await expect(node(p, 'bab/a_u')).toBeVisible();
+
+  // Download SVG: the same drawing as npm run graph -- --only sarf, linking back to the page.
+  const file = p.waitForEvent('download');
+  await p.getByRole('button', { name: 'Download SVG' }).click();
+  const svg = await file;
+  expect(svg.suggestedFilename()).toBe('sarf.svg');
+  const text = await svgOf(svg);
+  expect(text).toContain('<title>bab/a_u');
+  expect(text).toContain('@font-face');
+  expect(text).toMatch(/href="http[^"]*\/grammar\/focus\/class\/ism_fail"/);
+});
+
 test('a learner’s own terms join the graph', async ({ page: p }) => {
   const term = {
     id: 'user/role/e2e_grammar',

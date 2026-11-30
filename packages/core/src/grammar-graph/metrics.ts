@@ -78,6 +78,12 @@ const EN_WRAP: Record<GraphNodeKind, number> = {
   sign: 110,
 };
 
+/**
+ * The least height of a node (a one-line role chip's): every node is a target, and the app opens a
+ * view at no less than 0.6 of this size, where it still meets WCAG 2.2's 24 px.
+ */
+export const MIN_H = 42;
+
 export interface Box {
   w: number;
   h: number;
@@ -96,7 +102,7 @@ export function box(n: Pick<GNode, 'kind' | 'ar' | 'en' | 'sub'>): Box {
   ];
   const h =
     PAD_Y * 2 + arPx * AR_LINE + en.length * EN_PX * EN_LINE + (n.sub ? SUB_PX * SUB_LINE : 0);
-  return { w: Math.ceil(Math.max(...widths) + PAD_X * 2), h: Math.ceil(h), en };
+  return { w: Math.ceil(Math.max(...widths) + PAD_X * 2), h: Math.max(MIN_H, Math.ceil(h)), en };
 }
 
 /** Edge labels (the overview's role names): size and line height. */

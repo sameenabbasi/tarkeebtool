@@ -149,6 +149,7 @@ export function GrammarPage() {
         <div className={page.tools}>
           <Tabs
             label="Grammar views"
+            className={styles.views}
             value={tabOf(view)}
             items={[
               { id: 'map', label: 'Map', href: GRAMMAR_PATH, state: base },
