@@ -38,6 +38,7 @@ import { Icon } from '../ui/Icon.tsx';
 import { DUR, useExitList, useLinger, usePresence } from '../ui/motion.ts';
 import { isField, modalUp } from '../ui/roving.ts';
 import { Tabs } from '../ui/Tabs.tsx';
+import { BabTables } from '../vocab/BabTables.tsx';
 import page from '../vocab/VocabPage.module.css';
 import { BabPanel } from './BabPanel.tsx';
 import { downloadGraphSvg } from './downloadGraphSvg.ts';
@@ -643,9 +644,13 @@ function Grammar({ view }: { view: GraphView }) {
           chosen={babShown.state === 'enter' ? (babShown.value ?? null) : null}
           aside={
             babShown.value && (
-              // Integration: tables={<BabTables bab={babShown.value} />}, the model verb's
-              // conjugation tables (HANDOFF-sarf §8c) from the vocab branch's vocab/BabTables.tsx.
-              <BabPanel id={babShown.value} state={babShown.state} onClose={() => setBab(null)} />
+              // The model verb's conjugation tables (HANDOFF-sarf §8c), the vocab bank's own.
+              <BabPanel
+                id={babShown.value}
+                state={babShown.state}
+                onClose={() => setBab(null)}
+                tables={<BabTables bab={babShown.value} />}
+              />
             )
           }
           search={

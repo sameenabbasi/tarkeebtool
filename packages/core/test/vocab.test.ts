@@ -121,7 +121,9 @@ describe('the bank forms', () => {
       'attr/gender',
       'attr/gender_kind',
       'attr/aql',
+      'attr/sarf',
       'attr/mani_sarf',
+      'attr/ending',
       'attr/wazn',
     ]);
     expect(wordFactFields('fil').map((a) => a.id)).toEqual([

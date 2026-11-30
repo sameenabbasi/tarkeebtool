@@ -1439,11 +1439,13 @@ The vocab bank's facts (branch `sarf-vocab`, HANDOFF-sarf §5, §8), changes to 
   bank hold (`entryAttributes`): a noun's gender, real or figurative, human or non-human, the
   diptote's cause, its pattern; a verb's transitivity, conjugability and lexical group. The verb
   bank never asks a gender (a verb's comes from its ṣīgha), though attr/gender applies to every
-  class. Not asked, because registry 0.3 does not mark them `lexical`: triptote or diptote
-  itself (`attr/sarf`; only its cause is) and the ending (`attr/ending`).
-- *English names for gender, conjugability and lexical group* live in core `vocab/facts.ts`
-  (`factName`), with "root", "form" and "pattern" (§5's own wording); the registry gives those
-  three attributes no `en`. Every other name and value label is the registry's.
+  class. ~~Not asked, because registry 0.3 does not mark them `lexical`: triptote or diptote
+  itself (`attr/sarf`; only its cause is) and the ending (`attr/ending`).~~ *Asked since the
+  integration (2026-11-30): both are now `lexical`, a fact of the word itself.*
+- *English names*: "root", "form", "pattern" and "transitivity" are the vocab surfaces' short
+  names (§5's own wording) in core `vocab/facts.ts` (`factName`); every other name, gender,
+  conjugability and lexical group included (their `en` was added at the integration), and every
+  value label is the registry's.
 - *"Use this entry" stays on the card after it is used* (marked unavailable, "The word has its
   entry's facts."), until the card closes or something differs again. Why: §5 keeps focus on the
   button. The toast is the Notes card's own (the editor's lives in EditorView, outside this

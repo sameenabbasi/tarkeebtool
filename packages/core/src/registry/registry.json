@@ -5417,6 +5417,7 @@
     "class/ism"
    ],
    "mutamakkin": true,
+   "lexical": true,
    "pass": {
     "order": 30,
     "for": [
@@ -5568,6 +5569,7 @@
     "class/fiil_mudari"
    ],
    "mutamakkin": true,
+   "lexical": true,
    "pass": {
     "order": 40,
     "for": [
@@ -5984,6 +5986,7 @@
   {
    "id": "attr/gender",
    "ar": "الجنس",
+   "en": "gender",
    "on": "leaf",
    "group": "mujam",
    "lexical": true,
@@ -6128,6 +6131,7 @@
   {
    "id": "attr/conjugability",
    "ar": "التصرف والجمود",
+   "en": "conjugability",
    "on": "leaf",
    "group": "mujam",
    "applies_to": [
@@ -6197,6 +6201,7 @@
   {
    "id": "attr/lexgroup",
    "ar": "المجموعة المعجمية",
+   "en": "lexical group",
    "on": "leaf",
    "group": "mujam",
    "lexical": true,

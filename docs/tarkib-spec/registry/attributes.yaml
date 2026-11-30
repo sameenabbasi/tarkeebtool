@@ -224,6 +224,7 @@ attributes:
     group: sarf
     applies_to: [class/ism]
     mutamakkin: true
+    lexical: true
     pass: {order: 30, for: [class/ism]}
     values:
       - {id: munsarif, ar: منصرف, en: Triptote}
@@ -275,6 +276,7 @@ attributes:
     group: sarf
     applies_to: [class/ism, class/fiil_mudari]
     mutamakkin: true
+    lexical: true
     pass: {order: 40, for: [class/ism, class/fiil_mudari]}
     note: "Decides an estimated sign and its reason (declensions.yaml `estimates`): «مقدرة على الألف للتعذر», «على الياء للثقل». Shadhā p. 77; Jāmiʿ 1:101–102."
     sources: [src/shadha, src/jami_durus]
@@ -382,6 +384,7 @@ attributes:
   # ---------- the dictionary: facts of the word itself ----------
   - id: attr/gender
     ar: الجنس
+    en: gender
     on: leaf
     group: mujam
     lexical: true
@@ -430,6 +433,7 @@ attributes:
   - {id: attr/completeness, ar: التمام والنقصان, on: leaf, group: mujam, applies_to: [class/fiil], values: [{id: tamm, ar: تام}, {id: naqis, ar: ناقص}]}
   - id: attr/conjugability
     ar: التصرف والجمود
+    en: conjugability
     on: leaf
     group: mujam
     applies_to: [class/fiil]
@@ -441,7 +445,7 @@ attributes:
   - {id: attr/root, ar: الجذر, en: root letters, on: leaf, group: mujam, applies_to: [class/ism, class/fiil], mutamakkin: true, lexical: true, list: true, open: true, note: "The root's letters, in order: three or four for a verb, up to five for a noun (Shāfiya p. 6)."}
   - {id: attr/lemma, ar: الأصل المعجمي, en: dictionary form, on: leaf, group: mujam, mutamakkin: true, lexical: true, open: true}
   - {id: attr/wazn, ar: الوزن, en: pattern (on ف ع ل), on: leaf, group: mujam, applies_to: [class/ism], mutamakkin: true, lexical: true, open: true, note: "The noun's pattern on ف ع ل («وزنه فاعل», al-Jadwal on Q 1:4). A verb's pattern is its bāb (attr/verb_form)."}
-  - {id: attr/lexgroup, ar: المجموعة المعجمية, on: leaf, group: mujam, lexical: true, values_from: lexgroup, note: "lex/kana, lex/zanna, lex/asma_khamsa … (word_classes.yaml)"}
+  - {id: attr/lexgroup, ar: المجموعة المعجمية, en: lexical group, on: leaf, group: mujam, lexical: true, values_from: lexgroup, note: "lex/kana, lex/zanna, lex/asma_khamsa … (word_classes.yaml)"}
 
   # ---------- implicit nodes ----------
   - id: attr/implicit_kind

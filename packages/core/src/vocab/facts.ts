@@ -19,7 +19,15 @@ import { BANK_CLASS, type BankKind, entryAttributes, entryOps } from '../sarf/en
  * verb's gender is its word form's (attr/sigha), so the verb bank does not ask for it.
  */
 const WORD_FACTS: Record<BankKind, readonly TermId[]> = {
-  ism: ['attr/gender', 'attr/gender_kind', 'attr/aql', 'attr/mani_sarf', 'attr/wazn'],
+  ism: [
+    'attr/gender',
+    'attr/gender_kind',
+    'attr/aql',
+    'attr/sarf',
+    'attr/mani_sarf',
+    'attr/ending',
+    'attr/wazn',
+  ],
   fil: ['attr/transitivity', 'attr/conjugability', 'attr/lexgroup'],
   harf: [],
 };
@@ -42,10 +50,7 @@ const NAMES: Partial<Record<TermId, string>> = {
   'attr/root': 'root',
   'attr/verb_form': 'form',
   'attr/wazn': 'pattern',
-  'attr/gender': 'gender',
   'attr/transitivity': 'transitivity',
-  'attr/conjugability': 'conjugability',
-  'attr/lexgroup': 'lexical group',
 };
 
 /**
