@@ -195,7 +195,10 @@ test('the ṣarf pass by finger: a swipe leaves it put, a long drag on its handl
   const f = await finger(p);
   await open(p, '/preview/examples/ex01');
   await p.getByRole('button', { name: 'More' }).tap();
-  await p.getByRole('dialog', { name: 'More' }).getByRole('button', { name: /^Word forms/ }).tap();
+  await p
+    .getByRole('dialog', { name: 'More' })
+    .getByRole('button', { name: /^Word forms/ })
+    .tap();
   const pass = p
     .locator('[data-sheet-content]:not([inert])')
     .and(p.getByRole('dialog', { name: 'Word forms of قَرَأَ' }));

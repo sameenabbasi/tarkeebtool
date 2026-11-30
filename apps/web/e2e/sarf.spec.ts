@@ -12,7 +12,9 @@ const tile = (p: Page, t: string) =>
 /** A popover or card that is up (one playing its exit is inert). */
 const live = (p: Page) => p.locator('[role="dialog"]:not([inert])');
 const card = (p: Page, word: string) =>
-  p.locator('[data-sarf-pass]:not([inert])').and(p.getByRole('dialog', { name: `Word forms of ${word}` }));
+  p
+    .locator('[data-sarf-pass]:not([inert])')
+    .and(p.getByRole('dialog', { name: `Word forms of ${word}` }));
 const anyCard = (p: Page) => p.locator('[data-sarf-pass]');
 const chip = (p: Page, word: string, ar: string) =>
   card(p, word).getByRole('button', { name: new RegExp(`^${ar},`) });
@@ -164,7 +166,9 @@ test("a noun's rows: More… numbers, Diptote brings its Cause, Other kinds… s
   await expect(c.getByRole('group', { name: /^Cause/ })).toBeVisible();
   await expect
     .poll(() =>
-      p.evaluate(() => document.activeElement?.closest('[data-pass-row]')?.getAttribute('data-pass-row')),
+      p.evaluate(() =>
+        document.activeElement?.closest('[data-pass-row]')?.getAttribute('data-pass-row'),
+      ),
     )
     .toBe('attr/mani_sarf');
   // Delete clears a row: back on Ṣarf, the Cause row goes.
@@ -186,7 +190,9 @@ test("a noun's rows: More… numbers, Diptote brings its Cause, Other kinds… s
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  test('the walk is the same; the advance comes at once and nothing slides', async ({ page: p }) => {
+  test('the walk is the same; the advance comes at once and nothing slides', async ({
+    page: p,
+  }) => {
     await p.keyboard.press('0');
     await p.keyboard.press('t');
     await expect(card(p, 'ذَهَبْ')).toBeVisible();

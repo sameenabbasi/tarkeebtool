@@ -70,10 +70,16 @@ test('from ⋯: a tap records at once; Next › and Skip go on in the sheet; 44 
   expect(await visibleKeys(p)).toBe(0);
   expect(await smallTargets(p)).toEqual([]);
   // ex01 records the past tense: it shows as chosen; nothing else is.
-  await expect(verb.getByRole('button', { name: /^ماضي,/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(verb.getByRole('button', { name: /^ماضي,/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   // A tap on a cell records person, gender and number; one on a chip, the voice.
   await verb.getByRole('gridcell', { name: /^#4,/ }).tap();
-  await expect(verb.getByRole('gridcell', { name: /^#4,/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(verb.getByRole('gridcell', { name: /^#4,/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   await verb.getByRole('button', { name: /^المجهول,/ }).tap();
   await expect(verb.getByRole('button', { name: /^المجهول,/ })).toHaveAttribute(
     'aria-pressed',
