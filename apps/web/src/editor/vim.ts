@@ -52,13 +52,17 @@ export function toggleNode(g: NavGraph, v: Visual, cursor: string | null, key: s
 }
 
 /** What the mode pill shows and which keys apply. Relate and fill come from the editor's state
- * (a relate source, a hole waiting), so a pointer user's Relate tool shows the same pill. */
+ * (a relate source, a hole waiting), so a pointer user's Relate tool shows the same pill. Form:
+ * the ṣarf pass is on a word (docs/HANDOFF-sarf.md §2c); starting it leaves every other mode. */
 export function displayMode(s: {
   mode: 'normal' | 'visual' | 'hints';
   pending: Id | null;
   filling: Id | null;
   picked: readonly Id[];
+  /** The ṣarf pass is running. */
+  form?: boolean;
 }): Mode {
+  if (s.form) return 'form';
   if (s.mode === 'hints') return 'hints';
   if (s.filling) return 'fill';
   if (s.pending) return 'relate';
@@ -69,6 +73,7 @@ export function displayMode(s: {
 export type EscAction =
   | 'cancelAdvance'
   | 'closeMenu'
+  | 'endForm'
   | 'leaveHints'
   | 'leaveFill'
   | 'leaveRelate'
@@ -77,8 +82,8 @@ export type EscAction =
   | 'deselect'
   | 'none';
 
-/** Esc steps back one thing at a time: the pending advance (only that), the open menu, the mode,
- * a waiting tool, then the selection. */
+/** Esc steps back one thing at a time: the pending advance (only that; the labelling flow's or the
+ * ṣarf pass's), the open menu, the ṣarf pass, the mode, a waiting tool, then the selection. */
 export function escAction(c: {
   advancing: boolean;
   menuOpen: boolean;
@@ -89,6 +94,8 @@ export function escAction(c: {
   if (c.advancing) return 'cancelAdvance';
   if (c.menuOpen) return 'closeMenu';
   switch (c.mode) {
+    case 'form':
+      return 'endForm';
     case 'hints':
       return 'leaveHints';
     case 'fill':

@@ -56,8 +56,11 @@ describe('keymap', () => {
       press('KeyJ', 'j', { ctrlKey: true }),
       press('Tab', 'Tab'),
       press('Backspace', 'Backspace'),
+      press('Delete', 'Delete'),
+      press('Enter', 'Enter', { shiftKey: true }),
+      press('PageUp', 'PageUp'),
     ];
-    const modes: Mode[] = ['normal', 'visual', 'relate', 'fill', 'hints', 'list'];
+    const modes: Mode[] = ['normal', 'visual', 'relate', 'fill', 'hints', 'form', 'list'];
     for (const mode of [...modes, 'grammar', 'grammarField'] as Mode[]) {
       for (const e of probes) {
         const hits = KEYMAP.filter(
@@ -135,6 +138,44 @@ describe('keymap', () => {
     expect(id(press('KeyH', 'h'), 'fill')).toBe('left');
   });
 
+  it('t starts the ṣarf pass in Normal mode and stops it in its own; f stays the hints key', () => {
+    const t = press('KeyT', 't');
+    expect(id(t, 'normal')).toBe('sarf');
+    expect(id(t, 'form')).toBe('sarf');
+    for (const m of ['visual', 'relate', 'fill', 'hints', 'list'] as Mode[])
+      expect(id(t, m)).toBeUndefined();
+    // An Arabic layout types ف on the same key: it is still t.
+    expect(id(press('KeyT', 'ف'), 'normal')).toBe('sarf');
+    expect(id(press('KeyF', 'f'), 'normal')).toBe('jump');
+    expect(ariaKeys('sarf')).toBe('T');
+  });
+
+  it("the pass's keys (§2d) live in its own mode and section", () => {
+    expect(id(press('Digit3', '3'), 'form')).toBe('formPick');
+    expect(id(press('Digit3', '3'), 'normal')).toBe('harf');
+    expect(id(press('Numpad9', '9'), 'form')).toBe('formPick');
+    expect(id(press('Digit0', '0'), 'form')).toBeUndefined();
+    expect(id(press('ArrowLeft', 'ArrowLeft'), 'form')).toBe('formLeft');
+    expect(id(press('KeyL', 'l'), 'form')).toBe('formRight');
+    expect(id(press('KeyJ', 'j'), 'form')).toBe('formNextRow');
+    expect(id(press('ArrowUp', 'ArrowUp'), 'form')).toBe('formPrevRow');
+    expect(id(press('Enter', 'Enter'), 'form')).toBe('formEnter');
+    expect(id(press('Enter', 'Enter', { shiftKey: true }), 'form')).toBe('formPrevWord');
+    expect(id(press('PageUp', 'PageUp'), 'form')).toBe('formPrevWord');
+    expect(id(press('Space', ' '), 'form')).toBe('formSkip');
+    expect(id(press('Delete', 'Delete'), 'form')).toBe('formClear');
+    expect(id(press('Backspace', 'Backspace'), 'form')).toBe('formClear');
+    expect(id(press('Escape', 'Escape'), 'form')).toBe('escape');
+    // Only Ctrl/⌘ undo and redo reach through the card; a plain u is not one of its keys.
+    expect(id(press('KeyZ', 'z', { ctrlKey: true }), 'form')).toBe('undo');
+    expect(id(press('KeyR', 'r', { metaKey: true }), 'form')).toBe('redo');
+    expect(id(press('KeyS', 's'), 'form')).toBeUndefined();
+    expect(id(press('KeyI', 'i'), 'form')).toBeUndefined();
+    const section = KEYMAP.filter((k) => k.section === 'Word forms').map((k) => k.id);
+    expect(section[0]).toBe('sarf');
+    expect(section).toContain('formSkip');
+  });
+
   it('writes aria-keyshortcuts and reads hint letters', () => {
     expect(ariaKeys('left')).toBe('H ArrowLeft');
     expect(ariaKeys('undo')).toBe('U Control+Z');
@@ -160,6 +201,14 @@ describe('keymap', () => {
     expect(labels('normal', 'group')).toContain('Enter construction');
     expect(labels('normal', 'sentence')[0]).toBe('Enter label the sentence');
     expect(labels('fill', 'part')).toContain('Enter fill the slot');
+    // §2e: "Pick its form: 1–9, Tab next row, Enter next word, Space skip, Esc stop."
+    expect(labels('form', 'labelledPart')).toEqual([
+      '1–9 ',
+      'Tab next row',
+      'Enter next word',
+      'Space skip',
+      'Esc stop',
+    ]);
   });
 });
 
@@ -208,6 +257,12 @@ describe('tapHint (the hint line on touch, mobile §4i)', () => {
     expect(say({})).toBe('Tap a word to label it; the next one comes up by itself.');
   });
 
+  it('the ṣarf pass first while it runs, then once it is through (§2e)', () => {
+    expect(say({ pass: 'on', menu: 'role' })).toBe('Tap its form, or Skip.');
+    expect(say({ pass: 'done', complete: true })).toBe('Word forms: done.');
+    expect(say({ pass: 'done', menu: 'type' })).toBe('Tap its type.');
+  });
+
   it('never names a key', () => {
     const states: Partial<TapHintState>[] = [
       { menu: 'type' },
@@ -216,6 +271,8 @@ describe('tapHint (the hint line on touch, mobile §4i)', () => {
       { tool: 'split' },
       { tool: 'erase' },
       { cursor: 'sentence' },
+      { pass: 'on' },
+      { pass: 'done' },
       {},
     ];
     for (const st of states) expect(say(st)).not.toMatch(/\b(Enter|Esc|key|press [a-z])\b/i);

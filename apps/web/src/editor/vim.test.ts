@@ -68,6 +68,10 @@ describe('the mode pill', () => {
     [{ ...base, pending: 'x' }, 'relate'],
     [{ ...base, filling: 'e' }, 'fill'],
     [{ ...base, mode: 'hints' as const, filling: 'e' }, 'hints'],
+    // The ṣarf pass is a mode of its own: starting it leaves every other.
+    [{ ...base, form: true }, 'form'],
+    [{ ...base, form: true, mode: 'visual' as const, picked: ['x'] }, 'form'],
+    [{ ...base, form: false, pending: 'x' }, 'relate'],
   ])('%o → %s', (s, mode) => {
     expect(displayMode(s)).toBe(mode);
   });
@@ -84,6 +88,11 @@ describe('Esc steps back one thing at a time', () => {
   it.each([
     [{ ...idle, advancing: true, menuOpen: true }, 'cancelAdvance'],
     [{ ...idle, menuOpen: true, mode: 'visual' as const }, 'closeMenu'],
+    // The ṣarf pass (docs/HANDOFF-sarf.md §2d): its advance first, then the pass itself.
+    [{ ...idle, advancing: true, mode: 'form' as const }, 'cancelAdvance'],
+    [{ ...idle, menuOpen: true, mode: 'form' as const }, 'closeMenu'],
+    [{ ...idle, mode: 'form' as const }, 'endForm'],
+    [{ ...idle, mode: 'form' as const, toolWaiting: true, selected: false }, 'endForm'],
     [{ ...idle, mode: 'hints' as const }, 'leaveHints'],
     [{ ...idle, mode: 'fill' as const }, 'leaveFill'],
     [{ ...idle, mode: 'relate' as const }, 'leaveRelate'],

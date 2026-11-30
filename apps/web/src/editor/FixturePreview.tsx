@@ -5,6 +5,7 @@ import { examples } from '../app/examples.ts';
 import shell from '../app/Shell.module.css';
 import { EditorView } from './EditorView.tsx';
 import { resetFlow } from './label/runtime.ts';
+import { resetPass } from './sarf/passRuntime.ts';
 import { loadDoc, useUi } from './store.ts';
 
 /**
@@ -32,6 +33,7 @@ export function FixturePreview({ mode }: { mode: PreviewMode }) {
       loadDoc(null, d);
       useUi.getState().reset();
       resetFlow();
+      resetPass();
     }
     return d;
   });

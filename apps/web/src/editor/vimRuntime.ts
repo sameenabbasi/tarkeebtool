@@ -25,6 +25,17 @@ import {
   nextTodo,
   sentenceTodo,
 } from './nav.ts';
+import {
+  dispatchPass,
+  endPass,
+  flushPass,
+  focusPass,
+  passOn,
+  passUndo,
+  setPassHooks,
+  togglePass,
+  usePass,
+} from './sarf/passRuntime.ts';
 import { currentView, redo, undo, useDoc, useUi } from './store.ts';
 import type { Tool } from './Toolbar.tsx';
 import {
@@ -81,6 +92,8 @@ export function menuOpenedFrom(el: Element | null) {
   opener = el instanceof HTMLElement && !el.closest('[data-nav]') ? el : null;
 }
 export function focusHome() {
+  // The ṣarf pass holds focus in its card while it runs (docs/HANDOFF-sarf.md §2d).
+  if (passOn() && focusPass()) return;
   const o = opener;
   opener = null;
   if (o?.isConnected && !o.closest('[inert]') && !(o as HTMLButtonElement).disabled) {
@@ -147,6 +160,8 @@ function closeMenus() {
  * and an advance waiting to open the next one stops (the learner put the sheet away).
  */
 export function dismissMenus() {
+  // The ṣarf pass's sheet is the same sheet: it goes too (docs/HANDOFF-sarf.md §2a).
+  endPass();
   cancelGroupAdvance();
   if (useFlow.getState().advancing) dispatch({ type: 'CANCEL_ADVANCE' });
   const relating = useUi.getState().popover?.kind === 'relation';
@@ -162,6 +177,8 @@ export function dismissMenus() {
 export function holdToPick(key: string) {
   const ui = useUi.getState();
   if (!isNodeKey(key) || !currentView()?.doc.nodes[key]) return;
+  // Picking words for a group is not part of the ṣarf pass.
+  if (passOn()) return;
   cancelGroupAdvance();
   if (ui.mode === 'visual') {
     if (!ui.picked.includes(key)) addToSelection(key);
@@ -376,6 +393,12 @@ export function activate(key: string, mods: { add?: boolean } = {}) {
   const ui = useUi.getState();
   const view = currentView();
   if (!view) return;
+  // While the ṣarf pass runs a word goes to it (§2c CLICK_PART); it never opens the labelling.
+  if (passOn()) {
+    if (isNodeKey(key) && partOf(view, key)) dispatchPass({ type: 'CLICK_PART', id: key });
+    focusPass();
+    return;
+  }
   const apply = useDoc.getState().apply;
   if (mods.add) {
     addToSelection(key);
@@ -450,6 +473,8 @@ export function toolbarTool(t: Tool) {
   const ui = useUi.getState();
   const cursor = ui.selected;
   cancelGroupAdvance();
+  // A tool is the labelling's: the ṣarf pass ends first.
+  endPass();
   if (t === 'select') {
     ui.setTool('select');
     dispatch({ type: 'TOOL', tool: 'select' });
@@ -578,13 +603,17 @@ function onHintKey(e: KeyLike & { preventDefault: () => void }) {
   if ('match' in r) moveCursor(r.match);
 }
 
+/** The editor's mode, the ṣarf pass included. */
+const modeNow = () => displayMode({ ...useUi.getState(), form: passOn() });
+
 function onEscape() {
   const ui = useUi.getState();
   const flow = useFlow.getState();
+  const passAdvancing = usePass.getState().phase === 'advancing';
   const act = escAction({
-    advancing: !!flow.advancing || groupAdvancing(),
+    advancing: !!flow.advancing || groupAdvancing() || passAdvancing,
     menuOpen: menuOpen(),
-    mode: displayMode(ui),
+    mode: modeNow(),
     toolWaiting: ui.tool !== 'select',
     selected: !!ui.selected,
   });
@@ -592,11 +621,19 @@ function onEscape() {
     case 'cancelAdvance':
       cancelGroupAdvance();
       if (flow.advancing) dispatch({ type: 'CANCEL_ADVANCE' });
+      if (passAdvancing) {
+        dispatchPass({ type: 'CANCEL_ADVANCE' });
+        focusPass();
+        return;
+      }
       focusNode(ui.selected);
       return;
     case 'closeMenu':
       closeMenus();
       focusHome();
+      return;
+    case 'endForm':
+      endPass();
       return;
     case 'leaveHints':
       ui.setVim({ mode: ui.hintReturn, hints: null, hintTyped: '' });
@@ -626,6 +663,7 @@ function onEscape() {
 
 function doUndo(redoIt: boolean) {
   cancelGroupAdvance();
+  passUndo();
   if (redoIt) redo();
   else undo();
   dispatch({ type: 'UNDO' });
@@ -749,6 +787,24 @@ export function runKey(id: KeyId, ctx: KeyContext) {
     case 'keys':
       ui.setVim({ keySheet: true });
       return;
+    case 'sarf':
+      // `t` does nothing while the label popover is open (§2c); a running pass ends.
+      if (useFlow.getState().popover?.phase === 'enter') return;
+      togglePass();
+      return;
+    case 'formPick':
+    case 'formLeft':
+    case 'formRight':
+    case 'formNextRow':
+    case 'formPrevRow':
+    case 'formEnter':
+    case 'formClear':
+    case 'formSkip':
+    case 'formPrevWord':
+      // The card acts on its own keys; pressed elsewhere (focus left it), they bring focus back.
+      flushPass();
+      focusPass();
+      return;
     case 'escape':
       onEscape();
       return;
@@ -786,7 +842,7 @@ export function onEditorKey(e: KeyboardEvent, ctx: KeyContext) {
     onHintKey(e);
     return;
   }
-  const def = matchKey(e, displayMode(ui));
+  const def = matchKey(e, modeNow());
   if (!def) return;
   if (isField(e.target)) return;
   // Inside a popover, a menu or a card its own keys win (1 2 3, S, Esc…); only Ctrl/⌘ undo and
@@ -821,3 +877,6 @@ export function onEditorKey(e: KeyboardEvent, ctx: KeyContext) {
 }
 
 const TYPE_AHEAD = new Set<KeyId>(['ism', 'fiil', 'harf', 'enter']);
+
+// Starting the ṣarf pass closes any open label menu (docs/HANDOFF-sarf.md §2c).
+setPassHooks({ closeMenus });

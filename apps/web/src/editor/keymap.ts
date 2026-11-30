@@ -9,7 +9,8 @@
 
 /** Normal: the cursor moves, verbs act. Visual: motions extend a selection. Relate: a source is
  * marked, the cursor looks for the target. Fill: a hole waits for what fills it. Hints: letter
- * hints are up for a jump. List: outside the diagram (the Contents panel, tabs, the vocab and
+ * hints are up for a jump. Form: the ṣarf pass is on a word (docs/HANDOFF-sarf.md §2d; its keys
+ * act in its card). List: outside the diagram (the Contents panel, tabs, the vocab and
  * terms lists), where the same keys move through squares, tabs and rows. Grammar: the Grammar
  * map page outside a field; grammarField: in its search fields (docs/HANDOFF-grammar-search.md §7). */
 export type Mode =
@@ -18,6 +19,7 @@ export type Mode =
   | 'relate'
   | 'fill'
   | 'hints'
+  | 'form'
   | 'list'
   | 'grammar'
   | 'grammarField';
@@ -59,6 +61,16 @@ export type KeyId =
   | 'nextSentence'
   | 'keys'
   | 'escape'
+  | 'sarf'
+  | 'formPick'
+  | 'formLeft'
+  | 'formRight'
+  | 'formNextRow'
+  | 'formPrevRow'
+  | 'formEnter'
+  | 'formClear'
+  | 'formSkip'
+  | 'formPrevWord'
   | 'listLeft'
   | 'listRight'
   | 'listUp'
@@ -96,6 +108,7 @@ export type Section =
   | 'Move'
   | 'Label'
   | 'Build'
+  | 'Word forms'
   | 'Edit'
   | 'View'
   | 'Contents, vocab and terms'
@@ -393,6 +406,102 @@ export const KEYMAP: readonly KeyDef[] = [
     section: 'Build',
     modes: ['normal'],
   },
+  // ---- Word forms: the ṣarf pass (docs/HANDOFF-sarf.md §2d); its keys act in its card
+  {
+    id: 'sarf',
+    keys: ['t'],
+    chords: [letter('t')],
+    label: 'Word forms: record each word’s form, word by word (t again stops)',
+    when: 'Not while the label menu is open',
+    section: 'Word forms',
+    modes: ['normal', 'form'],
+  },
+  {
+    id: 'formPick',
+    keys: ['1–9'],
+    chords: ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(digit),
+    label: 'Choose the row’s nth choice (the ṣīgha grid: #1–#9, or 1 then 0–4 for #10–#14)',
+    when: 'Choosing the chosen one again clears it',
+    section: 'Word forms',
+    modes: ['form'],
+  },
+  {
+    id: 'formLeft',
+    keys: ['h', '←'],
+    chords: [letter('h'), { key: 'ArrowLeft' }],
+    label: 'The next choice in the row (in Arabic, to the left)',
+    when: 'In a row',
+    section: 'Word forms',
+    modes: ['form'],
+    repeat: true,
+  },
+  {
+    id: 'formRight',
+    keys: ['l', '→'],
+    chords: [letter('l'), { key: 'ArrowRight' }],
+    label: 'The previous choice in the row',
+    when: 'In a row',
+    section: 'Word forms',
+    modes: ['form'],
+    repeat: true,
+  },
+  {
+    id: 'formNextRow',
+    // Tab moves on by itself (each row is one Tab stop); listed, never matched.
+    keys: ['j', '↓', 'Tab'],
+    chords: [letter('j'), { key: 'ArrowDown' }],
+    label: 'The next row',
+    when: 'The ṣīgha grid keeps ↑ ↓ for itself: Tab leaves it',
+    section: 'Word forms',
+    modes: ['form'],
+    repeat: true,
+  },
+  {
+    id: 'formPrevRow',
+    keys: ['k', '↑', 'Shift+Tab'],
+    chords: [letter('k'), { key: 'ArrowUp' }],
+    label: 'The previous row',
+    when: 'As the next row',
+    section: 'Word forms',
+    modes: ['form'],
+    repeat: true,
+  },
+  {
+    id: 'formEnter',
+    keys: ['Enter'],
+    chords: [{ key: 'Enter' }],
+    label: 'Choose the focused choice; on a chosen one, the next word',
+    when: 'The next word comes up by itself after the last row',
+    section: 'Word forms',
+    modes: ['form'],
+  },
+  {
+    id: 'formClear',
+    keys: ['Delete', 'Backspace'],
+    chords: [{ key: 'Delete' }, { key: 'Backspace' }],
+    label: 'Clear the row',
+    when: 'Undo brings it back',
+    section: 'Word forms',
+    modes: ['form'],
+  },
+  {
+    id: 'formSkip',
+    keys: ['Space'],
+    chords: [{ key: ' ' }, { code: ['Space'] }],
+    label: 'Skip the word (nothing is recorded)',
+    when: 'In a row',
+    section: 'Word forms',
+    modes: ['form'],
+  },
+  {
+    id: 'formPrevWord',
+    keys: ['Shift+Enter', 'PageUp'],
+    chords: [{ key: 'Enter', shift: true }, { key: 'PageUp' }],
+    label: 'The previous word',
+    when: 'Esc stops Word forms',
+    section: 'Word forms',
+    modes: ['form'],
+  },
   // ---- Edit
   {
     id: 'undo',
@@ -401,7 +510,7 @@ export const KEYMAP: readonly KeyDef[] = [
     label: 'Undo',
     when: 'Anywhere outside a field',
     section: 'Edit',
-    modes: MOVING,
+    modes: [...MOVING, 'form'],
   },
   {
     id: 'redo',
@@ -414,7 +523,7 @@ export const KEYMAP: readonly KeyDef[] = [
     label: 'Redo',
     when: 'Anywhere outside a field',
     section: 'Edit',
-    modes: MOVING,
+    modes: [...MOVING, 'form'],
   },
   // ---- View
   {
@@ -469,10 +578,11 @@ export const KEYMAP: readonly KeyDef[] = [
     id: 'escape',
     keys: ['Esc'],
     chords: [{ key: 'Escape' }],
-    label: 'Close the menu → leave visual, relate, fill or hints → clear the selection',
+    label:
+      'Close the menu → end Word forms → leave visual, relate, fill or hints → clear the selection',
     when: 'During the auto-advance it only cancels the advance',
     section: 'View',
-    modes: ['normal', 'visual', 'relate', 'fill', 'hints'],
+    modes: ['normal', 'visual', 'relate', 'fill', 'hints', 'form'],
   },
   // ---- Lists: the same keys outside the diagram (never while typing in a field)
   {
@@ -689,6 +799,7 @@ export const SECTIONS: readonly Section[] = [
   'Move',
   'Label',
   'Build',
+  'Word forms',
   'Edit',
   'View',
   'Contents, vocab and terms',
@@ -817,6 +928,16 @@ export function whichKeys(mode: Mode, cursor: CursorKind): WhichKey[] {
         w('enter', 'fill the slot'),
         w('escape', 'cancel'),
       ];
+    case 'form':
+      // docs/HANDOFF-sarf.md §2e: "Pick its form: 1–9, Tab next row, Enter next word, Space
+      // skip, Esc stop." (the editor says "Pick its form:" before them).
+      return [
+        w('formPick', ''),
+        { keys: ['Tab'], label: 'next row' },
+        w('formEnter', 'next word'),
+        w('formSkip', 'skip'),
+        w('escape', 'stop'),
+      ];
     case 'normal':
       break;
   }
@@ -906,6 +1027,8 @@ export interface TapHintState {
   /** Every part has a type and a role, the sentence isn't complete. */
   allLabelled: boolean;
   cursor: CursorKind;
+  /** The ṣarf pass: on a word, or just through every word (docs/HANDOFF-sarf.md §2e). */
+  pass?: 'on' | 'done' | null;
 }
 
 /**
@@ -914,6 +1037,7 @@ export interface TapHintState {
  * The app never parses, so no hint names an answer.
  */
 export function tapHint(s: TapHintState): string {
+  if (s.pass === 'on') return 'Tap its form, or Skip.';
   switch (s.menu) {
     case 'type':
       return s.canSplit ? 'Tap its type, or split it into parts.' : 'Tap its type.';
@@ -934,6 +1058,7 @@ export function tapHint(s: TapHintState): string {
     case null:
       break;
   }
+  if (s.pass === 'done') return 'Word forms: done.';
   if (s.picking) {
     return s.picks < 2 ? 'Tap the words that go together.' : 'Tap Group them, or tap more words.';
   }
@@ -980,6 +1105,10 @@ export const TAPS: readonly { tap: string; does: string; phone?: boolean }[] = [
   },
   { tap: 'Press and hold a word, drag', does: 'Move it into the group under your finger.' },
   { tap: 'Tap a group’s label', does: 'Change what the group is, or its role.' },
+  {
+    tap: 'Word forms',
+    does: 'Each word’s form, word by word (tense, ṣīgha, number…): tap it, or Skip; the next word comes up by itself. In ⋯ on a phone, in the toolbar on a tablet.',
+  },
   { tap: 'Relate, then two words', does: 'Draw a relation from the first to the second.' },
   { tap: 'Implicit, then a word', does: 'Add an implied word after it.' },
   {

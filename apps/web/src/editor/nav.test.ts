@@ -20,6 +20,7 @@ import {
   isTopGroup,
   move,
   needsWork,
+  nextAround,
   nextTodo,
   rangeBetween,
   sentenceTodo,
@@ -186,5 +187,21 @@ describe('jump hints (f)', () => {
     expect(hints.has(n(1))).toBe(false);
     expect(hints.get(n(2))).toBe('a');
     expect(hints.size).toBe(g.order.length - 1);
+  });
+});
+
+describe('nextAround (the ṣarf pass walks its words with it)', () => {
+  const o = ['a', 'b', 'c', 'd'];
+  it('walks on in reading order, wrapping, never stopping where it started', () => {
+    expect(nextAround(o, 'b', () => true)).toBe('c');
+    expect(nextAround(o, 'd', () => true)).toBe('a');
+    expect(nextAround(o, 'b', (k) => k !== 'c')).toBe('d');
+    expect(nextAround(o, 'b', (k) => k === 'b')).toBeNull();
+  });
+  it('backwards, and from nowhere (the start, or the end backwards)', () => {
+    expect(nextAround(o, 'a', () => true, -1)).toBe('d');
+    expect(nextAround(o, null, () => true)).toBe('a');
+    expect(nextAround(o, 'x', () => true, -1)).toBe('d');
+    expect(nextAround([], 'a', () => true)).toBeNull();
   });
 });

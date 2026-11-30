@@ -12,7 +12,6 @@ import {
   type WordType,
 } from '@tarkeeb/core';
 import { describe, expect, it } from 'vitest';
-import { nextAround } from '../nav.ts';
 import { CLASS_ROW, passWords, recorded, rowKeys, rowModels, visibleChips } from './passModel.ts';
 import {
   initialPass,
@@ -438,19 +437,5 @@ describe('the walk (§2c)', () => {
     const p = partsInOrder(v(after.doc)).find((x) => x.id === verb);
     expect(p?.type).toBe('fiil');
     expect(p?.role).toBeNull();
-  });
-});
-
-describe('nextAround (nav)', () => {
-  it('walks on, wrapping, never stopping on where it started', () => {
-    const o = ['a', 'b', 'c', 'd'];
-    expect(nextAround(o, 'b', () => true)).toBe('c');
-    expect(nextAround(o, 'd', () => true)).toBe('a');
-    expect(nextAround(o, 'a', () => true, -1)).toBe('d');
-    expect(nextAround(o, 'b', (k) => k !== 'c')).toBe('d');
-    expect(nextAround(o, 'b', (k) => k === 'b')).toBeNull();
-    expect(nextAround(o, null, () => true)).toBe('a');
-    expect(nextAround(o, 'x', () => true, -1)).toBe('d');
-    expect(nextAround([], 'a', () => true)).toBeNull();
   });
 });

@@ -8,6 +8,7 @@ import shell from '../app/Shell.module.css';
 import { EditorView } from './EditorView.tsx';
 import { arrived } from './goTo.ts';
 import { resetFlow } from './label/runtime.ts';
+import { resetPass } from './sarf/passRuntime.ts';
 import { loadDoc, useDoc, useUi } from './store.ts';
 import { useAutosave } from './useAutosave.ts';
 
@@ -45,6 +46,7 @@ export function EditorPage() {
     );
     useUi.getState().reset();
     resetFlow();
+    resetPass();
     setLoaded(sentenceId);
   }, [sentenceId, text, analysis.data, loaded]);
 
