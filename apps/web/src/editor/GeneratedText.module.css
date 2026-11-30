@@ -110,16 +110,24 @@
     flex-wrap: nowrap;
   }
 
-  /* Three tabs in 328 px (a 360 px screen): tighter padding and gaps, the Arabic at the compact
-     chip size. Each stays 44 px tall and wider than 44. */
+  /* Three tabs in 270 px (a 320 px screen): each name's pair is stacked, the Arabic at the
+     compact chip size over the English caption (24 + 16 in the 44 px tab), so a tab is as wide as
+     its longer line. The chosen tab keeps its heavier weight. */
   .header .tabs {
     flex-wrap: nowrap;
     gap: var(--space-xs);
   }
 
   .header .tabs [role="tab"] {
-    gap: var(--space-xs);
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
     padding: 0 var(--space-sm);
+    font: var(--text-caption);
+  }
+
+  .header .tabs [role="tab"]:not([aria-selected="true"]) {
+    font-weight: 500;
   }
 
   .header .tabs [role="tab"] [lang="ar"] {

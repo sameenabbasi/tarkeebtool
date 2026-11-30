@@ -64,6 +64,9 @@ const text = (n: Node, key: string) => {
 };
 
 export function sarf(doc: AnalysisDoc, spec: ViewSpec | View = {}): SarfLine[] {
+  // Most analyses record no word's form: say so without building the view's facts (the text is
+  // projected again after every edit).
+  if (!Object.values(doc.nodes).some((n) => SARF_FACTS.some((k) => text(n, k)))) return [];
   const view = 'resolve' in spec ? spec : makeView(doc, spec);
   const s = styleOf(SARF_PROJECTION);
 
