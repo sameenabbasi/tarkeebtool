@@ -74,8 +74,7 @@ async function seed(request: APIRequestContext): Promise<Made> {
     masdars: ['ذَهَاب'],
     english: 'to go',
     root: ['ذ', 'ه', 'ب'],
-    formKind: 'simple',
-    simplePattern: 1,
+    facts: { 'attr/verb_form': 'bab/a_a', 'attr/transitivity': 'lazim' },
   });
   await add('particles', { particle: 'مِنْ', meaning: 'from' });
   await add('particles', { particle: 'إِلَى', meaning: 'to' });
@@ -139,9 +138,23 @@ test('the vocab bank is cards at phone width; Edit opens the entry under its car
     const banks = page.getByRole('tablist', { name: 'Vocab banks' });
     await banks.getByRole('tab', { name: /Verbs/ }).click();
     // (The desktop specs may have left a "to go" of their own in the bank.)
+    const verbs = page.getByRole('region', { name: 'Verbs' });
+    await expect(verbs.getByText('to go').first()).toBeVisible();
+    // A verb's card names its form as the course does, and its recorded facts (HANDOFF-sarf §8d).
+    const card = verbs
+      .locator('div')
+      .filter({ has: page.getByRole('button', { name: 'Edit ذَهَبَ' }) });
+    await expect(card.last().getByText('(ف)')).toBeVisible();
+    await expect(card.last().getByText('Transitivity')).toBeVisible();
+    await expect(card.last().getByText('لازم')).toBeVisible();
+    // Opened, the verb shows its model verb's tables, as a list on a phone.
+    await verbs.getByRole('button', { name: 'Edit ذَهَبَ' }).last().click();
+    const entry2 = page.getByRole('region', { name: 'Entry: ذَهَبَ' });
+    await expect(entry2.getByRole('heading', { name: /^Conjugation of \(ف\)/ })).toBeVisible();
     await expect(
-      page.getByRole('region', { name: 'Verbs' }).getByText('to go').first(),
-    ).toBeVisible();
+      entry2.getByRole('list', { name: /^Past, active/ }).getByRole('listitem'),
+    ).toHaveCount(14);
+    expect(await smallTargets(page)).toEqual([]);
   } finally {
     await unseed(page.request, made);
   }

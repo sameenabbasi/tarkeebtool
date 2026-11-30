@@ -28,7 +28,36 @@ async function fromMore(p: Page, row: RegExp) {
 export interface State {
   name: string;
   go: (p: Page) => Promise<void>;
+  /** Takes away what `go` made (a vocab entry), so the states leave the learner as they were. */
+  done?: (p: Page) => Promise<void>;
 }
+
+/** A verb entry with recorded facts, optionally linked to قَرَأَ of spec example 1 (ex01:n1). */
+async function verbEntry(p: Page, linked: boolean): Promise<string> {
+  let occurrence: { sentenceId: string; nodeId: string } | undefined;
+  if (linked) {
+    const s = await (await p.request.get('/api/books/spec-examples/sentences/1')).json();
+    occurrence = { sentenceId: s.sentence.id, nodeId: 'ex01:n1' };
+  }
+  const res = await p.request.post('/api/vocab/verbs', {
+    data: {
+      entry: {
+        past: 'قَرَأَ',
+        present: 'يَقْرَأُ',
+        english: 'to read (phone state)',
+        root: ['ق', 'ر', 'أ'],
+        facts: { 'attr/verb_form': 'bab/a_a', 'attr/transitivity': 'mutaaddi_1' },
+      },
+      occurrence,
+    },
+  });
+  expect(res.ok()).toBe(true);
+  return (await res.json()).id;
+}
+const made: string[] = [];
+const removeMade = async (p: Page) => {
+  for (const id of made.splice(0)) await p.request.delete(`/api/vocab/verbs/${id}`);
+};
 
 export const STATES: State[] = [
   ...ROUTES.map(({ name, path }) => ({
@@ -150,6 +179,35 @@ export const STATES: State[] = [
       await expect(p.getByRole('dialog', { name: /^Verb form \(ض\)/ })).toBeVisible();
       await settle(p);
     },
+  },
+  {
+    // HANDOFF-sarf §5: the word is linked to an entry whose facts it lacks.
+    name: 'notes with Use this entry',
+    go: async (p) => {
+      made.push(await verbEntry(p, true));
+      await open(p, '/books/spec-examples/1');
+      // Linked, its tile also says "in vocab bank": find it by its part.
+      await host(p).locator('button[data-part-id="ex01:n1"]').tap();
+      await fromMore(p, /^Notes/);
+      const sheet = p.getByRole('dialog', { name: /^Notes/ });
+      await expect(sheet.getByRole('button', { name: /^Use this entry: set/ })).toBeVisible();
+      await settle(p);
+    },
+    done: removeMade,
+  },
+  {
+    // HANDOFF-sarf §8d: a verb's card with its form and facts, opened on its tables.
+    name: 'vocab card with its form',
+    go: async (p) => {
+      made.push(await verbEntry(p, false));
+      await open(p, '/vocab/verbs');
+      const card = p.getByRole('button', { name: 'Edit قَرَأَ' }).last();
+      await card.tap();
+      const entry = p.getByRole('region', { name: 'Entry: قَرَأَ' });
+      await expect(entry.getByRole('heading', { name: /^Conjugation of/ })).toBeVisible();
+      await settle(p);
+    },
+    done: removeMade,
   },
   {
     name: 'contents',

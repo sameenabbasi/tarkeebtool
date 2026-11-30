@@ -50,10 +50,14 @@ function smallTargets(p: Page, inDiagram: boolean, min: number) {
 
 for (const s of STATES) {
   test(`${s.name}: every control has a name, every target fits a finger`, async ({ page: p }) => {
-    await s.go(p);
-    expect(await unnamed(p), 'controls without a name').toEqual([]);
-    expect(await smallTargets(p, false, 44), 'under 44 × 44').toEqual([]);
-    expect(await smallTargets(p, true, 24), 'in the diagram, under 24 × 24').toEqual([]);
+    try {
+      await s.go(p);
+      expect(await unnamed(p), 'controls without a name').toEqual([]);
+      expect(await smallTargets(p, false, 44), 'under 44 × 44').toEqual([]);
+      expect(await smallTargets(p, true, 24), 'in the diagram, under 24 × 24').toEqual([]);
+    } finally {
+      await s.done?.(p);
+    }
   });
 }
 
