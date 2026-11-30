@@ -155,14 +155,6 @@
   resize: vertical;
 }
 
-.patternBar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-md);
-}
-
 .segmented {
   display: flex;
   flex-wrap: wrap;
@@ -188,7 +180,7 @@
   cursor: pointer;
 }
 
-/* Touch: a segment is a 44 px tap (sign-in's two modes, a term's kind, a verb's form). */
+/* Touch: a segment is a 44 px tap (sign-in's two modes, a term's kind). */
 @media (pointer: coarse) {
   .segment {
     height: var(--hit-target);
@@ -206,56 +198,106 @@
   font-weight: 400;
 }
 
-.patterns {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(var(--min-col-pattern), 100%), 1fr));
-  gap: var(--space-md);
+/* A native select (a fact's closed list): the OS picker on a phone; 48 px, 16 px text (.input). */
+.select {
+  padding-inline-end: var(--space-sm);
+  cursor: pointer;
 }
 
-.panel .patterns {
-  grid-template-columns: repeat(auto-fit, minmax(min(var(--min-col), 100%), 1fr));
-}
+/* ---------- The verb form (bāb) picker (HANDOFF-sarf §8b) ---------- */
 
-.pattern {
-  position: relative;
+.babPicker {
   display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+.babRow {
+  display: flex;
+}
+
+.babGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.babGroupLabel {
+  font: var(--text-caption);
+  letter-spacing: var(--caption-tracking);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.babChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+/* A chip: the course's name over the model verb. Chosen: the ink edge and the gold fill, drawn
+   inside the edge so the chip never moves or scales (motion row S3). */
+.babChip {
+  display: inline-flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: var(--size-pattern-card);
+  gap: var(--space-2xs);
+  min-width: var(--hit-target);
+  min-height: var(--hit-target);
+  padding: var(--space-xs) var(--space-md);
   border: var(--border-control) solid var(--border-default);
   border-radius: var(--radius-chip);
   background: var(--surface-paper);
   cursor: pointer;
 }
 
-.pattern:has(input:checked) {
-  border: var(--border-selected) solid var(--ink);
+.babChip:has(input:checked) {
+  border-color: var(--ink);
   background: var(--fill-subtle);
+  box-shadow: inset 0 0 0 calc(var(--border-selected) - var(--border-control)) var(--ink);
 }
 
-.pattern:has(input:focus-visible) {
+.babChip:has(input:focus-visible) {
   box-shadow: 0 0 0 var(--glow-ring) var(--selected-glow);
 }
 
-.patternCheck {
-  position: absolute;
-  top: var(--space-sm);
-  left: var(--space-sm);
+.babChip:has(input:checked:focus-visible) {
+  box-shadow:
+    inset 0 0 0 calc(var(--border-selected) - var(--border-control)) var(--ink),
+    0 0 0 var(--glow-ring) var(--selected-glow);
 }
 
-.patternMain {
-  font: var(--ar-body);
-  font-weight: 700;
+@media (hover: hover) {
+  .babChip:hover {
+    border-color: var(--ink);
+  }
 }
 
-.patternSub {
-  font: var(--ar-chip);
-  font-weight: 400;
-  color: var(--text-muted);
+.babTop {
+  font: var(--text-small);
+  font-weight: 600;
 }
 
-.roman {
-  font: var(--text-caption);
-  color: var(--text-muted);
+.babAr {
+  font: var(--ar-label);
+  white-space: nowrap;
+}
+
+/* In the bank's narrow entry panel, and on a phone, the chips wrap in three columns (§8b). */
+.panel .babChips {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (width < 640px) {
+  .babChips {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .babChip {
+    padding-inline: var(--space-xs);
+  }
 }

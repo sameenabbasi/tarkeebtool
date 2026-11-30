@@ -167,6 +167,15 @@
   word-spacing: var(--space-xs);
 }
 
+/* The recorded facts, Arabic only (the pairs in its title and in the entry). */
+.table td.cellFacts {
+  font: var(--ar-label);
+}
+
+.cellFacts > span {
+  display: block;
+}
+
 .none {
   color: var(--text-muted);
 }
@@ -423,6 +432,12 @@
   align-items: center;
   min-height: var(--size-input);
   font: var(--text-body);
+}
+
+/* A verb entry's recorded facts (HANDOFF-sarf §8a): the course's pair, Arabic first. */
+.factValue {
+  flex-wrap: wrap;
+  gap: 0 var(--space-xs);
 }
 
 .rootLetters {
@@ -686,6 +701,11 @@
   text-align: end;
 }
 
+/* A verb's form ("(ن)" and its model verb) sits at the end, as the other values do. */
+.facts .formCell {
+  justify-content: flex-end;
+}
+
 .factAr {
   font: var(--ar-chip);
   font-weight: 400;
@@ -693,4 +713,9 @@
 
 .cardEdit {
   align-self: flex-start;
+}
+
+.factValue .factAr {
+  font: var(--ar-label);
+  font-weight: 700;
 }

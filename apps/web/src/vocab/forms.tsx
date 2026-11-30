@@ -1,9 +1,15 @@
 import {
-  complexForms,
+  type AttrMap,
+  abwab,
+  type Bank,
+  babLabel,
+  factName,
+  factNameAr,
+  factOptions,
   type IsmEntry,
   type ParticleEntry,
-  simplePatterns,
   type VerbEntry,
+  wordFactFields,
 } from '@tarkeeb/core';
 import { type ReactNode, useId } from 'react';
 import { Icon } from '../ui/Icon.tsx';
@@ -144,8 +150,18 @@ function WordList(props: {
   );
 }
 
-/** Root letters: one box each, 3 or 4. */
-function RootField({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+const NTH = ['', 'first', 'second', 'third', 'fourth', 'fifth'];
+
+/** Root letters: one box each, three to `max` (four for a verb, five for a noun: attr/root). */
+function RootField({
+  value,
+  onChange,
+  max,
+}: {
+  value: string[];
+  onChange: (v: string[]) => void;
+  max: 4 | 5;
+}) {
   const boxes = value.length >= 3 ? value : [...value, ...Array(3 - value.length).fill('')];
   const set = (i: number, v: string) => {
     const next = boxes.map((x, j) => (j === i ? v.trim().slice(-1) : x));
@@ -172,11 +188,11 @@ function RootField({ value, onChange }: { value: string[]; onChange: (v: string[
             onChange={(e) => set(i, e.target.value)}
           />
         ))}
-        {boxes.length < 4 && (
+        {boxes.length < max && (
           <button
             type="button"
             className={`${styles.square} ${styles.dashed}`}
-            aria-label="Add a fourth root letter"
+            aria-label={`Add a ${NTH[boxes.length + 1]} root letter`}
             onClick={() => onChange([...boxes, ''])}
           >
             <Icon name="plus" />
@@ -200,6 +216,151 @@ function NoteField({ value, onChange }: { value: string; onChange: (v: string) =
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
+    </div>
+  );
+}
+
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** An entry's facts map (the same in every bank). */
+type Facts = NonNullable<IsmEntry['facts']>;
+
+/** A facts map with one fact set, or cleared (no key: "Not set"). */
+function withFact(facts: Facts | undefined, attr: string, value: string | undefined): Facts {
+  const next = { ...facts };
+  if (value) next[attr] = value;
+  else delete next[attr];
+  return next;
+}
+
+/**
+ * The Word facts group (HANDOFF-sarf §8a): the facts a word of the bank takes, from the registry
+ * (`wordFactFields`). A closed list is a native select of the course's pairs, its headings as
+ * groups; an open one (the pattern) a text field. Nothing pre-filled; every fact optional.
+ */
+export function FactFields({
+  bank,
+  value,
+  onChange,
+}: {
+  bank: Bank;
+  value: Facts | undefined;
+  onChange: (facts: Facts) => void;
+}) {
+  const id = useId();
+  const fields = wordFactFields(bank);
+  if (fields.length === 0) return null;
+  return (
+    <section className={styles.section} aria-labelledby={`${id}-facts`}>
+      <h3 id={`${id}-facts`} className={styles.heading}>
+        Word facts
+      </h3>
+      <div className={styles.grid}>
+        {fields.map((a) => {
+          const current = value?.[a.id];
+          const text = typeof current === 'string' ? current : '';
+          if (a.open)
+            return (
+              <TextField
+                key={a.id}
+                label={capital(factName(a.id))}
+                ar={factNameAr(a.id)}
+                arabic
+                value={text}
+                onChange={(v) => onChange(withFact(value, a.id, v))}
+              />
+            );
+          return (
+            <div key={a.id} className={styles.field}>
+              <Label htmlFor={`${id}-${a.id}`} ar={factNameAr(a.id)}>
+                {capital(factName(a.id))}
+              </Label>
+              <select
+                id={`${id}-${a.id}`}
+                className={`${styles.input} ${styles.select}`}
+                value={text}
+                onChange={(e) => onChange(withFact(value, a.id, e.target.value || undefined))}
+              >
+                <option value="">Not set</option>
+                {factOptions(bank, a).map((o) =>
+                  'options' in o ? (
+                    <optgroup key={o.label} label={o.label}>
+                      {o.options.map((c) => (
+                        <option key={c.value} value={c.value}>
+                          {c.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ) : (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ),
+                )}
+              </select>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * The verb form (bāb) picker (HANDOFF-sarf §8b): one radio group of chips, the six simple forms
+ * in the course's order, each its letter over its model verb ("(ن)" over «نَصَرَ يَنْصُرُ»), the
+ * enhanced forms II–X over their patterns, and Not set, the default. Native radios: the arrows
+ * move within the group, and choosing is the browser's own.
+ */
+export function BabPicker({
+  value,
+  onChange,
+}: {
+  value: string | undefined;
+  onChange: (bab: string | undefined) => void;
+}) {
+  const name = useId();
+  const all = abwab();
+  const chip = (id: string | undefined, top: string, ar?: string) => (
+    <label key={id ?? 'none'} className={`${styles.babChip} m-state`}>
+      <input
+        type="radio"
+        name={name}
+        className="visually-hidden"
+        checked={value === id}
+        onChange={() => onChange(id)}
+      />
+      <span dir="ltr" className={styles.babTop}>
+        {top}
+      </span>
+      {ar && (
+        <span lang="ar" dir="rtl" className={styles.babAr}>
+          {ar}
+        </span>
+      )}
+    </label>
+  );
+  return (
+    <div role="radiogroup" aria-labelledby={`${name}-label`} className={styles.babPicker}>
+      <span id={`${name}-label`} className={styles.label}>
+        Verb form{' '}
+        <span lang="ar" className={styles.labelAr}>
+          {factNameAr('attr/verb_form')}
+        </span>
+      </span>
+      <div className={styles.babRow}>{chip(undefined, 'Not set')}</div>
+      <div className={styles.babGroup}>
+        <span className={styles.babGroupLabel}>Simple</span>
+        <div dir="rtl" className={styles.babChips}>
+          {all.filter((b) => b.letter).map((b) => chip(b.id, babLabel(b.id, 'course'), b.ar))}
+        </div>
+      </div>
+      <div className={styles.babGroup}>
+        <span className={styles.babGroupLabel}>Enhanced</span>
+        <div dir="rtl" className={styles.babChips}>
+          {all.filter((b) => !b.letter).map((b) => chip(b.id, babLabel(b.id, 'course'), b.ar))}
+        </div>
+      </div>
     </div>
   );
 }
@@ -265,15 +426,26 @@ export function IsmForm({
       <section className={styles.section}>
         {layout === 'card' && <h3 className={styles.heading}>Root and meaning</h3>}
         <div className={styles.grid}>
-          {layout === 'card' && <RootField value={value.root} onChange={(v) => set('root', v)} />}
+          {layout === 'card' && (
+            <RootField max={5} value={value.root} onChange={(v) => set('root', v)} />
+          )}
           <TextField label="English" value={value.english} onChange={(v) => set('english', v)} />
-          {layout === 'panel' && <RootField value={value.root} onChange={(v) => set('root', v)} />}
+          {layout === 'panel' && (
+            <RootField max={5} value={value.root} onChange={(v) => set('root', v)} />
+          )}
         </div>
       </section>
+      <FactFields bank="ism" value={value.facts} onChange={(f) => set('facts', f)} />
       {layout === 'card' && <NoteField value={value.note ?? ''} onChange={(v) => set('note', v)} />}
     </div>
   );
 }
+
+/** A verb entry's form (bāb), when one is recorded. */
+export const verbForm = (v: VerbEntry): string | undefined => {
+  const f = v.facts?.['attr/verb_form'];
+  return typeof f === 'string' ? f : undefined;
+};
 
 export function VerbForm({
   value,
@@ -284,8 +456,7 @@ export function VerbForm({
   onChange: (v: VerbEntry) => void;
   layout?: Layout;
 }) {
-  const name = useId();
-  const set = (patch: Partial<VerbEntry>) => onChange({ ...value, ...patch } as VerbEntry);
+  const set = (patch: Partial<VerbEntry>) => onChange({ ...value, ...patch });
 
   return (
     <div className={formClass(layout)}>
@@ -320,84 +491,19 @@ export function VerbForm({
       <section className={styles.section}>
         <h3 className={styles.heading}>Root and meaning</h3>
         <div className={styles.grid}>
-          <RootField value={value.root} onChange={(v) => set({ root: v })} />
+          <RootField max={4} value={value.root} onChange={(v) => set({ root: v })} />
           <TextField label="English" value={value.english} onChange={(v) => set({ english: v })} />
         </div>
       </section>
 
       <section className={styles.section}>
-        <h3 className={styles.heading}>Pattern</h3>
-        <div className={styles.patternBar}>
-          <fieldset className={styles.segmented}>
-            <legend className="visually-hidden">Simple or complex verb</legend>
-            <button
-              type="button"
-              className={styles.segment}
-              aria-pressed={value.formKind === 'simple'}
-              onClick={() => set({ formKind: 'simple', simplePattern: 1 } as Partial<VerbEntry>)}
-            >
-              Simple{' '}
-              <span lang="ar" className={styles.segmentAr}>
-                ثلاثي مجرد
-              </span>
-            </button>
-            <button
-              type="button"
-              className={styles.segment}
-              aria-pressed={value.formKind === 'complex'}
-              onClick={() => set({ formKind: 'complex', complexForm: 2 } as Partial<VerbEntry>)}
-            >
-              Complex{' '}
-              <span lang="ar" className={styles.segmentAr}>
-                مزيد
-              </span>
-            </button>
-          </fieldset>
-        </div>
-        <div dir="rtl" className={styles.patterns}>
-          {value.formKind === 'simple'
-            ? simplePatterns.map((p) => (
-                <label key={p.n} className={styles.pattern}>
-                  <input
-                    type="radio"
-                    name={name}
-                    className="visually-hidden"
-                    checked={value.simplePattern === p.n}
-                    onChange={() => set({ simplePattern: p.n } as Partial<VerbEntry>)}
-                  />
-                  {value.simplePattern === p.n && (
-                    <Icon name="check" className={styles.patternCheck} />
-                  )}
-                  <span lang="ar" className={styles.patternMain}>
-                    {p.example}
-                  </span>
-                  <span lang="ar" className={styles.patternSub}>
-                    {p.pattern}
-                  </span>
-                </label>
-              ))
-            : complexForms.map((f) => (
-                <label key={f.n} className={styles.pattern}>
-                  <input
-                    type="radio"
-                    name={name}
-                    className="visually-hidden"
-                    checked={value.formKind === 'complex' && value.complexForm === f.n}
-                    onChange={() => set({ complexForm: f.n } as Partial<VerbEntry>)}
-                  />
-                  {value.formKind === 'complex' && value.complexForm === f.n && (
-                    <Icon name="check" className={styles.patternCheck} />
-                  )}
-                  <span lang="ar" className={styles.patternMain}>
-                    {f.pattern}
-                  </span>
-                  <span dir="ltr" className={styles.roman}>
-                    Form {f.roman}
-                  </span>
-                </label>
-              ))}
-        </div>
+        <BabPicker
+          value={verbForm(value)}
+          onChange={(bab) => set({ facts: withFact(value.facts, 'attr/verb_form', bab) })}
+        />
       </section>
+
+      <FactFields bank="fil" value={value.facts} onChange={(f) => set({ facts: f })} />
 
       <NoteField value={value.note ?? ''} onChange={(v) => set({ note: v })} />
     </div>
@@ -438,18 +544,26 @@ export function ParticleForm({
         }
       />
       <TextField label="Meaning" value={value.meaning} onChange={(v) => set('meaning', v)} />
+      <FactFields bank="harf" value={value.facts} onChange={(f) => set('facts', f)} />
       {layout === 'card' && <NoteField value={value.note ?? ''} onChange={(v) => set('note', v)} />}
     </div>
   );
 }
 
-/** Drop empty list items before saving. */
+/** Drop empty list items, and facts left empty, before saving. */
 export function cleanEntry<T extends object>(entry: T): T {
   const out = { ...entry } as Record<string, unknown>;
   for (const [k, v] of Object.entries(out)) {
     if (Array.isArray(v))
       out[k] = v.map((x) => (typeof x === 'string' ? x.trim() : x)).filter(Boolean);
     if (k === 'note' && typeof v === 'string' && !v.trim()) delete out[k];
+    if (k === 'facts' && v && typeof v === 'object')
+      out[k] = Object.fromEntries(
+        Object.entries(v as AttrMap).flatMap(([attr, x]) => {
+          const kept = typeof x === 'string' ? x.trim() : x;
+          return kept === undefined || kept === '' ? [] : [[attr, kept]];
+        }),
+      );
   }
   return out as T;
 }

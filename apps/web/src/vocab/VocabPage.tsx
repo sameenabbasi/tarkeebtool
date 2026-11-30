@@ -1,9 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  complexForms,
+  babLabel,
+  babOf,
+  blankEntry,
+  factNameAr,
+  hasArabic,
   type IsmEntry,
   type ParticleEntry,
-  simplePatterns,
+  type RecordedFact,
+  recordedFacts,
   stripMarks,
   type VerbEntry,
 } from '@tarkeeb/core';
@@ -24,7 +29,8 @@ import { DUR, ROW_EXIT, useExitList, usePresence, useReducedMotion } from '../ui
 import { rovingKey, searchFieldKey, useSlashToSearch } from '../ui/roving.ts';
 import { Tabs } from '../ui/Tabs.tsx';
 import { Toast } from '../ui/Toast.tsx';
-import { cleanEntry, IsmForm, ParticleForm, VerbForm } from './forms.tsx';
+import { BabTables } from './BabTables.tsx';
+import { cleanEntry, IsmForm, ParticleForm, VerbForm, verbForm } from './forms.tsx';
 import { useDeferredRemove } from './useDeferredRemove.ts';
 import styles from './VocabPage.module.css';
 
@@ -34,19 +40,26 @@ const BANKS: { id: BankSlug; label: string; ar: string; kind: string; kindAr: st
   { id: 'particles', label: 'Particles', ar: 'حروف', kind: 'Particle', kindAr: 'حرف' },
 ];
 
-const blank: { [B in BankSlug]: EntryTypes[B] } = {
-  isms: { singular: '', soundPlurals: [], brokenPlurals: [], english: '', root: [] },
-  verbs: {
-    past: '',
-    present: '',
-    masdars: [],
-    english: '',
-    root: [],
-    formKind: 'simple',
-    simplePattern: 1,
-  },
-  particles: { particle: '', meaning: '' },
-};
+/** A new entry: nothing filled in, no fact recorded (core `blankEntry`). */
+const BANK_KIND = { isms: 'ism', verbs: 'fil', particles: 'harf' } as const;
+const blank = (bank: BankSlug) => blankEntry(BANK_KIND[bank]) as EntryTypes[BankSlug];
+
+/** An entry's recorded facts, but its verb form (the Form column says that). */
+const factsOf = (e: EntryTypes[BankSlug]) => recordedFacts(e.facts, { except: ['attr/verb_form'] });
+
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** A recorded fact's reading: the Arabic (as Arabic), then the course's English if any. */
+function FactValue({ fact }: { fact: RecordedFact }) {
+  return (
+    <>
+      <span lang={hasArabic(fact.ar) ? 'ar' : undefined} className={styles.factAr}>
+        {fact.ar}
+      </span>
+      {fact.en && ` · ${fact.en}`}
+    </>
+  );
+}
 
 const NEW = 'new';
 const norm = (s: string) => stripMarks(s).toLowerCase();
@@ -341,7 +354,21 @@ function EntryTable(p: {
     </td>
   );
   const list = (vs: string[]) => (vs.length ? ar(vs.join('، ')) : <td>{dash}</td>);
-  const columns = verbs ? 7 : 6;
+  // The recorded facts, Arabic only (the full pairs in the title and in the entry).
+  const facts = (e: EntryTypes[BankSlug]) => {
+    const fs = factsOf(e);
+    if (fs.length === 0) return <td>{dash}</td>;
+    return (
+      <td className={styles.cellFacts} title={fs.map((f) => `${f.name}: ${f.value}`).join('\n')}>
+        {fs.map((f) => (
+          <span key={f.attr} lang={hasArabic(f.ar) ? 'ar' : undefined} dir="auto">
+            {f.ar}
+          </span>
+        ))}
+      </td>
+    );
+  };
+  const columns = verbs ? 8 : 7;
 
   return (
     <section aria-label={verbs ? 'Verbs' : 'Isms'} className={styles.listCard}>
@@ -365,6 +392,7 @@ function EntryTable(p: {
               )}
               {head('English')}
               {head('Root', 'الجذر')}
+              {head('Facts')}
               {head('Seen in')}
             </tr>
           </thead>
@@ -395,7 +423,7 @@ function EntryTable(p: {
                       {(e as VerbEntry).present ? ar((e as VerbEntry).present) : <td>{dash}</td>}
                       {list((e as VerbEntry).masdars)}
                       <td>
-                        <FormCell verb={e as VerbEntry} />
+                        <FormCell verb={e as VerbEntry} short />
                       </td>
                     </>
                   ) : (
@@ -410,6 +438,7 @@ function EntryTable(p: {
                   ) : (
                     <td>{dash}</td>
                   )}
+                  {facts(e)}
                   <td className={styles.seenLink}>
                     {r.seenIn[0] ? (
                       <SeenLink seen={r.seenIn[0]} more={r.seenIn.length - 1} />
@@ -475,7 +504,10 @@ function EntryCards(p: {
             (r.entry as VerbEntry).masdars.length > 0 &&
               ar((r.entry as VerbEntry).masdars.join('، ')),
           ],
-          ['Form', <FormCell key="form" verb={r.entry as VerbEntry} />],
+          [
+            'Form',
+            verbForm(r.entry as VerbEntry) && <FormCell key="form" verb={r.entry as VerbEntry} />,
+          ],
         ]
       : [
           [
@@ -492,6 +524,10 @@ function EntryCards(p: {
     return [
       ...own,
       ['Root', root.length > 0 && ar(root.join(' '))],
+      ...factsOf(r.entry).map((f): [string, ReactNode] => [
+        capital(f.name),
+        <FactValue key={f.attr} fact={f} />,
+      ]),
       [
         'Seen in',
         r.seenIn[0] && <SeenLink key="seen" seen={r.seenIn[0]} more={r.seenIn.length - 1} />,
@@ -559,17 +595,34 @@ function EntryCards(p: {
   );
 }
 
-function FormCell({ verb }: { verb: VerbEntry }) {
-  const pattern =
-    verb.formKind === 'simple'
-      ? simplePatterns.find((s) => s.n === verb.simplePattern)?.example
-      : complexForms.find((f) => f.n === verb.complexForm)?.pattern;
+/**
+ * A verb's form as the course names it ("(ن)", "(IV)"), with its model verb (in the table, only
+ * in its title: §8d); "—" when unset.
+ */
+function FormCell({ verb, short }: { verb: VerbEntry; short?: boolean }) {
+  const bab = verbForm(verb);
+  if (!bab) {
+    return (
+      <>
+        <span aria-hidden="true" className={styles.none}>
+          —
+        </span>
+        <span className="visually-hidden">not set</span>
+      </>
+    );
+  }
+  const name = babLabel(bab, 'course');
+  const model = babOf(bab)?.ar;
   return (
-    <span className={styles.formCell}>
-      <span className={styles.formChip}>{verb.formKind === 'simple' ? 'Simple' : 'Complex'}</span>
-      <span lang="ar" className={styles.formAr}>
-        {pattern}
+    <span className={styles.formCell} title={short ? model : undefined}>
+      <span lang={hasArabic(name) ? 'ar' : undefined} className={styles.formChip}>
+        {name}
       </span>
+      {!short && (
+        <span lang="ar" dir="rtl" className={styles.formAr}>
+          {model}
+        </span>
+      )}
     </span>
   );
 }
@@ -662,7 +715,7 @@ function DetailPanel({
   }, [compact]);
   const meta = BANKS.find((b) => b.id === bank) as (typeof BANKS)[number];
   const qc = useQueryClient();
-  const [draft, setDraft] = useState<EntryTypes[BankSlug]>(record?.entry ?? blank[bank]);
+  const [draft, setDraft] = useState<EntryTypes[BankSlug]>(record?.entry ?? blank(bank));
   // Verbs open read-only with Edit (Verbs frame); isms and particles open as forms.
   const [editing, setEditing] = useState(bank !== 'verbs' || record === null);
 
@@ -771,10 +824,9 @@ function VerbSummary({ verb }: { verb: VerbEntry }) {
       </span>
     </div>
   );
-  const simple =
-    verb.formKind === 'simple' ? simplePatterns.find((s) => s.n === verb.simplePattern) : undefined;
-  const complex =
-    verb.formKind === 'complex' ? complexForms.find((f) => f.n === verb.complexForm) : undefined;
+  const bab = verbForm(verb);
+  const b = bab ? babOf(bab) : undefined;
+  const facts = factsOf(verb);
   return (
     <>
       <div dir="rtl" className={styles.forms}>
@@ -784,27 +836,28 @@ function VerbSummary({ verb }: { verb: VerbEntry }) {
       </div>
       <div className={styles.readField}>
         <span className={styles.subLabel}>
-          Form{' '}
+          Verb form{' '}
           <span lang="ar" className={styles.kindAr}>
-            الوزن
+            {factNameAr('attr/verb_form')}
           </span>
         </span>
-        <div className={styles.formBox}>
-          <span className={styles.formKind}>
-            {simple ? 'Simple' : 'Complex'}{' '}
-            <span lang="ar" className={styles.formKindAr}>
-              {simple ? 'ثلاثي مجرد' : 'مزيد'}
+        {b && bab ? (
+          <div className={styles.formBox}>
+            <span className={styles.formKind}>
+              {b.letter ? 'Simple' : 'Enhanced'}{' '}
+              <span lang={b.letter ? 'ar' : undefined} className={styles.formKindAr}>
+                {babLabel(bab, 'course')}
+              </span>
             </span>
-          </span>
-          <span className={styles.formPattern}>
-            <span lang="ar" className={styles.formPatternMain}>
-              {simple?.example ?? complex?.pattern}
+            <span className={styles.formPattern}>
+              <span lang="ar" className={styles.formPatternMain}>
+                {b.ar}
+              </span>
             </span>
-            <span lang="ar" className={styles.formPatternSub}>
-              {simple?.pattern ?? (complex && `Form ${complex.roman}`)}
-            </span>
-          </span>
-        </div>
+          </div>
+        ) : (
+          <span className={styles.readValue}>Not set</span>
+        )}
       </div>
       <div className={styles.pair}>
         <div className={styles.readField}>
@@ -828,6 +881,24 @@ function VerbSummary({ verb }: { verb: VerbEntry }) {
           </span>
         </div>
       </div>
+      {facts.length > 0 && (
+        <div className={styles.pair}>
+          {facts.map((f) => (
+            <div key={f.attr} className={styles.readField}>
+              <span className={styles.subLabel}>
+                {capital(f.name)}{' '}
+                <span lang="ar" className={styles.kindAr}>
+                  {f.nameAr}
+                </span>
+              </span>
+              <span className={`${styles.readValue} ${styles.factValue}`}>
+                <FactValue fact={f} />
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+      {bab && <BabTables bab={bab} />}
     </>
   );
 }
