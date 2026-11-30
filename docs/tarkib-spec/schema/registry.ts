@@ -107,6 +107,7 @@ export interface Value {
   applies_to?: TermId[];
   sigha?: 'mufrad' | 'muthanna' | 'plural'; // attr/number: the number word of a word form
   form?: 'vowel' | 'letter' | 'deletion'; // attr/irab_sign
+  objects?: number; // attr/transitivity: how many مفعول به it takes
   sources?: TermId[];
   verify?: boolean;
 }

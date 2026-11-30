@@ -420,13 +420,13 @@ attributes:
     group: mujam
     applies_to: [class/fiil]
     lexical: true
-    note: "Feeds the advisory cardinality of role/maful_bih. A bank entry holds the verb's usual transitivity; a use may differ (التضمين)."
+    note: "Feeds the advisory cardinality of role/maful_bih: each value says how many مفعول به it takes (`objects`). A bank entry holds the verb's usual transitivity; a use may differ (التضمين)."
     values:
-      - {id: lazim, ar: لازم, en: Intransitive}
-      - {id: mutaaddi_1, ar: متعد لمفعول, en: Transitive}
-      - {id: mutaaddi_2, ar: متعد لمفعولين, en: Transitive (two objects)}
-      - {id: mutaaddi_3, ar: متعد لثلاثة, en: Transitive (three objects)}
-      - {id: mutaaddi_bi_harf, ar: متعد بحرف الجر, en: Quasi-transitive, note: "completed by a preposition, not a direct object: سَجَدَ لِـ (ARAB1, Ibrahim 1.1 p. 23)", sources: [src/arab1]}
+      - {id: lazim, ar: لازم, en: Intransitive, objects: 0}
+      - {id: mutaaddi_1, ar: متعد لمفعول, en: Transitive, objects: 1}
+      - {id: mutaaddi_2, ar: متعد لمفعولين, en: Transitive (two objects), objects: 2}
+      - {id: mutaaddi_3, ar: متعد لثلاثة, en: Transitive (three objects), objects: 3}
+      - {id: mutaaddi_bi_harf, ar: متعد بحرف الجر, en: Quasi-transitive, objects: 0, note: "completed by a preposition, not a direct object: سَجَدَ لِـ (ARAB1, Ibrahim 1.1 p. 23)", sources: [src/arab1]}
   - {id: attr/completeness, ar: التمام والنقصان, on: leaf, group: mujam, applies_to: [class/fiil], values: [{id: tamm, ar: تام}, {id: naqis, ar: ناقص}]}
   - id: attr/conjugability
     ar: التصرف والجمود

@@ -1336,7 +1336,9 @@ Checks that read the ṣarf layer (branch `sarf-advise`; SPEC §14 "Advisory fam
   اسم تفضيل without أل and a جامد خبر keep their own form; the نواسخ' pairs are checked through
   `derived_from`. Why: the treebank residue (Alkuhlani and Habash 2011) is figures of speech and
   special rules, which an override records better than a stricter check.
-- *How many مفعول به a transitivity takes is a table in code* (`advise/agreement.ts`), keyed by
+- ~~*How many مفعول به a transitivity takes is a table in code*~~ *Moved into the registry
+  (2026-11-30, integration): each attr/transitivity value says its `objects`.* Was: a table in
+  code (`advise/agreement.ts`), keyed by
   the `attr/transitivity` value ids. Why: no registry field holds it yet; an `objects` field on
   each value would move it into the registry.
 

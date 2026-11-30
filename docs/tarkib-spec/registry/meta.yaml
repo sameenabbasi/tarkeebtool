@@ -89,6 +89,11 @@ sources:
     author_name: مصطفى الغلاييني
     use: "the scope of ṣarf (the declinable noun and the conjugable verb), the attached plurals, the diptote's causes, agreement graded واجب / جائز / ممتنع (docs/sarf-research.md §2)"
     urls: [https://shamela.ws/book/3284]
+  - id: src/darwish
+    title: إعراب القرآن وبيانه
+    author_name: محيي الدين درويش
+    use: "word-by-word iʿrāb of the Qur'an with the full chain after a substitute sign: «وعلامة جره الفتحة نيابة عن الكسرة لأنه ممنوع من الصرف للعلمية والعجمة» (1:99); cited in the corpus (darwish-substitute-signs)"
+    urls: [https://shamela.ws/book/2163]
   - id: src/arab1
     title: "ARAB1 course slides: Core Rules Pt.1–4, Command Verb, Ibrahim (AS) 1.1 (research/school)"
     use: "the course's labels and tables: the fourteen conjugations by number, the six simple verb forms by letter (ن ض س ف ك ح), the enhanced forms II–X, the command verb, Flexible / Inflexible, Triptote / Diptote, Transitive / Intransitive / quasi-transitive, human / non-human"

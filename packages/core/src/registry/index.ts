@@ -126,6 +126,8 @@ export interface Value {
   sigha?: string;
   /** attr/irab_sign: a vowel, a letter or a deletion («نيابة عن» only for a vowel). */
   form?: 'vowel' | 'letter' | 'deletion';
+  /** attr/transitivity: how many مفعول به the verb takes. */
+  objects?: number;
   sources?: TermId[];
   verify?: boolean;
 }

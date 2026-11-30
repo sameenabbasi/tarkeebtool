@@ -84,6 +84,9 @@ describe('grammar registry', () => {
           if (alt.school) expect(termKinds.get(alt.school), `${a.id}:${v.id}`).toBe('school');
       });
     }
+    // Every transitivity says how many مفعول به it takes (the object-count advisory).
+    for (const v of attributeOf('attr/transitivity')?.values ?? [])
+      expect(Number.isInteger(v.objects) && (v.objects as number) >= 0, v.id).toBe(true);
     // Every number names its word-form number (narrative, ṣīgha cells).
     for (const v of attributeOf('attr/number')?.values ?? [])
       expect(['mufrad', 'muthanna', 'plural'], `attr/number:${v.id}`).toContain(v.sigha);

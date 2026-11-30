@@ -243,14 +243,8 @@ function predicationPairs(cx: string | null | undefined): [string, string][] {
   return map?.mubtada && map.khabar ? [[`role/${map.mubtada}`, `role/${map.khabar}`]] : [];
 }
 
-/** How many مفعول به each transitivity takes (attributes.yaml attr/transitivity). */
-const OBJECTS: Record<string, number> = {
-  lazim: 0,
-  mutaaddi_1: 1,
-  mutaaddi_2: 2,
-  mutaaddi_3: 3,
-  mutaaddi_bi_harf: 0,
-};
+/** How many مفعول به a transitivity takes (attributes.yaml attr/transitivity, `objects`). */
+const objectsOf = (t: string) => findValue(attributeOf('attr/transitivity')?.values, t)?.objects;
 
 /** Agreement and object-count advisories on one composition's children. */
 export function pairAdvisories(view: View, n: CompositionNode): Advisory[] {
@@ -329,7 +323,7 @@ export function pairAdvisories(view: View, n: CompositionNode): Advisory[] {
   // transitivity"); a verb completed by a حرف جر takes none.
   if (verb) {
     const t = fact(view, verb.node, 'attr/transitivity');
-    const max = t === undefined ? undefined : OBJECTS[t];
+    const max = t === undefined ? undefined : objectsOf(t);
     const count = kids.filter((k) => k.role === 'role/maful_bih').length;
     if (t && max !== undefined && count > max) {
       const obj = termLabel('role/maful_bih');
