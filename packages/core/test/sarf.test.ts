@@ -10,6 +10,7 @@ import { partsInOrder, setTypeOp } from '../src/ops/edit.ts';
 import { applyOp, type Op } from '../src/ops/ops.ts';
 import { attributeOf, type Paradigm } from '../src/registry/index.ts';
 import {
+  absentCells,
   allowsSign,
   appliesTo,
   attributesFor,
@@ -145,6 +146,13 @@ describe('the fourteen cells', () => {
     expect(attrs).toEqual({ 'attr/person': 'mutakallim', 'attr/number': 'jam' });
     w.run(cellOps(w.id, null));
     expect(w.doc.nodes[w.id]?.attrs).toBeUndefined();
+  });
+
+  it('a command verb has only the command table’s cells; other classes have all fourteen', () => {
+    expect(absentCells('class/fiil_amr')).toEqual([1, 2, 3, 4, 5, 6, 13, 14]);
+    expect(absentCells('class/fiil_mudari')).toEqual([]);
+    expect(absentCells('class/damir_muttasil')).toEqual([]);
+    expect(absentCells(undefined)).toEqual([]);
   });
 });
 

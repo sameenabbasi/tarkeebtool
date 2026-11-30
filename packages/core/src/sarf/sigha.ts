@@ -4,13 +4,35 @@
  * learner's pick, and `cellOf` only reads back what was recorded.
  */
 
-import type { Id } from '../model/doc.ts';
+import type { Id, TermId } from '../model/doc.ts';
 import type { Op } from '../ops/ops.ts';
-import { attributeOf, findValue, type SighaCell } from '../registry/index.ts';
+import {
+  attributeOf,
+  classAncestry,
+  findValue,
+  registry,
+  type SighaCell,
+} from '../registry/index.ts';
 import type { AttrMap } from './attributes.ts';
 
 /** The cells in the course's order (#1 He … #14 We). */
 export const sighaCells = (): SighaCell[] => attributeOf('attr/sigha')?.cells ?? [];
+
+/**
+ * The cells a word of class `cls` cannot take (the ṣīgha grid's disabled cells): a command verb
+ * (فعل أمر) speaks to the one addressed, so it has only the cells of the course's command table
+ * (patterns.yaml `amr`: #7–#12). Every other class can take any cell; nothing here is a guess
+ * about the word, only what its class rules out.
+ */
+export function absentCells(cls: TermId | undefined): number[] {
+  if (!classAncestry(cls).includes('class/fiil_amr')) return [];
+  const table = registry.paradigms.find((p) => p.id === 'amr');
+  if (!table) return [];
+  const has = new Set(table.cells.map((c) => c.n));
+  return sighaCells()
+    .map((c) => c.n)
+    .filter((n) => !has.has(n));
+}
 
 /** The number word of a word form for a recorded number: mufrad, muthanna or plural. */
 export function numberSigha(number: string | undefined): string | undefined {
