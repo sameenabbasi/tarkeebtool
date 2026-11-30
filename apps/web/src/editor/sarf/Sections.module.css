@@ -1,0 +1,227 @@
+/* The Inspector's sections (docs/HANDOFF-sarf.md §4), in the card's look. Tokens only. */
+
+.sections {
+  display: flex;
+  flex-direction: column;
+}
+
+.block {
+  border-top: var(--border-thin) solid var(--border-subtle);
+}
+
+.head {
+  margin: 0;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  width: 100%;
+  min-height: var(--hit-target);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-ink);
+  text-align: start;
+  cursor: pointer;
+}
+
+.title {
+  display: inline;
+}
+
+.titleAr {
+  font: var(--ar-label);
+  font-weight: 700;
+}
+
+.titleEn {
+  font: var(--text-caption);
+  letter-spacing: var(--caption-tracking);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.chevron {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.toggle[aria-expanded="false"] .chevron {
+  transform: rotate(-90deg);
+}
+
+.collapse {
+  display: grid;
+}
+
+/* Clip to the growing height, but leave room for the focus ring. */
+.inner {
+  min-height: 0;
+  overflow: clip;
+  overflow-clip-margin: var(--space-sm);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-xs) 0 var(--space-md);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--size-inspector-col), 1fr));
+  gap: var(--space-md) var(--space-lg);
+  /* A caption that wraps to two lines keeps its field level with its neighbours'. */
+  align-items: end;
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+/* The ṣīgha grid takes the whole row. */
+.wide {
+  grid-column: 1 / -1;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.label {
+  display: block;
+}
+
+.labelAr {
+  font: var(--ar-label);
+  color: var(--text-ink);
+}
+
+.labelEn {
+  font: var(--text-small);
+  color: var(--text-muted);
+}
+
+.select,
+.input {
+  width: 100%;
+  height: var(--size-input);
+  padding: 0 var(--space-sm);
+  border: var(--border-control) solid var(--border-default);
+  border-radius: var(--radius-control);
+  background: var(--surface-paper);
+  color: var(--text-ink);
+  font: var(--ar-label);
+}
+
+.letters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.letter {
+  width: var(--size-input);
+  height: var(--size-input);
+  padding: 0;
+  border: var(--border-control) solid var(--border-default);
+  border-radius: var(--radius-control);
+  background: var(--surface-paper);
+  color: var(--text-ink);
+  font: var(--ar-chip);
+  text-align: center;
+}
+
+/* Dashed: add (everywhere in the app). */
+.addLetter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.recorded {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.value {
+  font: var(--ar-label);
+}
+
+.note {
+  margin: 0;
+  font: var(--text-small);
+  color: var(--text-muted);
+}
+
+.stale {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: var(--border-thin) dashed var(--border-subtle);
+}
+
+.caption {
+  margin: 0;
+  font: var(--text-caption);
+  letter-spacing: var(--caption-tracking);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.suggestion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm);
+  border: var(--border-thin) dashed var(--border-default);
+  border-radius: var(--radius-control);
+  font: var(--text-small);
+}
+
+.suggestion [lang="ar"] {
+  font: var(--ar-label);
+}
+
+/* On a phone: one column in the sheet (mobile §2b.1). */
+.compact .fields {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (hover: hover) {
+  .toggle:hover .titleEn,
+  .toggle:hover .chevron {
+    color: var(--text-ink);
+  }
+
+  .addLetter:hover {
+    border-color: var(--ink);
+    color: var(--text-ink);
+  }
+}

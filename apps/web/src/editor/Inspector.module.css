@@ -54,6 +54,19 @@
   min-width: 0;
 }
 
+/* The part's own facts (class, restored form, the registry's sections) span the card. */
+.wide {
+  grid-column: 1 / -1;
+}
+
+/* Class and restored form, in the same columns as the sections' fields. */
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--size-inspector-col), 1fr));
+  gap: var(--space-sm) var(--space-lg);
+  align-items: end;
+}
+
 .fields {
   display: flex;
   flex-direction: column;
@@ -145,16 +158,6 @@
   border-color: var(--ink);
 }
 
-.details summary {
-  cursor: pointer;
-  font: var(--text-small);
-  color: var(--text-muted);
-}
-
-.details[open] summary {
-  margin-bottom: var(--space-sm);
-}
-
 .list {
   display: flex;
   flex-direction: column;
@@ -210,8 +213,9 @@
 }
 
 /* On a phone: a full-height sheet in one column (docs/HANDOFF-mobile.md §2b.1, frame MobInspector). */
-.sheet .grid {
-  grid-template-columns: 1fr;
+.sheet .grid,
+.sheet .columns {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 /* A finger needs 44 px (mobile §2b.3), on an iPad's card too. */
@@ -224,11 +228,5 @@
 
   .qual {
     height: auto;
-  }
-
-  .details summary {
-    display: flex;
-    align-items: center;
-    min-height: var(--hit-target);
   }
 }

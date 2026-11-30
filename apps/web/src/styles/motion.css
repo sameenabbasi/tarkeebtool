@@ -238,6 +238,11 @@
 .m-fade {
   animation: fade-in var(--dur-normal) var(--ease-enter) both;
 }
+/* A one-shot entrance in a set that arrives together (an Inspector field, ṣarf row S9): its
+   index (`staggerIndex`) delays it, capped at 4 steps like data-stagger. */
+.m-stagger {
+  animation-delay: calc(min(var(--i, 0), 4) * var(--stagger));
+}
 /* A one-shot leave (a chip or an answer going, grammar search rows 49, 51): fade · fast · exit. */
 .m-fade-out {
   animation: fade-out var(--dur-fast) var(--ease-exit) both;

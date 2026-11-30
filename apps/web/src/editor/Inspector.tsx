@@ -44,28 +44,10 @@ import { Sheet, SheetHead, SheetScroll, sheetPanel } from '../ui/Sheet.tsx';
 import { Switch } from '../ui/Switch.tsx';
 import styles from './Inspector.module.css';
 import { dispatch } from './label/runtime.ts';
+import { PartSections } from './sarf/Sections.tsx';
 import { useDoc, useUi } from './store.ts';
 import { focusHome } from './vimRuntime.ts';
 
-/** Leaf attributes offered as choices (closed value lists from the registry). */
-const LEAF_ATTRS = [
-  'attr/irab_status',
-  'attr/inflection_state',
-  'attr/inflection_kind',
-  'attr/irab_sign',
-  'attr/bina_marker',
-  'attr/bina_reason',
-  'attr/taqdir_reason',
-  'attr/niyaba',
-  'attr/sarf',
-  'attr/definiteness',
-  'attr/gender',
-  'attr/number',
-  'attr/person',
-  'attr/tense',
-  'attr/voice',
-  'attr/transitivity',
-];
 const GROUP_ATTRS = ['attr/definiteness', 'attr/kawn', 'attr/taalluq_kind'];
 const USER_FACETS = ['facet/structure', 'facet/modality', 'facet/polarity', 'facet/kalam'];
 const POSITIONS: Position[] = ['rafa', 'nasb', 'jarr', 'jazm', 'none'];
@@ -108,7 +90,7 @@ export function Inspector({ view, id, sheet }: { view: View; id: Id; sheet?: Car
       {node.kind === 'composition' ? (
         <GroupFields view={view} node={node} />
       ) : (
-        <PartFields view={view} node={node} />
+        <PartFields view={view} node={node} compact={!!sheet} />
       )}
       {node.kind === 'composition' && node.construction && <SlotFields view={view} id={id} />}
       <EdgeFields view={view} id={id} />
@@ -179,9 +161,18 @@ export function Inspector({ view, id, sheet }: { view: View; id: Id; sheet?: Car
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({
+  title,
+  wide,
+  children,
+}: {
+  title: string;
+  /** Across the card's columns (the part's own facts and their sections). */
+  wide?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <section className={styles.section}>
+    <section className={`${styles.section} ${wide ? styles.wide : ''}`}>
       <h3 className={styles.sectionTitle}>{title}</h3>
       {children}
     </section>
@@ -224,9 +215,11 @@ function Select({
 function PartFields({
   view,
   node,
+  compact,
 }: {
   view: View;
   node: Extract<Node, { kind: 'leaf' | 'implicit' }>;
+  compact?: boolean;
 }) {
   const apply = useDoc((s) => s.apply);
   const root = rootClass(node.wordClass);
@@ -234,23 +227,24 @@ function PartFields({
   const classes = registry.classes
     .filter((c) => !root || classAncestry(c.id).at(-1) === `class/${root}`)
     .map((c) => ({ value: c.id, label: c.ar, depth: classAncestry(c.id).length - 1 }));
-  const attrs = (node.attrs ?? {}) as Record<string, string | string[]>;
   return (
-    <Section title="Word">
-      <Select
-        label="Class"
-        value={node.wordClass ?? ''}
-        options={classes}
-        empty="Not classified"
-        onChange={(v) => apply(setClassOp(node.id, v || undefined))}
-      />
-      {node.kind === 'leaf' && (
-        <RestoredField
-          key={node.segmentId}
-          segmentId={node.segmentId}
-          value={view.doc.segments[node.segmentId]?.restored ?? ''}
+    <Section title="Word" wide>
+      <div className={styles.columns}>
+        <Select
+          label="Class"
+          value={node.wordClass ?? ''}
+          options={classes}
+          empty="Not classified"
+          onChange={(v) => apply(setClassOp(node.id, v || undefined))}
         />
-      )}
+        {node.kind === 'leaf' && (
+          <RestoredField
+            key={node.segmentId}
+            segmentId={node.segmentId}
+            value={view.doc.segments[node.segmentId]?.restored ?? ''}
+          />
+        )}
+      </div>
       {node.kind === 'implicit' && (
         <p className={styles.note} lang="ar">
           {[
@@ -261,36 +255,8 @@ function PartFields({
             .join(' · ')}
         </p>
       )}
-      <details className={styles.details}>
-        <summary>Attributes</summary>
-        <div className={styles.fields}>
-          {LEAF_ATTRS.map((a) => {
-            const def = attributeOf(a);
-            if (!def) return null;
-            const v = attrs[a];
-            return (
-              <Select
-                key={a}
-                label={def.ar}
-                value={typeof v === 'string' ? v : ''}
-                options={flatValues(def.values).map(({ v: x, depth }) => ({
-                  value: x.id,
-                  label: x.ar,
-                  depth,
-                }))}
-                onChange={(val) =>
-                  apply({
-                    op: 'attr.set',
-                    target: { node: node.id },
-                    attr: a,
-                    ...(val ? { value: val } : {}),
-                  })
-                }
-              />
-            );
-          })}
-        </div>
-      </details>
+      {/* The registry's sections (docs/HANDOFF-sarf.md §4); a new word starts from its own. */}
+      <PartSections key={node.id} view={view} node={node} compact={compact} />
     </Section>
   );
 }
