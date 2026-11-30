@@ -163,8 +163,11 @@ export function evaluate(c: Condition, ctx: Ctx): Truth {
       return vals('class').some((x) => anc.includes(x));
     }
     case 'pred/filler_lexgroup': {
+      // The word's own group (attr/lexgroup: لا, a كان-type verb, one of the five nouns), else
+      // its class's (harf_nasikh: إن وأخواتها).
+      const own = attrValue(view, filler, 'attr/lexgroup');
       const cls = classAncestry(headClass(view, filler)).map((id) => classOf(id)?.lexgroup);
-      const known = cls.filter(Boolean);
+      const known = [...asList(own ?? []), ...cls.filter(Boolean)];
       if (!known.length) return 'skip';
       return vals('lexgroup').some((x) => known.includes(x));
     }

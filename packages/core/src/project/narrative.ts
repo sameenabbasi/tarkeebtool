@@ -27,6 +27,7 @@ import {
   rootClass,
   valuePath,
 } from '../registry/index.ts';
+import { numberSigha } from '../sarf/sigha.ts';
 import { analysisFacts } from './facts.ts';
 import { type Style, styleOf } from './wording.ts';
 
@@ -89,9 +90,8 @@ function sentenceName(n: CompositionNode, s: Style): string {
 const capital = (text: string | undefined) =>
   text ? text.charAt(0).toUpperCase() + text.slice(1) : undefined;
 
-/** A plural of any kind is «جمع» in a verb's word form. */
-const sighaNumber = (number: string) =>
-  number.startsWith('jam') || number === 'ism_jam' ? 'plural' : number;
+/** A verb's word-form number for a recorded number (attr/number values' `sigha`). */
+const sighaNumber = (number: string) => numberSigha(number);
 
 export interface NarrativeLine {
   text: string;

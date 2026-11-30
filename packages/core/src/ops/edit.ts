@@ -19,6 +19,7 @@ import type {
 } from '../model/doc.ts';
 import type { View } from '../model/view.ts';
 import { constructionOf, rootClass } from '../registry/index.ts';
+import { staleAttrs } from '../sarf/attributes.ts';
 import type { Op } from './ops.ts';
 
 export type WordType = 'ism' | 'fiil' | 'harf';
@@ -89,6 +90,10 @@ export function setTypeOp(view: View, id: Id, type: WordType): Op | null {
   const ops: Op[] = [{ op: 'class.set', nodeId: id, wordClass: TYPE_CLASS[type] }];
   // A new type makes the old role meaningless: it is cleared (as the editor always did).
   if (p.role && p.edge) ops.push({ op: 'role.set', edgeId: p.edge.id, role: null });
+  // So are the facts the new type does not take (a verb's voice on a noun): one undo step brings
+  // them back with the type.
+  for (const attr of staleAttrs({ wordClass: TYPE_CLASS[type], attrs: p.node.attrs }))
+    ops.push({ op: 'attr.set', target: { node: id }, attr });
   return ops.length === 1 ? (ops[0] as Op) : { op: 'batch', label: 'type', ops };
 }
 

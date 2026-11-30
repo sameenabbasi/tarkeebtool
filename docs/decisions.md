@@ -1225,6 +1225,63 @@ How it was researched and what the books write: `docs/irab-wording-research.md`.
 - **`research` in a worktree links to the main checkout** (`scripts/worktree-setup.sh`): workmux
   linked it to the worktree it was started from, and the chain broke when that one was removed.
 
+## Ṣarf (user, 2026-11-30)
+
+From `docs/sarf-research.md` (2026-11-29): record the class of the word once, and let the registry
+word and check what follows. Built on branch `sarf-implmentation`; design spec in
+`docs/HANDOFF-sarf.md`. The user's choices, each picked from two written-out plans:
+
+- **A separate ṣarf pass** (`t`; ⋯ › Word forms on a phone), not a step in the labelling flow: the
+  type → role flow and its counts (49 keys, 31 clicks, 31 taps) stay as they are. Particles and
+  words with nothing to ask are passed over; a skip is never stored; the pass never counts toward
+  progress. Why: the course's own parsing asks for roles only (ARAB1 Pt.3 p. 156), and al-Jadwal
+  keeps ṣarf in a section of its own.
+- **Inspector: three registry-driven sections**, «الإعراب» / «الصرف» / «المعجم», each field shown
+  only for the classes it `applies_to` (attributes.yaml). Replaces the hard-coded `LEAF_ATTRS`, as
+  spec §12.6 asks. The expected sign is a suggestion (spec §10.2), so it shows only with
+  Suggestions on; the advisory after the fact is always on.
+- **The Grammar map gets a separate Ṣarf view** (`/grammar/sarf`), not more nodes in the Map.
+- **Generated text: al-Jadwal's split.** The iʿrāb line says only what decides the sign; a
+  «الصرف» section (a third tab, and in the text export) says kind, source verb and bāb, wazn and
+  sound change.
+- **Registry: a thin layer on the leaf.** New attributes and two table kinds (`decl/`, `bab/`);
+  the 79-class tree is unchanged (a re-cut stays possible later as its own change). Why: the
+  same facts either way, every tradition's grouping kept as data, nothing in role fit moves.
+- **Substitute signs are derived from the word's facts** (number class with the ملحق values, ṣarf
+  and its cause, the five nouns as a lexical group, a verb's ṣīgha), through `declensions.yaml`.
+- **Vocab bank: one registry-keyed `facts` map per bank**, the same `attr/…` pairs a word carries.
+- **Labels: the course's own pairs** («غير منصرف · Diptote», "#3 · They (M3+)", "(ن)") through
+  `school/arab1` and each value's `en`; the registry's Arabic where the course is silent. The
+  narrative keeps Solving Tarkeeb's names; the iʿrāb keeps al-Jadwal's («ممنوع من الصرف»).
+- **Bank → word only**: "Use this entry" copies an entry's facts onto a word as one undoable step.
+  The 2026-11-22 ruling (the Notes card fills in only the word as written) stands.
+- **Conjugation tables on the bāb's model verb from the slides** (نَصَرَ يَنْصُرُ for (ن); the
+  enhanced forms on their patterns), never on the learner's word.
+- **«نيابة عن» only where a vowel stands for a vowel** (Darwish, al-Rajihi, al-Nahw al-Wadih); a
+  style switch can change it.
+
+Registry 0.3 (foundation), changes to decided defaults (rule 8):
+
+- *`attr/niyaba` is deprecated, not removed*: «لأنه …» follows from the facts above. Why: an
+  attribute id can never leave the registry (I1 runs after every op and would lock saved
+  analyses), so it stays and is still read for analyses that recorded it.
+- *`attr/tense` is deprecated*: the tense is the verb's class. Still read (a plain «فعل» with a
+  recorded tense is said as that tense's class).
+- *`setTypeOp` clears the attributes the new type does not take* (`staleAttrs`), in the same undo
+  step; they come back with it. Was: kept, so a verb's facts survived on a noun.
+- *`attr/number` gains `jam`*, a verb's or pronoun's plural (the ṣīgha table writes it), and every
+  number value names its word-form number (`sigha`). Fixes the narrative's hard-coded plural.
+- *Bāb ids are keyed by the vowel pair* (`bab/a_u` نصر …) and `bab/form_2`…`form_10`. Why: any
+  number for the six simple forms is unsafe (the course orders سمع before فتح, patterns.json the
+  other way round).
+- *`attr/gender`'s unread `sub` is replaced by `attr/gender_kind`*, and `attr/derivation` gains
+  `masdar`: the course's three kinds of noun (جامد / مصدر / مشتق, ARAB1 Pt.1 p. 35).
+- *Class glosses follow the course*: past tense verb, present/future tense verb, command verb.
+  "Imperfect" is dropped: the course uses it for الفعل الناقص (Pt.3 p. 163).
+- *`role/amil_wasf` accepts `class/ism_masdar`* (Jāmiʿ 3:279: it governs, though rarely).
+- *`pred/filler_lexgroup` also reads the word's own `attr/lexgroup`* (it read only the class).
+- *Registry version 0.3.0* (a minor version adds terms, spec §12.5).
+
 ## Major versions at init (2026-11-20)
 
 Node 24 · npm 11 · TypeScript 7 · React 19 · React Router 8 · Vite 8 · @vitejs/plugin-react 6 ·

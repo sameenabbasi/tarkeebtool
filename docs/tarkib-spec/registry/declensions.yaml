@@ -1,0 +1,130 @@
+# Declension classes (أنواع المعربات): the sign a declinable word takes in each state, decided by
+# facts the learner recorded on it. Ibn Hishām: «علامات أصول وعلامات فروع … والعلامات الفروع
+# منحصرة في سبعة أبواب خمسة في الأسماء واثنتان في الأفعال» (Qaṭr p. 45). docs/sarf-research.md §2–3.
+#
+# Like particles.yaml, the table never classifies a word: a row applies only when the learner's
+# own facts (number class, ṣarf, lexical group, class, word form) satisfy its `when`, and an
+# unrecorded fact leaves the row unknown (spec §14: unknown is not wrong). It words and checks
+# what was chosen: the iʿrāb says «لأنه …» when the recorded sign is not the state's original one,
+# and an advisory notes a recorded sign the row does not allow.
+#
+# Fields
+#   original   the original sign of each state (علامات الأصول), attr/irab_sign values
+#   id ar en   the class
+#   when       a condition (predicates.yaml) on the word. Rows are tried in order, most specific
+#              first; the first that holds is the word's class. A row left unknown before it makes
+#              the answer uncertain for a state where the two rows' signs differ.
+#   closed     the row's membership must be recorded: a word not recorded as one of the five nouns
+#              is not taken to be one
+#   cells      a verb's class covers these ṣīgha cells only (attr/sigha `cells`)
+#   signs      the sign in each state
+#   also       other signs a state allows
+#   like       an attached class (ملحق) that takes another class's signs
+#   members    the attached words the books list: illustrative, never matched against the text
+#   estimates  (below) when the vowel is hidden, by the kind of last letter (attr/ending), with
+#              its reason (attr/taqdir_reason) and where it sits (attr/sign_place; the first place
+#              is the usual wording)
+original: {rafa: damma, nasb: fatha, jarr: kasra, jazm: sukun}
+
+declensions:
+  - id: decl/af_al_khamsa
+    ar: الأفعال الخمسة
+    en: the five verbs
+    when: {pred: pred/filler_class, class: class/fiil_mudari}
+    cells: [2, 3, 5, 8, 9, 10, 11]
+    signs: {rafa: thubut_nun, nasb: hadhf_nun, jazm: hadhf_nun}
+    note: "«كل فعل مضارع اتصل بآخره ضمير تثنية أو واو جمع، أو ياء المؤنثة المخاطبة» (Jāmiʿ 1/22)"
+    sources: [src/qatr, src/jami_durus]
+  - id: decl/mudari_mutall
+    ar: المضارع المعتل الآخر
+    en: present verb with a weak last letter
+    when: {pred: pred/all, of: [{pred: pred/filler_class, class: class/fiil_mudari}, {pred: pred/filler_attr, attr: attr/ending, value: [mutall_alif, mutall_waw, mutall_ya]}]}
+    cells: [1, 4, 7, 13, 14]
+    signs: {rafa: damma, nasb: fatha, jazm: hadhf_harf_illa}
+    note: "The vowel is estimated as `estimates` says: on the alif in rafa and nasb, on the waw and ya in rafa (al-Nahw al-Wadih 1:172)."
+    sources: [src/qatr]
+  - id: decl/mudari_sahih
+    ar: المضارع الصحيح الآخر
+    en: present verb with a sound ending
+    when: {pred: pred/all, of: [{pred: pred/filler_class, class: class/fiil_mudari}, {pred: pred/filler_attr, attr: attr/ending, value: sahih}]}
+    cells: [1, 4, 7, 13, 14]
+    signs: {rafa: damma, nasb: fatha, jazm: sukun}
+    sources: [src/qatr]
+  - id: decl/asma_khamsa
+    ar: الأسماء الخمسة
+    en: the five nouns
+    closed: true
+    when: {pred: pred/all, of: [{pred: pred/filler_lexgroup, lexgroup: lex/asma_khamsa}, {pred: pred/filler_attr, attr: attr/number, value: mufrad}]}
+    signs: {rafa: waw, nasb: alif, jarr: ya}
+    also: {rafa: [damma], nasb: [fatha], jarr: [kasra]}
+    note: "The letters only when مضاف to something other than ياء المتكلم and not diminutive (Qaṭr pp. 46–47); otherwise the vowels, which `also` allows."
+    sources: [src/qatr]
+  - id: decl/mulhaq_bil_muthanna
+    ar: الملحق بالمثنى
+    en: attached to the dual
+    like: decl/muthanna
+    when: {pred: pred/filler_attr, attr: attr/number, value: mulhaq_bil_muthanna}
+    members: [اثنان, اثنتان, كلا, كلتا]
+    note: "كلا and كلتا only when مضاف to a pronoun; before a visible noun they are parsed as maqṣūr (Qaṭr p. 48)."
+    sources: [src/qatr]
+  - id: decl/mulhaq_bi_jam_mudhakkar
+    ar: الملحق بجمع المذكر السالم
+    en: attached to the sound masculine plural
+    like: decl/jam_mudhakkar_salim
+    when: {pred: pred/filler_attr, attr: attr/number, value: mulhaq_bi_jam_mudhakkar}
+    members: [أولو, عشرون, ثلاثون, أربعون, خمسون, ستون, سبعون, ثمانون, تسعون, أهلون, أرضون, سنون, بنون, عالمون, عليون]
+    note: "«(العالمين) مضاف إليه مجرور وعلامة الجر الياء لأنه ملحق بجمع المذكر السالم» (al-Jadwal 1:29)"
+    sources: [src/qatr, src/jadwal]
+  - id: decl/mulhaq_bi_jam_muannath
+    ar: الملحق بجمع المؤنث السالم
+    en: attached to the sound feminine plural
+    like: decl/jam_muannath_salim
+    when: {pred: pred/filler_attr, attr: attr/number, value: mulhaq_bi_jam_muannath}
+    members: [أولات, عرفات, أذرعات]
+    sources: [src/jami_durus]
+  - id: decl/muthanna
+    ar: المثنى
+    en: the dual
+    when: {pred: pred/all, of: [{pred: pred/filler_class, class: class/ism}, {pred: pred/filler_attr, attr: attr/number, value: muthanna}]}
+    signs: {rafa: alif, nasb: ya, jarr: ya}
+    sources: [src/qatr]
+  - id: decl/jam_mudhakkar_salim
+    ar: جمع المذكر السالم
+    en: the sound masculine plural
+    when: {pred: pred/filler_attr, attr: attr/number, value: jam_mudhakkar_salim}
+    signs: {rafa: waw, nasb: ya, jarr: ya}
+    sources: [src/qatr]
+  - id: decl/jam_muannath_salim
+    ar: جمع المؤنث السالم
+    en: the sound feminine plural
+    when: {pred: pred/filler_attr, attr: attr/number, value: jam_muannath_salim}
+    signs: {rafa: damma, nasb: kasra, jarr: kasra}
+    sources: [src/qatr]
+  - id: decl/mamnu_min_sarf
+    ar: ما لا ينصرف
+    en: the diptote
+    when: {pred: pred/filler_attr, attr: attr/sarf, value: mamnu}
+    signs: {rafa: damma, nasb: fatha, jarr: fatha}
+    also: {jarr: [kasra]}
+    note: "With أل, or as مضاف, the kasra returns (Qaṭr p. 52); a name made indefinite declines fully (Kāfiya p. 13)."
+    sources: [src/qatr]
+  - id: decl/jam_taksir
+    ar: جمع التكسير
+    en: the broken plural
+    when: {pred: pred/filler_attr, attr: attr/number, value: jam_taksir}
+    signs: {rafa: damma, nasb: fatha, jarr: kasra}
+    sources: [src/qatr]
+  - id: decl/mufrad
+    ar: الاسم المفرد
+    en: the singular noun
+    when: {pred: pred/all, of: [{pred: pred/filler_class, class: class/ism}, {pred: pred/filler_attr, attr: attr/number, value: [mufrad, ism_jam, ism_jins_jami]}]}
+    signs: {rafa: damma, nasb: fatha, jarr: kasra}
+    sources: [src/qatr]
+
+estimates:
+  - {ending: maqsur, muqaddar: [rafa, nasb, jarr], reason: taadhdhur, places: [alif, alif_mahdhufa, akhir]}
+  - {ending: manqus, muqaddar: [rafa, jarr], reason: thiqal, places: [ya, ya_mahdhufa, akhir]}
+  - {ending: mutall_alif, muqaddar: [rafa, nasb], reason: taadhdhur, places: [alif, akhir]}
+  - {ending: mutall_waw, muqaddar: [rafa], reason: thiqal, places: [waw, akhir]}
+  - {ending: mutall_ya, muqaddar: [rafa], reason: thiqal, places: [ya, akhir]}
+  - {reason: munasaba, muqaddar: [rafa, nasb, jarr], places: [ma_qabl_ya_mutakallim], note: "a noun مضاف to ياء المتكلم; jarr too for the majority (al-Nahw al-Tatbiqi p. 35)"}

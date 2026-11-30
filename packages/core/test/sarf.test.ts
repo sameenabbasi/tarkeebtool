@@ -1,0 +1,353 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { evaluate } from '../src/advise/compat.ts';
+import { newDoc } from '../src/model/create.ts';
+import type { AnalysisDoc, AttrValue } from '../src/model/doc.ts';
+import { integrityErrors } from '../src/model/integrity.ts';
+import { makeView } from '../src/model/view.ts';
+import { partsInOrder, setTypeOp } from '../src/ops/edit.ts';
+import { applyOp, type Op } from '../src/ops/ops.ts';
+import { attributeOf, type Paradigm } from '../src/registry/index.ts';
+import {
+  allowsSign,
+  appliesTo,
+  attributesFor,
+  babLabel,
+  cellOf,
+  cellOps,
+  conjugate,
+  conjugateForms,
+  declensionOf,
+  entryFactsErrors,
+  entryOps,
+  estimateFor,
+  expectedSign,
+  isSubstitute,
+  type ParadigmBases,
+  paradigmOf,
+  passRows,
+  sighaCells,
+  signSuggestion,
+  staleAttrs,
+  valuesFor,
+} from '../src/sarf/index.ts';
+
+const ids = () => {
+  let i = 0;
+  return () => `t${i++}`;
+};
+
+/** A one-word analysis whose word has a class and recorded attributes. */
+function word(cls: string, attrs: Record<string, AttrValue> = {}, text = 'كَلِمَةٌ') {
+  const newId = ids();
+  let doc: AnalysisDoc = newDoc(text, newId);
+  const id = partsInOrder(makeView(doc))[0]?.id as string;
+  const run = (op: Op | null) => {
+    if (!op) throw new Error('no op');
+    doc = applyOp(doc, op).doc;
+    expect(integrityErrors(doc)).toEqual([]);
+  };
+  run({ op: 'class.set', nodeId: id, wordClass: cls });
+  for (const [attr, value] of Object.entries(attrs))
+    run({ op: 'attr.set', target: { node: id }, attr, value });
+  return {
+    id,
+    get doc() {
+      return doc;
+    },
+    view: () => makeView(doc),
+    run,
+  };
+}
+
+const ids_ = (xs: { id: string }[]) => xs.map((x) => x.id);
+
+describe('which fields a part shows', () => {
+  it('a noun shows the noun’s ṣarf, not a verb’s; a subclass shows its own fields', () => {
+    const noun = ids_(attributesFor('class/ism', { group: 'sarf' }));
+    expect(noun).toEqual(expect.arrayContaining(['attr/number', 'attr/sarf', 'attr/ending']));
+    expect(noun).not.toContain('attr/sigha');
+    expect(noun).not.toContain('attr/voice');
+    expect(noun).not.toContain('attr/verb_form');
+    expect(ids_(attributesFor('class/ism_fail', { group: 'sarf' }))).toContain('attr/verb_form');
+    const verb = ids_(attributesFor('class/fiil_mudari'));
+    expect(verb).toEqual(
+      expect.arrayContaining(['attr/sigha', 'attr/voice', 'attr/irab_sign', 'attr/ending']),
+    );
+    // A past verb is built: no state or sign of its own.
+    expect(ids_(attributesFor('class/fiil_madi'))).not.toContain('attr/irab_sign');
+  });
+
+  it('ṣarf stays out of particles, built nouns and frozen verbs', () => {
+    const sarf = attributeOf('attr/sarf');
+    expect(sarf && appliesTo(sarf, 'class/harf_jarr')).toBe(false);
+    expect(sarf && appliesTo(sarf, 'class/damir_muttasil')).toBe(false);
+    const vf = attributeOf('attr/verb_form');
+    expect(vf && appliesTo(vf, 'class/fiil_madi', { 'attr/conjugability': 'jamid' })).toBe(false);
+    expect(vf && appliesTo(vf, 'class/fiil_madi')).toBe(true);
+  });
+
+  it('deprecated fields show only where already recorded; an untyped part only universal ones', () => {
+    expect(ids_(attributesFor('class/ism'))).not.toContain('attr/niyaba');
+    const attrs = { 'attr/niyaba': 'muthanna' };
+    expect(ids_(attributesFor('class/ism', { deprecated: 'ifSet', attrs }))).toContain(
+      'attr/niyaba',
+    );
+    const untyped = ids_(attributesFor(undefined));
+    expect(untyped).toContain('attr/irab_status');
+    expect(untyped).not.toContain('attr/irab_sign');
+  });
+
+  it('values are kept to the class, and a heading is never a choice', () => {
+    const number = attributeOf('attr/number');
+    expect(number && ids_(valuesFor(number, 'class/ism'))).not.toContain('jam');
+    expect(number && ids_(valuesFor(number, 'class/fiil'))).toContain('jam');
+    const vf = attributeOf('attr/verb_form');
+    expect(vf && ids_(valuesFor(vf, 'class/fiil'))).toContain('bab/a_u');
+  });
+
+  it('lists the recorded facts a class does not take', () => {
+    expect(
+      staleAttrs({
+        wordClass: 'class/ism',
+        attrs: { 'attr/voice': 'majhul', 'attr/gender': 'mudhakkar' },
+      }),
+    ).toEqual(['attr/voice']);
+  });
+});
+
+describe('the fourteen cells', () => {
+  it('reads a cell back from person, gender and number, never guessing one', () => {
+    expect(sighaCells().map((c) => c.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    const at = (attrs: Record<string, string>) => cellOf(attrs)?.n;
+    expect(at({ 'attr/person': 'ghaib', 'attr/gender': 'mudhakkar', 'attr/number': 'jam' })).toBe(
+      3,
+    );
+    // A verb recorded with a sound plural before registry 0.3 still reads as #3.
+    expect(
+      at({
+        'attr/person': 'ghaib',
+        'attr/gender': 'mudhakkar',
+        'attr/number': 'jam_mudhakkar_salim',
+      }),
+    ).toBe(3);
+    expect(at({ 'attr/person': 'mutakallim', 'attr/number': 'mufrad' })).toBe(13);
+    expect(at({ 'attr/person': 'mutakallim', 'attr/number': 'muthanna' })).toBe(14);
+    expect(at({ 'attr/person': 'ghaib', 'attr/number': 'mufrad' })).toBeUndefined();
+  });
+
+  it('records a cell in one step, and the first person without a gender', () => {
+    const w = word('class/fiil_madi', { 'attr/gender': 'muannath' }, 'كَتَبْنَا');
+    const we = sighaCells().find((c) => c.n === 14);
+    w.run(cellOps(w.id, we ?? null));
+    const attrs = w.doc.nodes[w.id]?.attrs ?? {};
+    expect(attrs).toEqual({ 'attr/person': 'mutakallim', 'attr/number': 'jam' });
+    w.run(cellOps(w.id, null));
+    expect(w.doc.nodes[w.id]?.attrs).toBeUndefined();
+  });
+});
+
+describe('declension classes', () => {
+  it('a sound masculine plural takes waw and ya; an attached word takes the same', () => {
+    const w = word('class/ism', { 'attr/number': 'jam_mudhakkar_salim' }, 'المُسْلِمُونَ');
+    const hit = declensionOf(w.view(), w.id, 'rafa');
+    expect(hit?.decl.id).toBe('decl/jam_mudhakkar_salim');
+    expect(hit?.certain).toBe(true);
+    expect(hit && expectedSign(hit.decl, 'rafa')?.sign).toBe('waw');
+    const m = word('class/ism', { 'attr/number': 'mulhaq_bi_jam_mudhakkar' }, 'العَالَمِينَ');
+    const mh = declensionOf(m.view(), m.id, 'jarr');
+    expect(mh?.decl.id).toBe('decl/mulhaq_bi_jam_mudhakkar');
+    expect(mh && expectedSign(mh.decl, 'jarr')?.sign).toBe('ya');
+  });
+
+  it('a diptote takes the fatha in jarr, and allows the kasra back', () => {
+    const w = word('class/alam', { 'attr/sarf': 'mamnu', 'attr/number': 'mufrad' }, 'إِبْرَاهِيمَ');
+    const hit = declensionOf(w.view(), w.id, 'jarr');
+    expect(hit?.decl.id).toBe('decl/mamnu_min_sarf');
+    expect(hit && expectedSign(hit.decl, 'jarr')?.sign).toBe('fatha');
+    expect(hit && allowsSign(hit.decl, 'jarr', 'kasra')).toBe(true);
+    expect(isSubstitute('jarr', 'fatha')).toBe(true);
+    expect(isSubstitute('rafa', 'damma')).toBe(false);
+  });
+
+  it('is uncertain only where an unrecorded fact would change the sign', () => {
+    const w = word('class/ism', { 'attr/number': 'mufrad' });
+    // Not recorded whether it is a diptote: the same sign in rafa, not in jarr.
+    expect(declensionOf(w.view(), w.id, 'rafa')).toMatchObject({
+      decl: { id: 'decl/mufrad' },
+      certain: true,
+    });
+    expect(declensionOf(w.view(), w.id, 'jarr')?.certain).toBe(false);
+  });
+
+  it('the five nouns only when recorded as such', () => {
+    const w = word(
+      'class/ism',
+      { 'attr/number': 'mufrad', 'attr/lexgroup': 'lex/asma_khamsa' },
+      'أَبُوكَ',
+    );
+    const hit = declensionOf(w.view(), w.id, 'rafa');
+    expect(hit?.decl.id).toBe('decl/asma_khamsa');
+    expect(hit && expectedSign(hit.decl, 'rafa')).toEqual({ sign: 'waw', also: ['damma'] });
+  });
+
+  it('the five verbs from the recorded cell; nothing for an unknown cell or a built word', () => {
+    const w = word(
+      'class/fiil_mudari',
+      { 'attr/person': 'ghaib', 'attr/gender': 'mudhakkar', 'attr/number': 'jam' },
+      'يَكْتُبُونَ',
+    );
+    const hit = declensionOf(w.view(), w.id, 'rafa');
+    expect(hit?.decl.id).toBe('decl/af_al_khamsa');
+    expect(hit && expectedSign(hit.decl, 'rafa')?.sign).toBe('thubut_nun');
+    const v = word('class/fiil_mudari', {}, 'يَكْتُبُ');
+    expect(declensionOf(v.view(), v.id, 'rafa')).toBeUndefined();
+    const past = word('class/fiil_madi', {}, 'كَتَبَ');
+    expect(declensionOf(past.view(), past.id)).toBeUndefined();
+  });
+
+  it('hidden vowels follow the ending, with their reason and place', () => {
+    expect(estimateFor({ ending: 'maqsur' }, 'nasb')).toMatchObject({
+      hidden: true,
+      reason: 'taadhdhur',
+      places: ['alif', 'alif_mahdhufa', 'akhir'],
+    });
+    expect(estimateFor({ ending: 'manqus' }, 'nasb')?.hidden).toBe(false);
+    const w = word(
+      'class/alam',
+      {
+        'attr/number': 'mufrad',
+        'attr/sarf': 'mamnu',
+        'attr/ending': 'maqsur',
+        'attr/inflection_state': 'rafa',
+      },
+      'مُوسَى',
+    );
+    expect(signSuggestion(w.view(), w.id)).toEqual({
+      sign: 'damma',
+      kind: 'muqaddar',
+      reason: 'taadhdhur',
+      place: 'alif',
+    });
+  });
+});
+
+describe('the ṣarf pass', () => {
+  it('asks a verb its tense, word form, voice and form; a noun its kind, number, ṣarf and ending', () => {
+    const kinds = (cls: string, attrs: Record<string, AttrValue> = {}) => {
+      const w = word(cls, attrs);
+      return passRows(w.view(), w.id).map((r) => (r.kind === 'class' ? 'class' : r.attr.id));
+    };
+    expect(kinds('class/fiil_mudari')).toEqual([
+      'class',
+      'attr/sigha',
+      'attr/voice',
+      'attr/ending',
+      'attr/verb_form',
+    ]);
+    expect(kinds('class/ism')).toEqual(['class', 'attr/number', 'attr/sarf', 'attr/ending']);
+    // The cause is asked once the word is recorded as a diptote.
+    expect(kinds('class/ism', { 'attr/sarf': 'mamnu' })).toContain('attr/mani_sarf');
+    expect(kinds('class/harf_jarr')).toEqual([]);
+    expect(kinds('class/damir_munfasil')).toEqual([]);
+  });
+});
+
+describe('vocab bank facts', () => {
+  it('a bank holds the lexical facts its class takes, with known values', () => {
+    expect(
+      entryFactsErrors('ism', {
+        'attr/gender': 'muannath',
+        'attr/aql': 'aqil',
+        'attr/mani_sarf': 'alamiyya_ujma',
+        'attr/root': ['ف', 'ط', 'م'],
+      }),
+    ).toEqual([]);
+    expect(entryFactsErrors('ism', { 'attr/voice': 'majhul' })).toHaveLength(1);
+    expect(entryFactsErrors('ism', { 'attr/mani_sarf': 'alamiyya' })).toHaveLength(1);
+    expect(entryFactsErrors('ism', { 'attr/root': 'فطم' })).toHaveLength(1);
+    expect(
+      entryFactsErrors('fil', { 'attr/verb_form': 'bab/a_u', 'attr/transitivity': 'mutaaddi_1' }),
+    ).toEqual([]);
+    expect(entryFactsErrors('fil', { 'attr/verb_form': 'bab/nope' })).toHaveLength(1);
+  });
+
+  it('"Use this entry" is one step, and nothing when the word already agrees', () => {
+    const w = word('class/fiil_mudari', {}, 'يَنْصُرُ');
+    const facts = { 'attr/verb_form': 'bab/a_u', 'attr/transitivity': 'mutaaddi_1' };
+    const op = entryOps(w.id, 'class/fiil_mudari', {}, facts);
+    expect(op).toMatchObject({ op: 'batch', label: 'entry' });
+    w.run(op);
+    expect(w.doc.nodes[w.id]?.attrs).toEqual(facts);
+    expect(entryOps(w.id, 'class/fiil_mudari', w.doc.nodes[w.id]?.attrs, facts)).toBeNull();
+  });
+});
+
+describe('fixes that came with the ṣarf layer', () => {
+  it('changing the type clears the facts the new type does not take, in one undo step', () => {
+    const w = word(
+      'class/fiil_madi',
+      { 'attr/voice': 'majhul', 'attr/gender': 'mudhakkar' },
+      'كُتِبَ',
+    );
+    const before = w.doc;
+    const op = setTypeOp(w.view(), w.id, 'ism');
+    const applied = applyOp(w.doc, op as Op);
+    expect(applied.doc.nodes[w.id]?.attrs).toEqual({ 'attr/gender': 'mudhakkar' });
+    expect(applyOp(applied.doc, applied.inverse).doc.nodes[w.id]).toEqual(before.nodes[w.id]);
+  });
+
+  it('pred/filler_lexgroup reads the word’s own lexical group', () => {
+    const w = word('class/fiil_madi', { 'attr/lexgroup': 'lex/kana' }, 'كَانَ');
+    const n = w.doc.nodes[w.id];
+    if (!n) throw new Error('no node');
+    const ctx = { view: w.view(), filler: n, parentId: undefined };
+    expect(evaluate({ pred: 'pred/filler_lexgroup', lexgroup: ['lex/kana'] }, ctx)).toBe(true);
+    expect(evaluate({ pred: 'pred/filler_lexgroup', lexgroup: ['lex/zanna'] }, ctx)).toBe(false);
+  });
+});
+
+describe('the course’s conjugation tables', () => {
+  const slides = JSON.parse(
+    readFileSync(join(import.meta.dirname, 'fixtures/sarf/slides.json'), 'utf8'),
+  ) as {
+    bases: ParadigmBases;
+    tables: Record<string, { expected: Record<string, string> }>;
+  };
+
+  it('builds every slide table on فعل, cell for cell (slips the slides print corrected)', () => {
+    for (const [id, table] of Object.entries(slides.tables)) {
+      const p = paradigmOf(id);
+      expect(p, id).toBeDefined();
+      const got = Object.fromEntries(
+        conjugateForms(slides.bases, p as Paradigm).map((c) => [String(c.n), c.form]),
+      );
+      expect(got, id).toEqual(table.expected);
+    }
+  });
+
+  it('builds them on a form’s own model verb', () => {
+    const forms = (bab: string, p: string) => conjugate(bab, p).map((c) => c.form);
+    expect(forms('bab/a_u', 'past_active').slice(0, 3)).toEqual(['نَصَرَ', 'نَصَرَا', 'نَصَرُوْا']);
+    expect(forms('bab/a_u', 'present_active')[13]).toBe('نَنْصُرُ');
+    expect(forms('bab/a_u', 'amr')).toEqual(['اُنْصُرْ', 'اُنْصُرَا', 'اُنْصُرُوْا', 'اُنْصُرِيْ', 'اُنْصُرَا', 'اُنْصُرْنَ']);
+    expect(forms('bab/form_4', 'present_active')[12]).toBe('أُفْعِلُ');
+    // A form with no passive in the slides has no passive table.
+    expect(forms('bab/form_4', 'past_passive')).toEqual([]);
+    expect(forms('bab/u_u', 'past_passive')).toEqual([]);
+  });
+
+  it('keeps a doubled letter, and leaves out Form IX’s cells the slides do not table', () => {
+    const ix = conjugate('bab/form_9', 'past_active');
+    expect(ix.map((c) => c.n)).toEqual([1, 2, 3, 4, 5]);
+    expect(ix[2]?.form).toBe('اِفْعَلُّوْا');
+  });
+
+  it('labels a form as the course does', () => {
+    expect(babLabel('bab/a_u', 'course')).toBe('(ن)');
+    expect(babLabel('bab/form_4', 'course')).toBe('(IV)');
+    expect(babLabel('bab/form_4', 'school/tarkib')).toBe('باب الإفعال');
+    expect(babLabel('bab/a_u')).toBe('نَصَرَ يَنْصُرُ');
+  });
+});

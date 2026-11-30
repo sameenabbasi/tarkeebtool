@@ -35,7 +35,7 @@ A multi-layer annotation graph (Section 10). It holds the source text; stand-off
 
 Origin codes in tables and the registry: **T** traditional, with a source; **P** pedagogical (tarkīb); **E** an engineering decision of this spec (Section 1).
 
-**Companion files.** The `tarkib-spec` package holds the machine-readable parts. It contains `SPEC.md` (this document) and `registry/` (11 YAML files, including `projections.yaml`). `schema/` holds `model.ts`, `registry.ts`, the Drizzle tables in `db.ts` and a generated JSON Schema. `examples/` has eight worked analyses as JSON, three of them taken from *Solving Tarkeeb*. `tools/` has the example builder, the validator (0 errors) and the narrative projection.
+**Companion files.** The `tarkib-spec` package holds the machine-readable parts. It contains `SPEC.md` (this document) and `registry/` (14 YAML files, including `projections.yaml`, `declensions.yaml` and `patterns.yaml`). `schema/` holds `model.ts`, `registry.ts`, the Drizzle tables in `db.ts` and a generated JSON Schema. `examples/` has eight worked analyses as JSON, three of them taken from *Solving Tarkeeb*. `tools/` has the example builder, the validator (0 errors) and the narrative projection.
 
 ## 1. Goal and scope
 
@@ -238,7 +238,7 @@ Every construction declares four things. Its **content model** lists the role sl
 
 ### Atomic constituents
 
-The leaf is a **segment**, not a word: the QAC's guidelines state that the syntactic unit of iʿrāb is the morphological segment ([LREC 2010](https://lexitron.nectec.or.th/public/LREC-2010_Malta/pdf/278_Paper.pdf)). A segment carries a word class from 76 classes (اسم/فعل/حرف trees with QAC tag mappings), optional morphology, and optional inflection attributes. Implicit nodes (مستتر، محذوف، مقدر) are atomic constituents with no segment.
+The leaf is a **segment**, not a word: the QAC's guidelines state that the syntactic unit of iʿrāb is the morphological segment ([LREC 2010](https://lexitron.nectec.or.th/public/LREC-2010_Malta/pdf/278_Paper.pdf)). A segment carries a word class from 79 classes (اسم/فعل/حرف trees with QAC tag mappings), optional morphology, and optional inflection attributes. Implicit nodes (مستتر، محذوف، مقدر) are atomic constituents with no segment.
 
 ### Constructions
 
@@ -310,7 +310,7 @@ Tarkīb joins a dependent to the word it describes, and the group takes that wor
 
 ## 6. Attributes and relations
 
-The registry has **28 attributes** and **13 relation types**. The key rule is that the case a word *carries* (on the leaf), the case its role *demands* (on the edge) and the *sign* that shows it are three separate attributes. Traditional iʿrāb depends on them diverging. Full data: `registry/attributes.yaml`, `registry/relations.yaml`.
+The registry has **37 attributes** and **13 relation types**. The key rule is that the case a word *carries* (on the leaf), the case its role *demands* (on the edge) and the *sign* that shows it are three separate attributes. Traditional iʿrāb depends on them diverging. Full data: `registry/attributes.yaml`, `registry/relations.yaml`.
 
 ### Attributes
 
@@ -329,6 +329,8 @@ Three cases show why state and position must stay apart:
 - **Built words and clauses.** هؤلاءِ has no state at all (built on kasra) but sits in a position. A clause has only a position.
 
 Unknown values are simply absent. The editor never fills an attribute the user did not enter, and advisory checks that need a missing attribute are skipped, not failed.
+
+**Added in v0.3: the ṣarf layer** (`docs/sarf-research.md`; the app's decisions in `docs/decisions.md` "Ṣarf"). The registry recorded morphology as results attached to the iʿrāb (a substitute sign's reason, a reason for estimation); v0.3 records the class of the word once and words and checks the rest from it. New leaf attributes: the kind of last letter (`attr/ending`: صحيح، مقصور، منقوص، ممدود; for the مضارع معتل بالألف/الواو/الياء), where the sign sits (`attr/sign_place`, with the deleted letter the books name), why a letter is deleted, the diptote's cause (`attr/mani_sarf`, in three groups so an impossible pair cannot be chosen), real or figurative gender, human or non-human, the noun's pattern (`attr/wazn`), and sound change (`attr/ilal`, `attr/asl`). `attr/number` gains the attached classes (ملحق بالمثنى، بجمع المذكر السالم، بجمع المؤنث السالم), the collective of a kind, and `jam` for a verb's or pronoun's plural; every number value names its word-form number. `attr/sigha` lists the course's fourteen cells. `attr/verb_form` takes a verb form id. `attr/niyaba` and `attr/tense` are deprecated, never removed: «لأنه …» follows from the facts, the tense from the class, and both are still read for analyses that recorded them. Each attribute says its Inspector section (`group`), the classes it is for (`applies_to`), whether ṣarf's own scope limits it (`mutamakkin`: not particles, built nouns or frozen verbs), whether a vocab bank entry may hold it (`lexical`), and whether the ṣarf pass asks it (`pass`). Two tables join the registry in the `particles.yaml` manner (they word and check, never classify): **declension classes** (`declensions.yaml`, kind `decl/`: the sign of each state for the dual, the sound plurals and their attached classes, the five nouns, the diptote, the five verbs, the مضارع; and when a vowel is hidden, by the kind of last letter) and **verb forms** (`patterns.yaml`, kind `bab/`: the six simple forms keyed by their vowel pair and the enhanced forms II–X, with the course's model verbs and tables). Word classes gain `derivation` (the course's three kinds of noun: جامد، مصدر، مشتق) and `acts` (the classes that govern like their verb).
 
 **Added in v0.2.** `attr/sigha` prints the tarkīb verb-form label (الواحد المذكر الغائب …) from number, gender and person (*Solving Tarkeeb* pp. 6, 20, 38; the dual and plural wording is unverified). `attr/kawn` marks an elided governor as general (كائن، مستقر، ثابت، استقرّ) or specific, and `attr/taalluq_kind` marks a شبه جملة as مستقر or لغو (Qabāwa, chapter 4). `attr/implicit_kind` gains `contained` for the tarkīb habit of naming a subject pronoun "inside" its verb by its independent form, even when the suffix is visible: لستَ → أنت, يُعرَفون → هم (*Solving Tarkeeb* pp. 14, 30, 121, 125).
 
@@ -705,20 +707,22 @@ The registry is **authored as YAML, compiled to versioned JSON, and never edited
 
 ### 12.2 Contents
 
-| File | Defines | Count (v0.2) |
+| File | Defines | Count (v0.3) |
 | --- | --- | --- |
-| `meta.yaml` | ID scheme, schools, authorities, sources | 6 schools (including the tarkīb tradition), 16 authorities, 15 sources |
+| `meta.yaml` | ID scheme, schools, authorities, sources | 7 schools (including the tarkīb tradition and the ARAB1 course's labels), 16 authorities, 22 sources |
 | `roles.yaml` | Roles, families, conditional acceptance, case, QAC mapping | 112 roles in 8 families |
 | `constructions.yaml` | Constructions, content models, heads, facet defaults; presets | 38 + 8 presets |
 | `categories.yaml` | Filler categories (مفرد، جملة، شبه جملة…) and class defaults | 7 |
-| `word_classes.yaml` | Word classes with QAC tags; lexical groups | 79 + 9 |
-| `attributes.yaml` | Attributes and value lists | 28 |
+| `word_classes.yaml` | Word classes with QAC tags, their kind of noun and whether they govern; lexical groups | 79 + 10 |
+| `attributes.yaml` | Attributes and value lists, each with its Inspector section and the classes it is for | 37 |
 | `relations.yaml` | Relation types; abstract governors | 13 + 4 |
 | `facets.yaml` | Classification facets, with authority-tagged values | 7 |
 | `qualifiers.yaml` | Edge qualifiers | 40 |
 | `predicates.yaml` | Condition vocabulary; content-model grammar | 20 predicates |
 | `projections.yaml` | Analysis-to-text projections (iʿrāb, tarkīb narrative), each with its wording: slot templates (`{slot}`; a part in `[…]` is kept only when every slot in it has a value), tables of connecting words, and per-projection label overrides | 3 (one blocked on the Urdu source) |
 | `particles.yaml` | Particles the iʿrāb names in full: citation form, letter name, the books' formula; matched by letters and by the learner's own class or role | 14 |
+| `declensions.yaml` | Declension classes: the sign of each state, decided by facts the learner recorded; hidden vowels by the kind of last letter | 13 + 6 |
+| `patterns.yaml` | Verb forms: the six simple forms and II–X, with the course's model verbs; the course's conjugation tables | 15 |
 
 Every term carries an Arabic label, alternative labels (optionally tagged by school), an English gloss, a status (core / extended / draft), sources, and a `verify` flag when it rests on general knowledge rather than a checked source.
 
@@ -755,7 +759,7 @@ Every term carries an Arabic label, alternative labels (optionally tagged by sch
 Most editing UI can be generated from the registry instead of hand-coded per construction:
 
 - Slot templates for top-down building come from content models.
-- Dropdowns for attributes and facets come from value lists.
+- Dropdowns for attributes and facets come from value lists; which attributes a part offers, and in which section, come from each attribute's `applies_to` and `group` (v0.3).
 - Commands come from presets.
 - Inspector fields for an edge come from its role (case, qualifiers that apply, expected relations).
 - Advisory messages come from conditions.

@@ -15,6 +15,9 @@ departures are logged in `docs/decisions.md` ("Tarkīb spec").
 - `packages/core` is framework-free: no React, DB, DOM or Node-only APIs (no `structuredClone`).
 - The app never analyses grammar: no parsing, tagging or inference; nothing changes without a
   user action. The only suggestion is مقدم/مؤخر from word order, off by default (§10.2).
+- **An attribute (or any registry) id never leaves the registry**: I1 runs after every op, so a
+  removed id would lock every saved analysis that uses it. Deprecate (`deprecated`, `replacedBy`)
+  and keep reading it.
 - **Only the integrity invariants I1–I8 may block an edit** (`model/integrity.ts`). Grammar fit
   is advice: `advise/advisories.ts`, overridable with `{rule, reason}`, never stored itself.
 - **Every label, menu and advisory comes from the registry** (`registry/index.ts`). Never
@@ -43,6 +46,7 @@ departures are logged in `docs/decisions.md` ("Tarkīb spec").
 | `project/fill.ts`, `wording.ts` | `fill(template, slots)` (`{slot}`; `[…]` kept only if every slot in it has a value) and `styleOf(projId)`: a projection's templates, word tables, labels and silent roles |
 | `project/narrative.ts` | tarkīb narrative, the reference (golden: `test/fixtures/narrative/*.txt`); templates in `proj/tarkib_narrative_en` |
 | `project/irab.ts` | word-by-word iʿrāb in the books' formulas (SPEC §10.5): group roles percolate to head words; a hidden pronoun is said on its word; a جار ومجرور's sentence follows its last word; the sentences and their places come after the words, then the other readings. Says a state or sign only when recorded, «في محل» only for a word settled as built (marked, or a `mabni` class). Governors only where the analysis shows them (a مجرور's حرف جر, the جازم/ناصب beside a مضارع, a drawn `rel/amil`); listed particles (`particles.yaml`, matched by letters plus the learner's own class or role) get the books' formula. Templates in `proj/irab_word` |
+| `sarf/` | the ṣarf layer (registry 0.3, `docs/HANDOFF-sarf.md` §1): which attributes a part shows (`attributesFor`, `appliesTo` from attributes.yaml `applies_to`/`group`/`mutamakkin`), the fourteen cells (`cellOf`, `cellOps`), declension classes from recorded facts (`declensionOf` → `{decl, certain}`, `expectedSign`, `estimateFor`, `signSuggestion`: declensions.yaml), verb forms (`babOf`, `babLabel`, `conjugate` on the model verb: patterns.yaml), the ṣarf pass's rows (`passRows`), bank facts (`entryFactsErrors`, `entryOps`). Words and checks recorded facts only; silent where one is missing |
 | `diagram/scene.ts` | bracket layout (§15.3) → `Scene` for `apps/web/src/render/Diagram.tsx`; `G` = editor geometry |
 
 ## Model in one paragraph

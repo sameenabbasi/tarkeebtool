@@ -5,9 +5,13 @@ import { cmRoles, contentModel } from '../src/advise/contentModel.ts';
 import { templateSlots } from '../src/project/fill.ts';
 import { IRAB_PROJECTION, IRAB_TEMPLATES } from '../src/project/irab.ts';
 import { NARRATIVE_PROJECTION, NARRATIVE_TEMPLATES } from '../src/project/narrative.ts';
+import type { Value } from '../src/registry/index.ts';
 import {
   attributeOf,
+  babOf,
   categoryOf,
+  classOf,
+  declOf,
   facetOf,
   findValue,
   particleOf,
@@ -28,7 +32,7 @@ describe('grammar registry', () => {
     ).not.toThrow();
   });
 
-  it('has the spec v0.2 counts', () => {
+  it('has the spec v0.3 counts', () => {
     expect(
       [
         registry.roles,
@@ -41,7 +45,112 @@ describe('grammar registry', () => {
         registry.qualifiers,
         registry.predicates,
       ].map((x) => x.length),
-    ).toEqual([112, 38, 8, 79, 13, 28, 7, 40, 20]);
+    ).toEqual([112, 38, 8, 79, 13, 37, 7, 40, 20]);
+    expect(
+      [registry.declensions, registry.abwab, registry.lexgroups, registry.attributeGroups].map(
+        (x) => x.length,
+      ),
+    ).toEqual([13, 15, 10, 3]);
+  });
+
+  it('the ṣarf layer’s fields name things the registry has (attributes.yaml, registry 0.3)', () => {
+    const groups = new Set(registry.attributeGroups.map((g) => g.id));
+    const isClass = (id: string) => termKinds.get(id) === 'class';
+    const isPred = (id: string) => registry.predicates.some((p) => p.id === id);
+    const walk = (vs: Value[] | undefined, f: (v: Value) => void) => {
+      for (const v of vs ?? []) {
+        f(v);
+        walk(v.children, f);
+      }
+    };
+    for (const a of registry.attributes) {
+      if (a.group !== undefined) expect(groups.has(a.group), `${a.id} group`).toBe(true);
+      for (const c of a.applies_to ?? []) expect(isClass(c), `${a.id} applies_to ${c}`).toBe(true);
+      for (const c of a.pass?.for ?? []) expect(isClass(c), `${a.id} pass ${c}`).toBe(true);
+      if (a.values_from) expect(['bab', 'lexgroup'], a.id).toContain(a.values_from);
+      const rb = a.replacedBy;
+      for (const r of Array.isArray(rb) ? rb : rb ? [rb] : [])
+        expect(['attribute', 'class'], `${a.id} replacedBy ${r}`).toContain(termKinds.get(r));
+      for (const d of a.derived_from ?? [])
+        expect(termKinds.get(d), `${a.id} derived_from`).toBe('attribute');
+      if (a.when) {
+        expect(isPred(a.when.pred), `${a.id} when`).toBe(true);
+        if (a.when.attr) expect(termKinds.get(String(a.when.attr)), a.id).toBe('attribute');
+      }
+      walk(a.values, (v) => {
+        for (const c of v.applies_to ?? []) expect(isClass(c), `${a.id}:${v.id} ${c}`).toBe(true);
+        for (const alt of v.alt ?? [])
+          if (alt.school) expect(termKinds.get(alt.school), `${a.id}:${v.id}`).toBe('school');
+      });
+    }
+    // Every number names its word-form number (narrative, ṣīgha cells).
+    for (const v of attributeOf('attr/number')?.values ?? [])
+      expect(['mufrad', 'muthanna', 'plural'], `attr/number:${v.id}`).toContain(v.sigha);
+    // The fourteen cells, each a real person, gender and number.
+    const cells = attributeOf('attr/sigha')?.cells ?? [];
+    expect(cells.map((c) => c.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    const has = (attr: string, id: string | undefined) =>
+      id === undefined || !!findValue(attributeOf(attr)?.values, id);
+    for (const c of cells) {
+      expect(has('attr/person', c.person), `cell ${c.n}`).toBe(true);
+      expect(has('attr/gender', c.gender), `cell ${c.n}`).toBe(true);
+      expect(has('attr/number', c.number), `cell ${c.n}`).toBe(true);
+    }
+    // A class's kind of noun is a value of attr/derivation.
+    for (const c of registry.classes)
+      if (c.derivation) expect(has('attr/derivation', c.derivation), c.id).toBe(true);
+    expect(termKinds.get('school/arab1')).toBe('school');
+  });
+
+  it('every declension class names real signs, states, classes and facts', () => {
+    const sign = (id: string) => !!findValue(attributeOf('attr/irab_sign')?.values, id);
+    const state = (id: string) => !!findValue(attributeOf('attr/inflection_state')?.values, id);
+    for (const [k, v] of Object.entries(registry.declensionOriginal))
+      expect(state(k) && sign(v as string), `original ${k}`).toBe(true);
+    for (const d of registry.declensions) {
+      if (d.like) expect(declOf(d.like), `${d.id} like`).toBeDefined();
+      else expect(d.signs, `${d.id} signs`).toBeDefined();
+      for (const [k, v] of Object.entries(d.signs ?? {}))
+        expect(state(k) && sign(v as string), `${d.id} ${k}`).toBe(true);
+      for (const [k, vs] of Object.entries(d.also ?? {}))
+        for (const v of vs ?? []) expect(state(k) && sign(v), `${d.id} also ${k}`).toBe(true);
+      const refs = JSON.stringify(d.when ?? {}).match(/(pred|attr|class|lex)\/[a-z0-9_]+/g) ?? [];
+      for (const r of refs)
+        expect(
+          termKinds.has(r) || registry.predicates.some((p) => p.id === r),
+          `${d.id} when ${r}`,
+        ).toBe(true);
+      for (const n of d.cells ?? []) expect(n >= 1 && n <= 14, `${d.id} cell ${n}`).toBe(true);
+    }
+    const value = (attr: string) => (id: string) => !!findValue(attributeOf(attr)?.values, id);
+    for (const e of registry.estimates) {
+      if (e.ending) expect(value('attr/ending')(e.ending), e.ending).toBe(true);
+      expect(value('attr/taqdir_reason')(e.reason), e.reason).toBe(true);
+      for (const p of e.places) expect(value('attr/sign_place')(p), p).toBe(true);
+      for (const st of e.muqaddar) expect(state(st), st).toBe(true);
+    }
+  });
+
+  it('every verb form has the course’s parts, and every table a base the forms have', () => {
+    const orders = registry.abwab.map((b) => b.order);
+    expect(new Set(orders).size).toBe(orders.length);
+    for (const b of registry.abwab) {
+      expect(b.past && b.present, b.id).toBeTruthy();
+      expect(b.kind === 'mujarrad' ? !!b.letter && !!b.symbol : !!b.numeral, b.id).toBe(true);
+      for (const alt of b.alt ?? [])
+        if (alt.school) expect(termKinds.get(alt.school), b.id).toBe('school');
+    }
+    for (const p of registry.paradigms) {
+      expect(
+        registry.abwab.some((b) => !!b[p.base]),
+        `${p.id} base ${p.base}`,
+      ).toBe(true);
+      const ns = p.cells.map((c) => c.n);
+      expect(new Set(ns).size, p.id).toBe(ns.length);
+      for (const n of ns) expect(n >= 1 && n <= 14, `${p.id} cell ${n}`).toBe(true);
+      for (const b of p.verify_for ?? []) expect(babOf(b), `${p.id} ${b}`).toBeDefined();
+    }
+    expect(classOf('class/fiil_mudari')?.en).not.toMatch(/imperfect/);
   });
 
   it('every content model parses, uses known roles, and has its head as a slot', () => {

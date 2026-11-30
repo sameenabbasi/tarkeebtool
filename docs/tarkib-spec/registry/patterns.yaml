@@ -1,0 +1,262 @@
+# Verb forms (الأبواب): the six simple forms and the enhanced forms II–X, as the ARAB1 course
+# tables them (src/arab1: Pt.4 "Intro to Verb Forms (Simple + Enhanced)"), and the course's
+# conjugation tables (Pt.2, Pt.4, the Command Verb deck). docs/sarf-research.md §3.
+#
+# Like particles.yaml, the list never classifies a word: a verb form is what the learner records
+# (attr/verb_form, a vocab bank entry). The tables are built on each form's own model verb as the
+# slides give it (نَصَرَ يَنْصُرُ for (ن); the pattern فَعَّلَ يُفَعِّلُ for II), never on the
+# learner's word: a reference table, not an analysis (SPEC §1).
+#
+# The six simple forms are keyed by their vowel pair (past_present): any number is unsafe, since
+# the course orders سمع before فتح and the madrasa books the other way round. `order` is the
+# course's (ن ض س ف ك ح, then II–X).
+#
+# Fields
+#   kind      mujarrad (simple) or mazid (enhanced)
+#   ar        the model verb, past and present
+#   en        the course's name for the form
+#   letter    a simple form's letter, as the course and the dictionaries write it: (ن)
+#   symbol    a simple form's group, the present's vowel: (u)
+#   numeral   an enhanced form's numeral: (IV)
+#   past, present, masdar   the model verb's principal parts (the course's PAST, PRESENT/FUTURE,
+#             SOURCE-NOUN, Pt.4 pp. 36–38, read from the page images); past_passive,
+#             present_passive, amr: the bases of those tables. Where the slide drops or doubles a
+#             mark (Form II's past, Form IV's hamzas, Form IX's maṣdar), the regular spelling is
+#             given.
+#   english   the model verb's gloss in the course
+#   alt       other traditions' names (school/tarkib: the madrasa's «باب نصر»)
+kinds:
+  - {id: mujarrad, ar: ثلاثي مجرد, en: simple verb forms}
+  - {id: mazid, ar: مزيد, en: enhanced verb forms}
+
+abwab:
+  - id: bab/a_u
+    kind: mujarrad
+    ar: نَصَرَ يَنْصُرُ
+    en: simple verb form (ن), group (u)
+    letter: ن
+    symbol: u
+    past: نَصَرَ
+    present: يَنْصُرُ
+    masdar: نَصْرٌ
+    past_passive: نُصِرَ
+    present_passive: يُنْصَرُ
+    amr: اُنْصُرْ
+    english: To Help
+    order: 1
+    alt: [{ar: باب نصر, school: school/tarkib}, {ar: باب فَعَلَ يَفْعُلُ}]
+  - id: bab/a_i
+    kind: mujarrad
+    ar: ضَرَبَ يَضْرِبُ
+    en: simple verb form (ض), group (i)
+    letter: ض
+    symbol: i
+    past: ضَرَبَ
+    present: يَضْرِبُ
+    masdar: ضَرْبٌ
+    past_passive: ضُرِبَ
+    present_passive: يُضْرَبُ
+    amr: اِضْرِبْ
+    english: To Hit
+    order: 2
+    alt: [{ar: باب ضرب, school: school/tarkib}, {ar: باب فَعَلَ يَفْعِلُ}]
+  - id: bab/i_a
+    kind: mujarrad
+    ar: سَمِعَ يَسْمَعُ
+    en: simple verb form (س), group (a)
+    letter: س
+    symbol: a
+    past: سَمِعَ
+    present: يَسْمَعُ
+    masdar: سَمْعٌ
+    past_passive: سُمِعَ
+    present_passive: يُسْمَعُ
+    amr: اِسْمَعْ
+    english: To Hear
+    order: 3
+    alt: [{ar: باب سمع, school: school/tarkib}, {ar: باب فَعِلَ يَفْعَلُ}]
+  - id: bab/a_a
+    kind: mujarrad
+    ar: فَتَحَ يَفْتَحُ
+    en: simple verb form (ف), group (a)
+    letter: ف
+    symbol: a
+    past: فَتَحَ
+    present: يَفْتَحُ
+    masdar: فَتْحٌ
+    past_passive: فُتِحَ
+    present_passive: يُفْتَحُ
+    amr: اِفْتَحْ
+    english: To Open
+    order: 4
+    alt: [{ar: باب فتح, school: school/tarkib}, {ar: باب فَعَلَ يَفْعَلُ}]
+  - id: bab/u_u
+    kind: mujarrad
+    ar: كَرُمَ يَكْرُمُ
+    en: simple verb form (ك), group (u)
+    letter: ك
+    symbol: u
+    past: كَرُمَ
+    present: يَكْرُمُ
+    masdar: كَرَمٌ
+    amr: اُكْرُمْ
+    english: To be Noble
+    order: 5
+    alt: [{ar: باب كرم, school: school/tarkib}, {ar: باب فَعُلَ يَفْعُلُ}]
+  - id: bab/i_i
+    kind: mujarrad
+    ar: حَسِبَ يَحْسِبُ
+    en: simple verb form (ح), group (i)
+    letter: ح
+    symbol: i
+    past: حَسِبَ
+    present: يَحْسِبُ
+    masdar: حِسْبَانٌ
+    past_passive: حُسِبَ
+    present_passive: يُحْسَبُ
+    amr: اِحْسِبْ
+    english: To Regard
+    order: 6
+    alt: [{ar: باب حسب, school: school/tarkib}, {ar: باب فَعِلَ يَفْعِلُ}]
+  - {id: bab/form_2, kind: mazid, ar: فَعَّلَ يُفَعِّلُ, en: enhanced verb form (II), numeral: II, past: فَعَّلَ, present: يُفَعِّلُ, masdar: تَفْعِيْلٌ, order: 7, alt: [{ar: باب التفعيل, school: school/tarkib}]}
+  - {id: bab/form_3, kind: mazid, ar: فَاعَلَ يُفَاعِلُ, en: enhanced verb form (III), numeral: III, past: فَاعَلَ, present: يُفَاعِلُ, masdar: مُفَاعَلَةٌ, order: 8, alt: [{ar: باب المفاعلة, school: school/tarkib}]}
+  - {id: bab/form_4, kind: mazid, ar: أَفْعَلَ يُفْعِلُ, en: enhanced verb form (IV), numeral: IV, past: أَفْعَلَ, present: يُفْعِلُ, masdar: إِفْعَالٌ, order: 9, alt: [{ar: باب الإفعال, school: school/tarkib}]}
+  - {id: bab/form_5, kind: mazid, ar: تَفَعَّلَ يَتَفَعَّلُ, en: enhanced verb form (V), numeral: V, past: تَفَعَّلَ, present: يَتَفَعَّلُ, masdar: تَفَعُّلٌ, order: 10, alt: [{ar: باب التفعل, school: school/tarkib}]}
+  - {id: bab/form_6, kind: mazid, ar: تَفَاعَلَ يَتَفَاعَلُ, en: enhanced verb form (VI), numeral: VI, past: تَفَاعَلَ, present: يَتَفَاعَلُ, masdar: تَفَاعُلٌ, order: 11, alt: [{ar: باب التفاعل, school: school/tarkib}]}
+  - {id: bab/form_7, kind: mazid, ar: اِنْفَعَلَ يَنْفَعِلُ, en: enhanced verb form (VII), numeral: VII, past: اِنْفَعَلَ, present: يَنْفَعِلُ, masdar: اِنْفِعَالٌ, order: 12, alt: [{ar: باب الانفعال, school: school/tarkib}]}
+  - {id: bab/form_8, kind: mazid, ar: اِفْتَعَلَ يَفْتَعِلُ, en: enhanced verb form (VIII), numeral: VIII, past: اِفْتَعَلَ, present: يَفْتَعِلُ, masdar: اِفْتِعَالٌ, order: 13, alt: [{ar: باب الافتعال, school: school/tarkib}]}
+  - {id: bab/form_9, kind: mazid, ar: اِفْعَلَّ يَفْعَلُّ, en: enhanced verb form (IX), numeral: IX, past: اِفْعَلَّ, present: يَفْعَلُّ, masdar: اِفْعِلَالٌ, order: 14, alt: [{ar: باب الافعلال, school: school/tarkib}]}
+  - {id: bab/form_10, kind: mazid, ar: اِسْتَفْعَلَ يَسْتَفْعِلُ, en: enhanced verb form (X), numeral: X, past: اِسْتَفْعَلَ, present: يَسْتَفْعِلُ, masdar: اِسْتِفْعَالٌ, order: 15, alt: [{ar: باب الاستفعال, school: school/tarkib}]}
+
+# The course's tables, cell by cell: how a form's base becomes each of the fourteen conjugations
+# (attr/sigha `cells`). `ending` replaces the base's last vowel; `prefix` replaces the present's
+# prefix letter and keeps its vowel; `before` is written in front (لِـ، لا). The endings and their
+# spelling are the slides' own (the long wāw with a sukūn: فَعَلُوْا، يَفْعَلُوْنَ): Pt.4 pp. 4–5
+# (past), pp. 28, 30 (present), Command Verb pp. 15–16, 27 (the command). Where a slide drops a
+# mark the others print (past #12 «تنَّ» for the rule's «تُنَّ», Pt.2 p. 25), the rule's form is
+# used. A command's base (`amr`) follows the course's rule: the enabling alif takes a kasra, or a
+# ḍamma when the present's middle letter has one (Command Verb p. 17). Test fixtures:
+# packages/core/test/fixtures/sarf/slides.json.
+paradigms:
+  - id: past_active
+    ar: الماضي المعروف
+    en: past tense, active voice
+    base: past
+    sources: [src/arab1]
+    verify_for: [bab/form_9]
+    cells:
+      - {n: 1, ending: "َ"}
+      - {n: 2, ending: "َا"}
+      - {n: 3, ending: "ُوْا"}
+      - {n: 4, ending: "َتْ"}
+      - {n: 5, ending: "َتَا"}
+      - {n: 6, ending: "ْنَ", verify: true}
+      - {n: 7, ending: "ْتَ", verify: true}
+      - {n: 8, ending: "ْتُمَا", verify: true}
+      - {n: 9, ending: "ْتُمْ", verify: true}
+      - {n: 10, ending: "ْتِ", verify: true}
+      - {n: 11, ending: "ْتُمَا", verify: true}
+      - {n: 12, ending: "ْتُنَّ", verify: true}
+      - {n: 13, ending: "ْتُ", verify: true}
+      - {n: 14, ending: "ْنَا", verify: true}
+  - id: past_passive
+    ar: الماضي المجهول
+    en: past tense, passive voice
+    base: past_passive
+    sources: [src/arab1]
+    cells:
+      - {n: 1, ending: "َ"}
+      - {n: 2, ending: "َا"}
+      - {n: 3, ending: "ُوْا"}
+      - {n: 4, ending: "َتْ"}
+      - {n: 5, ending: "َتَا"}
+      - {n: 6, ending: "ْنَ"}
+      - {n: 7, ending: "ْتَ"}
+      - {n: 8, ending: "ْتُمَا"}
+      - {n: 9, ending: "ْتُمْ"}
+      - {n: 10, ending: "ْتِ"}
+      - {n: 11, ending: "ْتُمَا"}
+      - {n: 12, ending: "ْتُنَّ"}
+      - {n: 13, ending: "ْتُ"}
+      - {n: 14, ending: "ْنَا"}
+  - id: present_active
+    ar: المضارع المعروف
+    en: present/future tense, active voice
+    base: present
+    sources: [src/arab1]
+    verify_for: [bab/form_9]
+    cells:
+      - {n: 1, prefix: ي, ending: "ُ"}
+      - {n: 2, prefix: ي, ending: "َانِ"}
+      - {n: 3, prefix: ي, ending: "ُوْنَ"}
+      - {n: 4, prefix: ت, ending: "ُ"}
+      - {n: 5, prefix: ت, ending: "َانِ"}
+      - {n: 6, prefix: ي, ending: "ْنَ", verify: true}
+      - {n: 7, prefix: ت, ending: "ُ"}
+      - {n: 8, prefix: ت, ending: "َانِ"}
+      - {n: 9, prefix: ت, ending: "ُوْنَ"}
+      - {n: 10, prefix: ت, ending: "ِينَ"}
+      - {n: 11, prefix: ت, ending: "َانِ"}
+      - {n: 12, prefix: ت, ending: "ْنَ", verify: true}
+      - {n: 13, prefix: أ, ending: "ُ"}
+      - {n: 14, prefix: ن, ending: "ُ"}
+  - id: present_passive
+    ar: المضارع المجهول
+    en: present/future tense, passive voice
+    base: present_passive
+    sources: [src/arab1]
+    cells:
+      - {n: 1, prefix: ي, ending: "ُ"}
+      - {n: 2, prefix: ي, ending: "َانِ"}
+      - {n: 3, prefix: ي, ending: "ُوْنَ"}
+      - {n: 4, prefix: ت, ending: "ُ"}
+      - {n: 5, prefix: ت, ending: "َانِ"}
+      - {n: 6, prefix: ي, ending: "ْنَ"}
+      - {n: 7, prefix: ت, ending: "ُ"}
+      - {n: 8, prefix: ت, ending: "َانِ"}
+      - {n: 9, prefix: ت, ending: "ُوْنَ"}
+      - {n: 10, prefix: ت, ending: "ِينَ"}
+      - {n: 11, prefix: ت, ending: "َانِ"}
+      - {n: 12, prefix: ت, ending: "ْنَ"}
+      - {n: 13, prefix: أ, ending: "ُ"}
+      - {n: 14, prefix: ن, ending: "ُ"}
+  - id: amr
+    ar: الأمر
+    en: command verb (positive, literal)
+    base: amr
+    sources: [src/arab1]
+    cells:
+      - {n: 7, ending: "ْ"}
+      - {n: 8, ending: "َا"}
+      - {n: 9, ending: "ُوْا"}
+      - {n: 10, ending: "ِيْ"}
+      - {n: 11, ending: "َا"}
+      - {n: 12, ending: "ْنَ"}
+  - id: nahy
+    ar: النهي
+    en: negative command
+    base: present
+    sources: [src/arab1]
+    verify_for: [bab/form_9]
+    cells:
+      - {n: 7, prefix: ت, ending: "ْ", before: "لا ", verify: true}
+      - {n: 8, prefix: ت, ending: "َا", before: "لا "}
+      - {n: 9, prefix: ت, ending: "ُوْا", before: "لا "}
+      - {n: 10, prefix: ت, ending: "ِيْ", before: "لا "}
+      - {n: 11, prefix: ت, ending: "َا", before: "لا "}
+      - {n: 12, prefix: ت, ending: "ْنَ", before: "لا ", verify: true}
+  - id: amr_figurative
+    ar: الأمر باللام
+    en: figurative command (with the لام of amr)
+    base: present
+    sources: [src/arab1]
+    verify_for: [bab/form_9]
+    cells:
+      - {n: 1, prefix: ي, ending: "ْ", before: لِ, verify: true}
+      - {n: 2, prefix: ي, ending: "َا", before: لِ}
+      - {n: 3, prefix: ي, ending: "ُوْا", before: لِ}
+      - {n: 4, prefix: ت, ending: "ْ", before: لِ, verify: true}
+      - {n: 5, prefix: ت, ending: "َا", before: لِ}
+      - {n: 6, prefix: ي, ending: "ْنَ", before: لِ, verify: true}
+      - {n: 13, prefix: أ, ending: "ْ", before: لِ, verify: true}
+      - {n: 14, prefix: ن, ending: "ْ", before: لِ, verify: true}

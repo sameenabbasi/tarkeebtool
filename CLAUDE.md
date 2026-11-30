@@ -9,7 +9,9 @@ over everything below where they disagree. UI and look: `docs/HANDOFF.md`; the l
 motion system: `docs/HANDOFF-labelling-flow.md` (how its v2, the cursor flow, was chosen:
 `docs/labelling-flow-v2.md`); phones and touch: `docs/mobile-plan.md` (spec:
 `docs/HANDOFF-mobile.md`); the Grammar map's search and focus view:
-`docs/HANDOFF-grammar-search.md`. Decision log: `docs/decisions.md`.
+`docs/HANDOFF-grammar-search.md`; ṣarf (word forms: the registry's morphology layer, the ṣarf pass,
+the Inspector's sections): `docs/HANDOFF-sarf.md` (research: `docs/sarf-research.md`). Decision
+log: `docs/decisions.md`.
 
 ## Commands (run inside the devenv shell / direnv)
 

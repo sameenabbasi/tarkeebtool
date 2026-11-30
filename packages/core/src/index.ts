@@ -22,6 +22,7 @@ export * from './project/irab.ts';
 export * from './project/narrative.ts';
 export * from './project/wording.ts';
 export * from './registry/index.ts';
+export * from './sarf/index.ts';
 export * from './schema/index.ts';
 export * from './text/arabic.ts';
 export * from './text/importCheck.ts';

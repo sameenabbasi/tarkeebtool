@@ -25,6 +25,10 @@ export interface TermBase {
   sources?: TermId[];
   status?: 'core' | 'extended' | 'draft';
   verify?: boolean;
+  /** No longer offered; still read (an id never leaves the registry: I1 would lock old work). */
+  deprecated?: boolean;
+  /** What records the fact now. */
+  replacedBy?: TermId | TermId[];
 }
 
 export type CaseSpec = 'rafa' | 'nasb' | 'jarr' | 'jazm' | 'none' | 'follows' | 'by_construction';
@@ -97,16 +101,53 @@ export interface WordClass extends TermBase {
    * and the imperative. The iʿrāb then says «في محل …» without the learner recording it.
    */
   mabni?: boolean;
+  /** Registry 0.3: which of the course's three kinds of noun (جامد / مصدر / مشتق). */
+  derivation?: 'jamid' | 'masdar' | 'mushtaqq';
+  /** Governs like its verb (Qaṭr pp. 255–256). */
+  acts?: boolean;
 }
 
 export interface Value {
   id: string;
   ar: string;
+  /** The course's English where the course gives one. */
   en?: string;
   note?: string;
   children?: Value[];
   authorities?: TermId[];
   mahall?: boolean;
+  /** `school/arab1`: the course's own Arabic where it differs. */
+  alt?: Label[];
+  /** A title that groups its children and is not itself chosen. */
+  heading?: boolean;
+  /** The classes the value is for (as an attribute's `applies_to`). */
+  applies_to?: TermId[];
+  /** attr/number: the number word of a word form (mufrad, muthanna, plural). */
+  sigha?: string;
+  /** attr/irab_sign: a vowel, a letter or a deletion («نيابة عن» only for a vowel). */
+  form?: 'vowel' | 'letter' | 'deletion';
+  sources?: TermId[];
+  verify?: boolean;
+}
+
+/** attr/sigha: one of the course's fourteen cells (person, gender and number together). */
+export interface SighaCell {
+  n: number;
+  person: string;
+  /** Absent for the first person ("Irrelevant" in the course's table). */
+  gender?: string;
+  number: string;
+  /** The course's English ("They (M3+)"). */
+  en: string;
+  pronoun: string;
+}
+
+/** An Inspector section (attributes.yaml `groups`): الإعراب، الصرف، المعجم. */
+export interface AttributeGroup {
+  id: string;
+  ar: string;
+  en?: string;
+  note?: string;
 }
 
 export interface Attribute extends TermBase {
@@ -115,6 +156,84 @@ export interface Attribute extends TermBase {
   open?: boolean;
   /** `attr/sigha`: the tarkīb words for a verb's number, gender and person. */
   label_parts?: Record<string, Record<string, string>>;
+  /** Registry 0.3 (the header of attributes.yaml says each field). */
+  group?: string;
+  applies_to?: TermId[];
+  mutamakkin?: boolean;
+  when?: Condition;
+  pass?: { order: number; for?: TermId[] };
+  lexical?: boolean;
+  list?: boolean;
+  values_from?: 'bab' | 'lexgroup';
+  derived_from?: TermId[];
+  cells?: SighaCell[];
+}
+
+export type DeclState = 'rafa' | 'nasb' | 'jarr' | 'jazm';
+
+/** A declension class (declensions.yaml): the sign of each state, from facts the learner recorded. */
+export interface Declension extends TermBase {
+  when?: Condition;
+  /** Membership must be recorded (an unrecorded word is not taken to belong). */
+  closed?: boolean;
+  /** A verb's class covers these ṣīgha cells only. */
+  cells?: number[];
+  signs?: Partial<Record<DeclState, string>>;
+  also?: Partial<Record<DeclState, string[]>>;
+  /** An attached class that takes another class's signs. */
+  like?: TermId;
+  members?: string[];
+}
+
+/** When a vowel is hidden (declensions.yaml `estimates`), by the kind of last letter. */
+export interface Estimate {
+  ending?: string;
+  reason: string;
+  muqaddar: string[];
+  /** attr/sign_place values; the first is the usual wording. */
+  places: string[];
+  note?: string;
+}
+
+/** A verb form (patterns.yaml): a simple form by its vowel pair, or an enhanced form II–X. */
+export interface Bab extends TermBase {
+  kind: 'mujarrad' | 'mazid';
+  /** A simple form's letter, as the dictionaries and the course write it (ن). */
+  letter?: string;
+  /** A simple form's group: the present's vowel, as the course writes it (u). */
+  symbol?: string;
+  /** An enhanced form's numeral (IV). */
+  numeral?: string;
+  past: string;
+  present: string;
+  masdar?: string;
+  past_passive?: string;
+  present_passive?: string;
+  /** The command's base (#7), for the course's command tables. */
+  amr?: string;
+  /** The model verb's gloss in the course ("To Help"). */
+  english?: string;
+  order: number;
+}
+
+/** One cell of a paradigm: how a form's base becomes this conjugation. */
+export interface ParadigmCell {
+  n: number;
+  /** Replaces the present's prefix letter, keeping its vowel. */
+  prefix?: string;
+  /** Replaces the base's last vowel. */
+  ending?: string;
+  /** Written before the form (لِـ، لا). */
+  before?: string;
+  verify?: boolean;
+}
+
+/** One of the course's conjugation tables (patterns.yaml `paradigms`), built on a form's base. */
+export interface Paradigm extends TermBase {
+  base: 'past' | 'present' | 'past_passive' | 'present_passive' | 'amr';
+  cells: ParadigmCell[];
+  /** Forms whose cells marked `verify` are left out until checked. */
+  verify_for?: TermId[];
 }
 
 export interface Facet extends TermBase {
@@ -194,7 +313,8 @@ interface Compiled {
   categories: (TermBase & { parent?: TermId })[];
   classDefaults: Record<TermId, TermId[]>;
   classes: WordClass[];
-  lexgroups: TermBase[];
+  lexgroups: (TermBase & { members?: string[] })[];
+  attributeGroups: AttributeGroup[];
   attributes: Attribute[];
   relations: RelationType[];
   abstractGovernors: TermBase[];
@@ -203,6 +323,12 @@ interface Compiled {
   predicates: TermBase[];
   projections: Projection[];
   particles: Particle[];
+  declensionOriginal: Partial<Record<DeclState, string>>;
+  declensions: Declension[];
+  estimates: Estimate[];
+  babKinds: TermBase[];
+  abwab: Bab[];
+  paradigms: Paradigm[];
 }
 
 export const registry = compiled as unknown as Compiled;
@@ -222,6 +348,9 @@ const familyMap = byId(registry.families);
 const abstractMap = byId(registry.abstractGovernors);
 const schoolMap = byId([...registry.schools, ...registry.authorities]);
 const catMap = byId(registry.categories);
+const declMap = byId(registry.declensions);
+const babMap = byId(registry.abwab);
+const lexMap = byId(registry.lexgroups);
 
 export const roleOf = (id: TermId | null | undefined): Role | undefined =>
   id ? roleMap.get(id) : undefined;
@@ -239,6 +368,15 @@ export const abstractGovernorOf = (id: TermId) => abstractMap.get(id);
 export const schoolOf = (id: TermId) => schoolMap.get(id);
 export const categoryOf = (id: TermId) => catMap.get(id);
 export const projectionOf = (id: TermId) => registry.projections.find((p) => p.id === id);
+export const declOf = (id: TermId | null | undefined) => (id ? declMap.get(id) : undefined);
+export const babOf = (id: TermId | null | undefined) => (id ? babMap.get(id) : undefined);
+export const lexgroupOf = (id: TermId | null | undefined) => (id ? lexMap.get(id) : undefined);
+/** The verb forms, in the course's order (ن ض س ف ك ح, then II–X); or only one kind. */
+export const abwab = (kind?: Bab['kind']) =>
+  registry.abwab
+    .filter((b) => !kind || b.kind === kind)
+    .slice()
+    .sort((a, b) => a.order - b.order);
 
 const particleMap = new Map<string, Particle[]>();
 for (const p of registry.particles) {
@@ -272,6 +410,9 @@ export const termKinds: ReadonlyMap<TermId, string> = new Map([
   ...registry.schools.map((x) => [x.id, 'school'] as const),
   ...registry.authorities.map((x) => [x.id, 'authority'] as const),
   ...registry.sources.map((x) => [x.id, 'source'] as const),
+  ...registry.declensions.map((x) => [x.id, 'declension'] as const),
+  ...registry.abwab.map((x) => [x.id, 'bab'] as const),
+  ...registry.lexgroups.map((x) => [x.id, 'lexgroup'] as const),
 ]);
 
 /** A custom term (spec §12.5): any ID in the `user/` namespace. */
@@ -294,6 +435,8 @@ export function labelOf(
 }
 
 export const TARKIB = 'school/tarkib';
+/** The ARAB1 course's labels: preferred on screen where one label must be chosen. */
+export const ARAB1 = 'school/arab1';
 
 /** Label for any term ID (role, construction, class, relation, qualifier…). */
 export function termLabel(id: TermId | null | undefined, prefer?: TermId): string {
@@ -307,7 +450,10 @@ export function termLabel(id: TermId | null | undefined, prefer?: TermId): strin
     facetMap.get(id) ??
     attrMap.get(id) ??
     abstractMap.get(id) ??
-    schoolMap.get(id);
+    schoolMap.get(id) ??
+    declMap.get(id) ??
+    babMap.get(id) ??
+    lexMap.get(id);
   return t ? labelOf(t, prefer) : isUserTerm(id) ? slugOf(id).replace(/_/g, ' ') : id;
 }
 

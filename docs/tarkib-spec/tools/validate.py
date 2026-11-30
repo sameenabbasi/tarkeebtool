@@ -41,7 +41,15 @@ families = roles_doc['families']
 cxs_doc = load('constructions.yaml')
 cxs = cxs_doc['constructions']
 presets = cxs_doc['presets']
-attrs = load('attributes.yaml')['attributes']
+attrs_doc = load('attributes.yaml')
+attrs = attrs_doc['attributes']
+attr_groups = attrs_doc.get('groups', [])
+decls_doc = load('declensions.yaml')
+decls = decls_doc['declensions']
+estimates = decls_doc.get('estimates', [])
+patterns_doc = load('patterns.yaml')
+abwab = patterns_doc['abwab']
+paradigms = patterns_doc.get('paradigms', [])
 rels_doc = load('relations.yaml')
 rels = rels_doc['relations']
 abstract = rels_doc['abstract_governors']
@@ -76,6 +84,8 @@ register('relation', rels)
 register('abstract', abstract)
 register('predicate', preds)
 register('projection', projs)
+register('declension', decls)
+register('bab', abwab)
 
 role_by = {r['id']: r for r in roles}
 cx_by = {c['id']: c for c in cxs}
@@ -301,16 +311,120 @@ for cl in wc['classes']:
 
 # predicates / relations / attributes mentioned anywhere in roles
 blob = yaml.safe_dump(roles_doc, allow_unicode=True)
-for ref in set(re.findall(r'\b(pred/[a-z_]+|rel/[a-z_]+|attr/[a-z_]+|facet/[a-z_]+|qual/[a-z_]+|lex/[a-z_]+)\b', blob)):
+for ref in set(re.findall(r'\b(pred/[a-z0-9_]+|rel/[a-z0-9_]+|attr/[a-z0-9_]+|facet/[a-z0-9_]+|qual/[a-z0-9_]+|lex/[a-z0-9_]+)\b', blob)):
     need(ref, 'roles.yaml (text)', None)
 blob = yaml.safe_dump(cxs_doc, allow_unicode=True)
-for ref in set(re.findall(r'\b(role/[a-z_]+|cx/[a-z_]+|rel/[a-z_]+|attr/[a-z_]+|facet/[a-z_]+|qual/[a-z_]+|class/[a-z_]+)\b', blob)):
+for ref in set(re.findall(r'\b(role/[a-z0-9_]+|cx/[a-z0-9_]+|rel/[a-z0-9_]+|attr/[a-z0-9_]+|facet/[a-z0-9_]+|qual/[a-z0-9_]+|class/[a-z0-9_]+)\b', blob)):
     need(ref, 'constructions.yaml (text)', None)
 # schools, authorities and sources mentioned anywhere in the registry
-for name, doc in (('roles.yaml', roles_doc), ('constructions.yaml', cxs_doc), ('facets.yaml', facets), ('qualifiers.yaml', quals), ('attributes.yaml', attrs), ('projections.yaml', projs)):
+for name, doc in (('roles.yaml', roles_doc), ('constructions.yaml', cxs_doc), ('facets.yaml', facets), ('qualifiers.yaml', quals), ('attributes.yaml', attrs), ('projections.yaml', projs), ('word_classes.yaml', wc), ('declensions.yaml', decls_doc), ('patterns.yaml', patterns_doc)):
     blob = yaml.safe_dump(doc, allow_unicode=True)
-    for ref in set(re.findall(r'\b(school/[a-z_]+|auth/[a-z_]+|src/[a-z0-9_]+|proj/[a-z_]+)\b', blob)):
+    for ref in set(re.findall(r'\b(school/[a-z0-9_]+|auth/[a-z0-9_]+|src/[a-z0-9_]+|proj/[a-z0-9_]+)\b', blob)):
         need(ref, f'{name} (text)', None)
+
+# ------------------------------------------------------------------ the ṣarf layer (registry 0.3)
+attr_by = {a['id']: a for a in attrs}
+group_ids = {g['id'] for g in attr_groups}
+
+
+def value_ids(values):
+    out = set()
+    for v in values or []:
+        out.add(v['id'])
+        out |= value_ids(v.get('children'))
+    return out
+
+
+def attr_values(aid):
+    return value_ids(attr_by.get(aid, {}).get('values'))
+
+
+def check_values(owner, values):
+    for v in values or []:
+        for c in v.get('applies_to', []) or []:
+            need(c, f'{owner}:{v["id"]}.applies_to', {'class'})
+        for s in v.get('sources', []) or []:
+            need(s, f'{owner}:{v["id"]}.sources', {'source'})
+        for alt in v.get('alt', []) or []:
+            if alt.get('school'):
+                need(alt['school'], f'{owner}:{v["id"]}.alt', {'school'})
+        check_values(owner, v.get('children'))
+
+
+for a in attrs:
+    w = a['id']
+    if a.get('group') is not None and a['group'] not in group_ids:
+        errors.append(f'registry: {w} group {a["group"]} is not in attributes.yaml groups')
+    for c in a.get('applies_to', []) or []:
+        need(c, f'{w}.applies_to', {'class'})
+    for c in (a.get('pass') or {}).get('for', []) or []:
+        need(c, f'{w}.pass.for', {'class'})
+    if a.get('values_from') not in (None, 'bab', 'lexgroup'):
+        errors.append(f'registry: {w} values_from {a["values_from"]} is not bab or lexgroup')
+    rb = a.get('replacedBy')
+    for r in (rb if isinstance(rb, list) else [rb] if rb else []):
+        need(r, f'{w}.replacedBy', {'attribute', 'class'})
+    for d in a.get('derived_from', []) or []:
+        need(d, f'{w}.derived_from', {'attribute'})
+    blob = yaml.safe_dump(a.get('when'), allow_unicode=True) if a.get('when') else ''
+    for ref in set(re.findall(r'\b(pred/[a-z0-9_]+|attr/[a-z0-9_]+|class/[a-z0-9_]+|lex/[a-z0-9_]+)\b', blob)):
+        need(ref, f'{w}.when', None)
+    check_values(w, a.get('values'))
+    for cell in a.get('cells', []) or []:
+        for k, attr in (('person', 'attr/person'), ('gender', 'attr/gender'), ('number', 'attr/number')):
+            if cell.get(k) is not None and cell[k] not in attr_values(attr):
+                errors.append(f'registry: {w} cell {cell["n"]} {k} {cell[k]} is not a value of {attr}')
+
+for v in attr_by['attr/number']['values']:
+    if v.get('sigha') not in ('mufrad', 'muthanna', 'plural'):
+        errors.append(f'registry: attr/number:{v["id"]} needs a sigha of mufrad, muthanna or plural')
+
+derivations = attr_values('attr/derivation')
+for cl in wc['classes']:
+    if cl.get('derivation') is not None and cl['derivation'] not in derivations:
+        errors.append(f'registry: {cl["id"]} derivation {cl["derivation"]} is not a value of attr/derivation')
+
+signs = attr_values('attr/irab_sign')
+states = attr_values('attr/inflection_state')
+for k, v in (decls_doc.get('original') or {}).items():
+    if k not in states or v not in signs:
+        errors.append(f'registry: declensions original {k}: {v} is not a state and a sign')
+for d in decls:
+    w = d['id']
+    if d.get('like'):
+        need(d['like'], f'{w}.like', {'declension'})
+    elif not d.get('signs'):
+        errors.append(f'registry: {w} has neither signs nor like')
+    for k, v in (d.get('signs') or {}).items():
+        if k not in states or v not in signs:
+            errors.append(f'registry: {w} sign {k}: {v} is not a state and a sign')
+    for k, vs in (d.get('also') or {}).items():
+        for v in vs:
+            if k not in states or v not in signs:
+                errors.append(f'registry: {w} also {k}: {v} is not a state and a sign')
+    blob = yaml.safe_dump(d.get('when'), allow_unicode=True) if d.get('when') else ''
+    for ref in set(re.findall(r'\b(pred/[a-z0-9_]+|attr/[a-z0-9_]+|class/[a-z0-9_]+|lex/[a-z0-9_]+)\b', blob)):
+        need(ref, f'{w}.when', None)
+    for s in d.get('sources', []) or []:
+        need(s, f'{w}.sources', {'source'})
+for e in estimates:
+    if e.get('ending') and e['ending'] not in attr_values('attr/ending'):
+        errors.append(f'registry: estimate ending {e["ending"]} is not a value of attr/ending')
+    if e.get('reason') and e['reason'] not in attr_values('attr/taqdir_reason'):
+        errors.append(f'registry: estimate reason {e["reason"]} is not a value of attr/taqdir_reason')
+    for p in e.get('places', []):
+        if p not in attr_values('attr/sign_place'):
+            errors.append(f'registry: estimate place {p} is not a value of attr/sign_place')
+    for st in e.get('muqaddar', []):
+        if st not in states:
+            errors.append(f'registry: estimate state {st} is not a state')
+for b in abwab:
+    for alt in b.get('alt', []) or []:
+        if alt.get('school'):
+            need(alt['school'], f'{b["id"]}.alt', {'school'})
+for p in paradigms:
+    for b in p.get('verify_for', []) or []:
+        need(b, f'{p["id"]}.verify_for', {'bab'})
 
 # ------------------------------------------------------------------ examples
 MARKS = {'Mn', 'Me'}

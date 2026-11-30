@@ -1,8 +1,8 @@
 # Tarkib grammar registry — metadata, schools, authorities, sources.
-# Status: DRAFT v0.2.0. Every entry may carry `verify: true` when it rests on
+# Status: DRAFT v0.3.0 (v0.3: the ṣarf layer, docs/sarf-research.md). Every entry may carry `verify: true` when it rests on
 # general knowledge rather than a source opened during the research pass.
 registry: tarkib-registry
-version: 0.2.0
+version: 0.3.0
 status: draft
 languages: [ar, en]
 
@@ -23,6 +23,9 @@ id_scheme:
     auth: individual authority (grammarian)
     src: bibliographic source
     proj: projection that turns an analysis into text (never adds analysis)
+    lex: "lexical group (a closed list of words a rule names, e.g. كان وأخواتها)"
+    decl: "declension class (أنواع المعربات): the sign a word takes in each state, from facts recorded on it (declensions.yaml)"
+    bab: "verb form (الباب): the six simple forms and the enhanced forms II–X (patterns.yaml)"
   rules:
     - IDs are ASCII, lowercase, stable forever; labels may change freely.
     - Never reuse a retired ID; mark it `deprecated: true` with `replacedBy`.
@@ -41,6 +44,7 @@ schools:
   - {id: school/andalusi, ar: الأندلسيون, en: Andalusian, verify: true}
   - {id: school/mutaakhkhirun, ar: المتأخرون, en: later standard synthesis, note: "Engineering label for the post-Ibn Malik consensus used by most modern i'rab books; not a historical school."}
   - {id: school/tarkib, ar: التركيب في المدارس الهندية, en: Indo-Pakistani tarkib practice, note: "Pedagogical tradition, not a grammatical school. Tags the grouping conventions and labels attested in Solving Tarkeeb (src/solving_tarkeeb)."}
+  - {id: school/arab1, ar: مقرر ARAB1, en: the ARAB1 course's labels, note: "Not a school: the Arabic labels the user's course teaches (src/arab1), preferred on screen where one label must be chosen (docs/decisions.md, 2026-11-25 and 2026-11-30). The course's English is each value's `en`."}
 
 authorities:
   - {id: auth/sibawayh, ar: سيبويه, school: school/basri, died_ah: 180}
@@ -73,8 +77,22 @@ sources:
   - id: src/qatr
     title: قطر الندى وبل الصدى (matn)
     author: auth/ibn_hisham
-    use: tanazu', ishtighal
-    urls: [https://usul.ai/ar/t/matn-qatr-nada/12]
+    use: "tanazu', ishtighal; with Ibn Hisham's own sharh: the seven classes of substitute signs, the attached classes, the nine causes of the diptote (docs/sarf-research.md §2)"
+    urls: [https://usul.ai/ar/t/matn-qatr-nada/12, https://shamela.ws/book/6970]
+  - id: src/shadha
+    title: شذا العرف في فن الصرف
+    author_name: أحمد بن محمد الحملاوي
+    use: "the plan of ṣarf (the verb, the noun, rules shared by both): verb forms, the kinds of noun ending, number and the plural patterns (docs/sarf-research.md §1)"
+    urls: [https://shamela.ws/book/11243]
+  - id: src/jami_durus
+    title: جامع الدروس العربية
+    author_name: مصطفى الغلاييني
+    use: "the scope of ṣarf (the declinable noun and the conjugable verb), the attached plurals, the diptote's causes, agreement graded واجب / جائز / ممتنع (docs/sarf-research.md §2)"
+    urls: [https://shamela.ws/book/3284]
+  - id: src/arab1
+    title: "ARAB1 course slides: Core Rules Pt.1–4, Command Verb, Ibrahim (AS) 1.1 (research/school)"
+    use: "the course's labels and tables: the fourteen conjugations by number, the six simple verb forms by letter (ن ض س ف ك ح), the enhanced forms II–X, the command verb, Flexible / Inflexible, Triptote / Diptote, Transitive / Intransitive / quasi-transitive, human / non-human"
+    note: "Course material supplied by the user; quoted for its terms only."
   - id: src/insaf
     title: الإنصاف في مسائل الخلاف بين النحويين البصريين والكوفيين
     author: auth/ibn_al_anbari

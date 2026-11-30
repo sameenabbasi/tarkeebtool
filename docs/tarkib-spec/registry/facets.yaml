@@ -82,7 +82,7 @@ facets:
     en: complete utterance vs clause
     source: user
     values:
-      - {id: kalam_mufid, ar: كلام مفيد, en: complete, informative utterance}
+      - {id: kalam_mufid, ar: كلام مفيد, en: "complete, informative utterance"}
       - {id: jumla_ghayr_mufida, ar: جملة غير مفيدة, en: "clause that is not an independent utterance (e.g. protasis, sila)"}
     sources: [src/mughni]
 

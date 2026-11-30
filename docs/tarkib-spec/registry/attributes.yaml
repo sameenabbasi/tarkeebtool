@@ -3,28 +3,94 @@
 #   edge      the parent->child role edge (position demanded by the role)
 #   node      any node
 # Values are closed lists unless `open: true`. Unknown = absent (never guessed).
+#
+# Fields added in registry 0.3 (ṣarf, docs/sarf-research.md; docs/decisions.md "Ṣarf"):
+#   group        the Inspector section: irab (الإعراب), sarf (الصرف) or mujam (المعجم); `groups` below
+#   applies_to   the classes the attribute is for (through class ancestry; a part whose class is
+#                less specific, or unknown, still shows it). Absent: every class. A value may carry
+#                its own `applies_to` too.
+#   mutamakkin   ṣarf's own scope (Jāmiʿ 1/8): not offered for a noun of a built class (ضمير) or a
+#                verb recorded as جامد
+#   when         a condition (predicates.yaml) on the same part: offered only while it holds
+#   pass         offered in the ṣarf pass: {order, for: [classes]}
+#   lexical      a fact of the word itself, the same wherever it occurs: a vocab bank entry may hold
+#                it, and "Use this entry" copies it onto the word
+#   list         the value is a list (root letters)
+#   values_from  the values are registry ids of another kind: bab (patterns.yaml), lexgroup
+#   cells        attr/sigha: the fourteen cells of the course's table
+#   deprecated   no longer offered; still read, so analyses that recorded it keep their wording
+#   replacedBy   what records the fact now
+# On values: `en` is the course's English where the course gives one (ARAB1, research/school);
+# `alt` tagged `school/arab1` is the course's own Arabic where it differs; `heading` groups
+# values under a title that is not itself chosen; `sigha` (attr/number) is the number word of a
+# verb's word form; `form` (attr/irab_sign) says whether the sign is a vowel, a letter or a
+# deletion («نيابة عن» is said only where a vowel stands for a vowel).
+groups:
+  - {id: irab, ar: الإعراب, en: "I'rab", note: "the case or mood a word carries, its sign, and what a built word is built on"}
+  - {id: sarf, ar: الصرف, en: Sarf, note: "the form of the word: what decides its sign, and its pattern"}
+  - {id: mujam, ar: المعجم, en: Dictionary, note: "facts of the word itself, the same wherever it occurs; a vocab bank entry may hold them"}
+
 attributes:
   # ---------- inflection: state vs position vs sign ----------
   - id: attr/irab_status
     ar: الإعراب والبناء
     on: leaf
-    values: [{id: murab, ar: معرب}, {id: mabni, ar: مبني}]
+    group: irab
+    values: [{id: murab, ar: معرب, en: Flexible}, {id: mabni, ar: مبني, en: Inflexible}]
   - id: attr/inflection_state
     ar: الحالة الإعرابية الظاهرة أو المقدرة
     en: case or mood actually carried by the word
     on: leaf
+    group: irab
+    applies_to: [class/ism, class/fiil_mudari]
     values: [{id: rafa, ar: رفع}, {id: nasb, ar: نصب}, {id: jarr, ar: جر}, {id: jazm, ar: جزم}]
     note: "Usually equals the edge position; differs in جر الجوار, extra prepositions (jarr in form, other position), and imagined coordination."
   - id: attr/inflection_kind
     ar: نوع الإعراب
     on: leaf
+    group: irab
+    applies_to: [class/ism, class/fiil_mudari]
     values:
       - {id: zahir, ar: ظاهر}
       - {id: muqaddar, ar: مقدر}
       - {id: mahalli, ar: محلي, note: "built words and clauses"}
+  - id: attr/irab_sign
+    ar: علامة الإعراب
+    on: leaf
+    group: irab
+    applies_to: [class/ism, class/fiil_mudari]
+    values:
+      - {id: damma, ar: الضمة, form: vowel}
+      - {id: fatha, ar: الفتحة, form: vowel}
+      - {id: kasra, ar: الكسرة, form: vowel}
+      - {id: sukun, ar: السكون, form: vowel}
+      - {id: waw, ar: الواو, form: letter}
+      - {id: alif, ar: الألف, form: letter}
+      - {id: ya, ar: الياء, form: letter}
+      - {id: thubut_nun, ar: ثبوت النون, form: letter}
+      - {id: hadhf_nun, ar: حذف النون, form: deletion}
+      - {id: hadhf_harf_illa, ar: حذف حرف العلة, form: deletion}
+  - id: attr/sign_place
+    ar: موضع العلامة
+    en: where the sign sits
+    on: leaf
+    group: irab
+    applies_to: [class/ism, class/fiil_mudari]
+    note: "Said after the sign: «وعلامة رفعه الضمة المقدرة على الألف». The closed list of docs/decisions.md (the TODO of 2026-11-28), with the deleted letter the books name (al-Jadwal 8:394, Darwish 1:88)."
+    sources: [src/jadwal, src/nahw_tatbiqi]
+    values:
+      - {id: akhir, ar: على آخره, en: on its last letter}
+      - {id: alif, ar: على الألف, en: on the alif}
+      - {id: waw, ar: على الواو, en: on the waw}
+      - {id: ya, ar: على الياء, en: on the ya}
+      - {id: ma_qabl_ya_mutakallim, ar: على ما قبل ياء المتكلم, en: "on the letter before the speaker's ya"}
+      - {id: alif_mahdhufa, ar: على الألف المحذوفة, en: on the deleted alif}
+      - {id: ya_mahdhufa, ar: على الياء المحذوفة, en: on the deleted ya}
   - id: attr/taqdir_reason
     ar: سبب التقدير
     on: leaf
+    group: irab
+    applies_to: [class/ism, class/fiil_mudari]
     values:
       - {id: taadhdhur, ar: التعذر, note: "final alif (موسى)"}
       - {id: thiqal, ar: الثقل, note: "final ya' of manqus (القاضي) in rafa and jarr"}
@@ -33,24 +99,14 @@ attributes:
       - {id: hikaya, ar: اشتغال المحل بحركة الحكاية}
       - {id: jiwar, ar: اشتغال المحل بحركة الجوار, note: "case attraction"}
     open: true
-  - id: attr/irab_sign
-    ar: علامة الإعراب
-    on: leaf
-    values:
-      - {id: damma, ar: الضمة}
-      - {id: fatha, ar: الفتحة}
-      - {id: kasra, ar: الكسرة}
-      - {id: sukun, ar: السكون}
-      - {id: waw, ar: الواو}
-      - {id: alif, ar: الألف}
-      - {id: ya, ar: الياء}
-      - {id: thubut_nun, ar: ثبوت النون}
-      - {id: hadhf_nun, ar: حذف النون}
-      - {id: hadhf_harf_illa, ar: حذف حرف العلة}
   - id: attr/niyaba
     ar: نيابة العلامة
     on: leaf
     en: substitute sign and its reason
+    group: irab
+    deprecated: true
+    replacedBy: [attr/number, attr/sarf, attr/lexgroup, attr/sigha]
+    note: "Deprecated in registry 0.3: «لأنه …» follows from the word's own facts through declensions.yaml (number class, ṣarf and its cause, the five nouns, a verb's ṣīgha). Still read, so an analysis that recorded it keeps its wording."
     values:
       - {id: mamnu_min_sarf, ar: ممنوع من الصرف (الفتحة عن الكسرة)}
       - {id: jam_muannath_salim, ar: جمع مؤنث سالم (الكسرة عن الفتحة)}
@@ -61,6 +117,7 @@ attributes:
   - id: attr/bina_marker
     ar: علامة البناء
     on: leaf
+    group: irab
     values:
       - {id: damm, ar: مبني على الضم}
       - {id: fath, ar: مبني على الفتح}
@@ -68,13 +125,17 @@ attributes:
       - {id: sukun, ar: مبني على السكون}
       - {id: hadhf_nun, ar: مبني على حذف النون}
       - {id: hadhf_harf_illa, ar: مبني على حذف حرف العلة}
-      - {id: ma_yurfa_bih, ar: مبني على ما يرفع به}
-      - {id: ma_yunsab_bih, ar: مبني على ما ينصب به}
+      - {id: alif, ar: مبني على الألف, note: "a dual vocative or noun of لا: «يا رجلان: منادى مبني على الألف في محل نصب» (al-Nahw al-Tatbiqi p. 442)"}
+      - {id: waw, ar: مبني على الواو, note: "a sound masculine plural vocative"}
+      - {id: ya, ar: مبني على الياء, note: "a dual or sound masculine plural noun of لا"}
+      - {id: ma_yurfa_bih, ar: مبني على ما يرفع به, note: "the rule's name; the marker itself (alif, waw) is what a model i'rab says"}
+      - {id: ma_yunsab_bih, ar: مبني على ما ينصب به, note: "the rule's name; the marker itself (ya, kasr) is what a model i'rab says"}
       - {id: fath_juzayn, ar: مبني على فتح الجزأين}
   - id: attr/bina_reason
     ar: سبب البناء أو التحريك
     en: why the word is built on this ending, or why its ending is vowelled
     on: leaf
+    group: irab
     open: true
     note: "Said after the bināʾ in the i'rab («مبني على السكون لاتصاله بضمير رفع متحرك»). Open: a learner may record another reason."
     values:
@@ -83,33 +144,28 @@ attributes:
       - {id: nun_niswa, ar: لاتصاله بنون النسوة}
       - {id: nun_tawkid, ar: لاتصاله بنون التوكيد}
       - {id: iltiqa_sakinayn, ar: وحُرِّك لالتقاء الساكنين, note: "a ending on sukūn vowelled before a silent letter: مِنَ البيت"}
+  - id: attr/hadhf_reason
+    ar: سبب الحذف
+    en: why a letter is deleted
+    on: leaf
+    group: irab
+    applies_to: [class/ism, class/fiil]
+    open: true
+    note: "Said after a deleted letter: «على الألف المحذوفة لالتقاء الساكنين» (Darwish 1:88). Open: a learner may record another reason."
+    values:
+      - {id: iltiqa_sakinayn, ar: لالتقاء الساكنين}
   - id: attr/position
     ar: المحل / الموقع الإعرابي
     en: case or mood position demanded by the role
     on: edge
+    group: irab
     values: [{id: rafa, ar: رفع}, {id: nasb, ar: نصب}, {id: jarr, ar: جر}, {id: jazm, ar: جزم}, {id: none, ar: لا محل له}]
     derive: "role.case, resolved through the construction and governor; user override wins"
-  - id: attr/sarf
-    ar: الصرف
-    on: leaf
-    values: [{id: munsarif, ar: منصرف}, {id: mamnu, ar: ممنوع من الصرف}]
-
-  # ---------- nominal morphology ----------
-  - {id: attr/gender, ar: الجنس, on: leaf, values: [{id: mudhakkar, ar: مذكر}, {id: muannath, ar: مؤنث}], sub: [{id: haqiqi, ar: حقيقي}, {id: majazi, ar: مجازي}]}
-  - id: attr/number
-    ar: العدد
-    on: leaf
-    values:
-      - {id: mufrad, ar: مفرد}
-      - {id: muthanna, ar: مثنى}
-      - {id: jam_mudhakkar_salim, ar: جمع مذكر سالم}
-      - {id: jam_muannath_salim, ar: جمع مؤنث سالم}
-      - {id: jam_taksir, ar: جمع تكسير}
-      - {id: ism_jam, ar: اسم جمع}
-  - {id: attr/person, ar: الشخص, on: leaf, values: [{id: mutakallim, ar: متكلم}, {id: mukhatab, ar: مخاطب}, {id: ghaib, ar: غائب}]}
   - id: attr/definiteness
     ar: التعريف والتنكير
     on: node
+    group: irab
+    applies_to: [class/ism]
     values:
       - {id: nakira, ar: نكرة}
       - id: marifa
@@ -123,18 +179,269 @@ attributes:
           - {id: bil_idafa, ar: مضاف إلى معرفة}
           - {id: munada_maqsud, ar: منادى مقصود}
     note: "On a composition, definiteness is that of its head (idafa inherits from the mudaf ilayh)."
-  - {id: attr/derivation, ar: الجمود والاشتقاق, on: leaf, values: [{id: jamid, ar: جامد}, {id: mushtaqq, ar: مشتق}]}
 
-  # ---------- verbal morphology ----------
-  - {id: attr/tense, ar: زمن الفعل, on: leaf, values: [{id: madi, ar: ماض}, {id: mudari, ar: مضارع}, {id: amr, ar: أمر}]}
-  - {id: attr/voice, ar: البناء للمعلوم والمجهول, on: leaf, values: [{id: maalum, ar: مبني للمعلوم}, {id: majhul, ar: مبني للمجهول}]}
-  - {id: attr/transitivity, ar: اللزوم والتعدي, on: leaf, values: [{id: lazim, ar: لازم}, {id: mutaaddi_1, ar: متعد لمفعول}, {id: mutaaddi_2, ar: متعد لمفعولين}, {id: mutaaddi_3, ar: متعد لثلاثة}], note: "Feeds the advisory cardinality of role/maful_bih"}
-  - {id: attr/completeness, ar: التمام والنقصان, on: leaf, values: [{id: tamm, ar: تام}, {id: naqis, ar: ناقص}]}
-  - {id: attr/conjugability, ar: التصرف والجمود, on: leaf, values: [{id: mutasarrif, ar: متصرف}, {id: jamid, ar: جامد}]}
-  - {id: attr/verb_form, ar: وزن الفعل, on: leaf, open: true, note: "I-X etc.; matches the verb bank's form field"}
-  - {id: attr/root, ar: الجذر, on: leaf, open: true}
-  - {id: attr/lemma, ar: الأصل المعجمي, on: leaf, open: true}
-  - {id: attr/lexgroup, ar: المجموعة المعجمية, on: leaf, open: true, note: "lex/kana, lex/zanna, ... (word_classes.yaml)"}
+  # ---------- ṣarf: what decides the sign, and the form ----------
+  - id: attr/number
+    ar: العدد
+    on: leaf
+    group: sarf
+    pass: {order: 20, for: [class/ism]}
+    note: "A verb's or a pronoun's number is its word form's: mufrad, muthanna or jam (the ṣīgha table writes it). The sound plurals and their attached classes are a noun's number class, which decides its signs (declensions.yaml)."
+    values:
+      - {id: mufrad, ar: مفرد, en: Singular, sigha: mufrad}
+      - {id: muthanna, ar: مثنى, en: Dual (2), sigha: muthanna}
+      - {id: jam, ar: جمع, en: Plural (3+), sigha: plural, applies_to: [class/fiil, class/damir], note: "a verb's or a pronoun's plural"}
+      - {id: jam_mudhakkar_salim, ar: جمع مذكر سالم, en: sound masculine plural, sigha: plural, applies_to: [class/ism]}
+      - {id: jam_muannath_salim, ar: جمع مؤنث سالم, en: sound feminine plural, sigha: plural, applies_to: [class/ism]}
+      - {id: jam_taksir, ar: جمع تكسير, en: broken plural, sigha: plural, applies_to: [class/ism]}
+      - {id: ism_jam, ar: اسم جمع, en: collective noun (قوم), sigha: plural, applies_to: [class/ism]}
+      - {id: ism_jins_jami, ar: اسم جنس جمعي, en: "collective of a kind (شجر، تمر)", sigha: plural, applies_to: [class/ism], sources: [src/shadha]}
+      - id: mulhaq_bil_muthanna
+        ar: ملحق بالمثنى
+        en: "attached to the dual (اثنان، كلا)"
+        sigha: muthanna
+        applies_to: [class/ism]
+        note: "اثنان and اثنتان always; كلا and كلتا when مضاف to a pronoun (Qaṭr p. 48)"
+        sources: [src/qatr]
+      - id: mulhaq_bi_jam_mudhakkar
+        ar: ملحق بجمع المذكر السالم
+        en: "attached to the sound masculine plural (عشرون، أولو)"
+        sigha: plural
+        applies_to: [class/ism]
+        note: "أولو، عشرون … تسعون، أهلون، أرضون، سنون، بنون، عالمون، عليون (Qaṭr pp. 48–50); «لأنه ملحق بجمع المذكر السالم» (al-Jadwal 1:29)"
+        sources: [src/qatr, src/jadwal]
+      - id: mulhaq_bi_jam_muannath
+        ar: ملحق بجمع المؤنث السالم
+        en: "attached to the sound feminine plural (أولات، عرفات)"
+        sigha: plural
+        applies_to: [class/ism]
+        note: "أولات, and names taken from such a plural: عرفات، أذرعات (Jāmiʿ 2:24–25)"
+        sources: [src/jami_durus]
+  - id: attr/sarf
+    ar: الصرف
+    en: triptote or diptote
+    on: leaf
+    group: sarf
+    applies_to: [class/ism]
+    mutamakkin: true
+    pass: {order: 30, for: [class/ism]}
+    values:
+      - {id: munsarif, ar: منصرف, en: Triptote}
+      - {id: mamnu, ar: ممنوع من الصرف, en: Diptote, alt: [{ar: غير منصرف, school: school/arab1}]}
+  - id: attr/mani_sarf
+    ar: سبب المنع من الصرف
+    en: why it is a diptote
+    on: leaf
+    group: sarf
+    applies_to: [class/ism]
+    mutamakkin: true
+    lexical: true
+    when: {pred: pred/filler_attr, attr: attr/sarf, value: mamnu}
+    pass: {order: 31, for: [class/ism]}
+    note: "Nine causes; a word needs two, or one that stands for two (Kāfiya p. 12; the chart of all twelve at al-Nahw al-Tatbiqi p. 115; Jāmiʿ 2:211–222). Headings group the pairs, so an impossible pair cannot be chosen. The i'rab says it after the reason: «لأنه ممنوع من الصرف للعلمية والعجمة» (Darwish 1:99)."
+    sources: [src/nahw_tatbiqi, src/jami_durus, src/qatr]
+    values:
+      - id: illa_wahida
+        ar: علة واحدة تقوم مقام علتين
+        en: one cause that counts as two
+        heading: true
+        children:
+          - {id: alif_tanith_mamduda, ar: ألف التأنيث الممدودة, en: "the long feminine ending (صحراء)"}
+          - {id: alif_tanith_maqsura, ar: ألف التأنيث المقصورة, en: "the short feminine ending (سلمى)"}
+          - {id: sigha_muntaha_jumu, ar: صيغة منتهى الجموع, en: "the furthest plural pattern (مساجد، مصابيح)"}
+      - id: alamiyya
+        ar: العلمية مع
+        en: "a name, with"
+        heading: true
+        children:
+          - {id: alamiyya_tanith, ar: العلمية والتأنيث, en: "name + feminine (فاطمة، مكة)"}
+          - {id: alamiyya_ujma, ar: العلمية والعجمة, en: "name + foreign (إبراهيم)"}
+          - {id: alamiyya_wazn_fiil, ar: العلمية ووزن الفعل, en: "name + verb pattern (أحمد، يزيد)"}
+          - {id: alamiyya_tarkib_mazji, ar: العلمية والتركيب المزجي, en: "name + blended compound (حضرموت)"}
+          - {id: alamiyya_alif_nun, ar: العلمية وزيادة الألف والنون, en: "name + added ـان (عثمان)"}
+          - {id: alamiyya_adl, ar: العلمية والعدل, en: "name + shifted form (عمر)"}
+      - id: wasfiyya
+        ar: الوصفية مع
+        en: "a description, with"
+        heading: true
+        children:
+          - {id: wasfiyya_wazn_afal, ar: الوصفية ووزن أفعل, en: "description + أفعل pattern (أحمر)"}
+          - {id: wasfiyya_alif_nun, ar: الوصفية وزيادة الألف والنون, en: "description + added ـان (غضبان)"}
+          - {id: wasfiyya_adl, ar: الوصفية والعدل, en: "description + shifted form (مثنى، أُخَر)"}
+  - id: attr/ending
+    ar: نوع الآخر
+    en: the kind of last letter
+    on: leaf
+    group: sarf
+    applies_to: [class/ism, class/fiil_mudari]
+    mutamakkin: true
+    pass: {order: 40, for: [class/ism, class/fiil_mudari]}
+    note: "Decides an estimated sign and its reason (declensions.yaml `estimates`): «مقدرة على الألف للتعذر», «على الياء للثقل». Shadhā p. 77; Jāmiʿ 1:101–102."
+    sources: [src/shadha, src/jami_durus]
+    values:
+      - {id: sahih, ar: صحيح الآخر, en: sound ending}
+      - {id: maqsur, ar: اسم مقصور, en: "ends in a long ā (الفتى، موسى)", applies_to: [class/ism]}
+      - {id: manqus, ar: اسم منقوص, en: "ends in ـي after a kasra (القاضي)", applies_to: [class/ism]}
+      - {id: mamdud, ar: اسم ممدود, en: "ends in ـاء after a long ā (صحراء)", applies_to: [class/ism]}
+      - {id: mutall_alif, ar: معتل الآخر بالألف, en: "ends in a long ā (يسعى)", applies_to: [class/fiil_mudari]}
+      - {id: mutall_waw, ar: معتل الآخر بالواو, en: "ends in a long ū (يدعو)", applies_to: [class/fiil_mudari]}
+      - {id: mutall_ya, ar: معتل الآخر بالياء, en: "ends in a long ī (يرمي)", applies_to: [class/fiil_mudari]}
+  - id: attr/sigha
+    ar: الصيغة
+    en: "word form: one of the fourteen conjugations"
+    on: leaf
+    group: sarf
+    applies_to: [class/fiil, class/damir]
+    pass: {order: 20, for: [class/fiil]}
+    derived_from: [attr/number, attr/gender, attr/person]
+    label_parts:
+      number: {mufrad: واحد, muthanna: تثنية, plural: جمع}
+      gender: {mudhakkar: مذكر, muannath: مؤنث}
+      person: {ghaib: غائب, mukhatab: حاضر, mutakallim: متكلم}
+    template: "{number} {gender} {person}; first person drops the gender (واحد متكلم)"
+    note: "Attested: الواحد المذكر الغائب (Solving Tarkeeb p. 20), الواحد المذكر الحاضر (p. 38), واحد متكلم (p. 6). The dual and plural labels follow the same pattern but were not seen in the source. The cells are the course's table (ARAB1 Pt.2; Command Verb pp. 2–4): a cell sets person, gender and number together; #13 and #14 leave the gender out (\"Irrelevant\")."
+    origin: P
+    verify: true
+    cells:
+      - {n: 1, person: ghaib, gender: mudhakkar, number: mufrad, en: He, pronoun: هُوَ}
+      - {n: 2, person: ghaib, gender: mudhakkar, number: muthanna, en: They (M2), pronoun: هُمَا}
+      - {n: 3, person: ghaib, gender: mudhakkar, number: jam, en: They (M3+), pronoun: هُمْ}
+      - {n: 4, person: ghaib, gender: muannath, number: mufrad, en: She, pronoun: هِيَ}
+      - {n: 5, person: ghaib, gender: muannath, number: muthanna, en: They (F2), pronoun: هُمَا}
+      - {n: 6, person: ghaib, gender: muannath, number: jam, en: They (F3+), pronoun: هُنَّ}
+      - {n: 7, person: mukhatab, gender: mudhakkar, number: mufrad, en: You (M), pronoun: أَنْتَ}
+      - {n: 8, person: mukhatab, gender: mudhakkar, number: muthanna, en: You (M2), pronoun: أَنْتُمَا}
+      - {n: 9, person: mukhatab, gender: mudhakkar, number: jam, en: You (M3+), pronoun: أَنْتُمْ}
+      - {n: 10, person: mukhatab, gender: muannath, number: mufrad, en: You (F), pronoun: أَنْتِ}
+      - {n: 11, person: mukhatab, gender: muannath, number: muthanna, en: You (F2), pronoun: أَنْتُمَا}
+      - {n: 12, person: mukhatab, gender: muannath, number: jam, en: You (F3+), pronoun: أَنْتُنَّ}
+      - {n: 13, person: mutakallim, number: mufrad, en: I, pronoun: أَنَا}
+      - {n: 14, person: mutakallim, number: jam, en: We, pronoun: نَحْنُ}
+  - {id: attr/person, ar: الشخص, on: leaf, group: sarf, applies_to: [class/fiil, class/damir], values: [{id: mutakallim, ar: متكلم, en: 1st person}, {id: mukhatab, ar: مخاطب, en: 2nd person}, {id: ghaib, ar: غائب, en: 3rd person}]}
+  - id: attr/voice
+    ar: البناء للمعلوم والمجهول
+    en: active or passive
+    on: leaf
+    group: sarf
+    applies_to: [class/fiil]
+    pass: {order: 30, for: [class/fiil]}
+    values:
+      - {id: maalum, ar: مبني للمعلوم, en: active voice, alt: [{ar: معروف, school: school/tarkib}, {ar: المعروف, school: school/arab1}]}
+      - {id: majhul, ar: مبني للمجهول, en: passive voice, alt: [{ar: مجهول, school: school/tarkib}, {ar: المجهول, school: school/arab1}]}
+  - id: attr/verb_form
+    ar: وزن الفعل
+    en: verb form (bāb)
+    on: leaf
+    group: sarf
+    applies_to: [class/fiil, class/masdar, class/ism_masdar, class/ism_fail, class/ism_maful, class/sifa_mushabbaha, class/sighat_mubalagha, class/ism_tafdil, class/ism_zaman_makan, class/ism_ala]
+    mutamakkin: true
+    lexical: true
+    values_from: bab
+    pass: {order: 50, for: [class/fiil]}
+    note: "A bāb id from patterns.yaml: the six simple forms by their vowel pair and forms II–X. A derived noun names the bāb of its verb («اسم فاعل من ملك يملك … باب ضرب», al-Jadwal on Q 1:4). Matches the verb bank's form."
+  - id: attr/tense
+    ar: زمن الفعل
+    on: leaf
+    group: sarf
+    applies_to: [class/fiil]
+    deprecated: true
+    replacedBy: [class/fiil_madi, class/fiil_mudari, class/fiil_amr]
+    note: "Deprecated in registry 0.3: the tense is the verb's class (فعل ماض، فعل مضارع، فعل أمر). Still read: a plain «فعل» with a recorded tense is said as that tense's class."
+    values: [{id: madi, ar: ماض}, {id: mudari, ar: مضارع}, {id: amr, ar: أمر}]
+  - id: attr/derivation
+    ar: الجمود والاشتقاق
+    en: "underived, source noun or derived"
+    on: leaf
+    group: sarf
+    applies_to: [class/ism]
+    mutamakkin: true
+    note: "Usually follows from the class (word_classes.yaml `derivation`); record it to say so of a plain اسم. The course's three kinds of noun: جامد / مصدر / مشتق (ARAB1 Pt.1 p. 35; Ibrahim 1.1: «فاعل … could be جامد, مصدر, or مشتق»)."
+    values:
+      - {id: jamid, ar: جامد, en: underived}
+      - {id: masdar, ar: مصدر, en: source noun}
+      - {id: mushtaqq, ar: مشتق, en: derived}
+  - id: attr/ilal
+    ar: الإعلال والإبدال
+    en: sound change (what happened to the pattern)
+    on: leaf
+    group: sarf
+    applies_to: [class/ism, class/fiil]
+    mutamakkin: true
+    open: true
+    note: "Said in the «الصرف» section: «فيه إعلال بالقلب» (al-Jadwal). Free text."
+  - id: attr/asl
+    ar: أصله
+    en: the form before the change
+    on: leaf
+    group: sarf
+    applies_to: [class/ism, class/fiil]
+    mutamakkin: true
+    open: true
+    note: "Said in the «الصرف» section: «أصله نستعون» (al-Jadwal 1:5). Free text."
+
+  # ---------- the dictionary: facts of the word itself ----------
+  - id: attr/gender
+    ar: الجنس
+    on: leaf
+    group: mujam
+    lexical: true
+    note: "The gender the word functions with (CALIMA-Star's functional gender): a verb's comes from its word form."
+    values: [{id: mudhakkar, ar: مذكر, en: Masculine}, {id: muannath, ar: مؤنث, en: Feminine}]
+  - id: attr/gender_kind
+    ar: حقيقة التأنيث
+    en: real or figurative gender
+    on: leaf
+    group: mujam
+    applies_to: [class/ism]
+    mutamakkin: true
+    lexical: true
+    note: "Replaces the unread `sub` that attr/gender carried. A verb before a visible, truly feminine subject must be feminine; with a figurative one either is allowed (Jāmiʿ 2:241)."
+    sources: [src/jami_durus]
+    values:
+      - {id: haqiqi, ar: حقيقي, en: real (a living being)}
+      - {id: majazi, ar: مجازي, en: figurative (by usage)}
+  - id: attr/aql
+    ar: العقل
+    en: human or non-human
+    on: leaf
+    group: mujam
+    applies_to: [class/ism]
+    mutamakkin: true
+    lexical: true
+    note: "The course: \"non-human plurals are treated as singular feminine\" (ARAB1, Ibrahim 1.1 p. 11). Agreement reads it (Jāmiʿ 3:225–226)."
+    sources: [src/arab1, src/jami_durus]
+    values:
+      - {id: aqil, ar: عاقل, en: human}
+      - {id: ghayr_aqil, ar: غير عاقل, en: non-human}
+  - id: attr/transitivity
+    ar: اللزوم والتعدي
+    en: transitive or intransitive
+    on: leaf
+    group: mujam
+    applies_to: [class/fiil]
+    lexical: true
+    note: "Feeds the advisory cardinality of role/maful_bih. A bank entry holds the verb's usual transitivity; a use may differ (التضمين)."
+    values:
+      - {id: lazim, ar: لازم, en: Intransitive}
+      - {id: mutaaddi_1, ar: متعد لمفعول, en: Transitive}
+      - {id: mutaaddi_2, ar: متعد لمفعولين, en: Transitive (two objects)}
+      - {id: mutaaddi_3, ar: متعد لثلاثة, en: Transitive (three objects)}
+      - {id: mutaaddi_bi_harf, ar: متعد بحرف الجر, en: Quasi-transitive, note: "completed by a preposition, not a direct object: سَجَدَ لِـ (ARAB1, Ibrahim 1.1 p. 23)", sources: [src/arab1]}
+  - {id: attr/completeness, ar: التمام والنقصان, on: leaf, group: mujam, applies_to: [class/fiil], values: [{id: tamm, ar: تام}, {id: naqis, ar: ناقص}]}
+  - id: attr/conjugability
+    ar: التصرف والجمود
+    on: leaf
+    group: mujam
+    applies_to: [class/fiil]
+    lexical: true
+    values:
+      - {id: mutasarrif, ar: متصرف}
+      - {id: naqis_al_tasarruf, ar: ناقص التصرف, en: lacks some tenses, note: "a verb used in some tenses only (كاد، أوشك، ما زال); Shadhā p. 36", sources: [src/shadha]}
+      - {id: jamid, ar: جامد}
+  - {id: attr/root, ar: الجذر, en: root letters, on: leaf, group: mujam, applies_to: [class/ism, class/fiil], mutamakkin: true, lexical: true, list: true, open: true, note: "The root's letters, in order: three or four for a verb, up to five for a noun (Shāfiya p. 6)."}
+  - {id: attr/lemma, ar: الأصل المعجمي, en: dictionary form, on: leaf, group: mujam, mutamakkin: true, lexical: true, open: true}
+  - {id: attr/wazn, ar: الوزن, en: pattern (on ف ع ل), on: leaf, group: mujam, applies_to: [class/ism], mutamakkin: true, lexical: true, open: true, note: "The noun's pattern on ف ع ل («وزنه فاعل», al-Jadwal on Q 1:4). A verb's pattern is its bāb (attr/verb_form)."}
+  - {id: attr/lexgroup, ar: المجموعة المعجمية, on: leaf, group: mujam, lexical: true, values_from: lexgroup, note: "lex/kana, lex/zanna, lex/asma_khamsa … (word_classes.yaml)"}
 
   # ---------- implicit nodes ----------
   - id: attr/implicit_kind
@@ -147,19 +454,6 @@ attributes:
       - {id: contained, ar: ضمير في الفعل (دون تقطيع), note: "tarkib convention: the subject pronoun is 'inside' the verb and named by its independent form even when it is a visible suffix (لستَ: أنت; يعرفون: هم). Solving Tarkeeb pp. 14, 30, 121, 125. Segment the suffix as a leaf instead if you prefer.", origin: P}
     note: "Text of an implicit node is optional; the QAC warns that postulating words can suggest a meaning."
   # ---------- v0.2 additions ----------
-  - id: attr/sigha
-    ar: الصيغة
-    en: tarkib verb-form label (number, gender, person)
-    on: leaf
-    derived_from: [attr/number, attr/gender, attr/person]
-    label_parts:
-      number: {mufrad: واحد, muthanna: تثنية, plural: جمع}
-      gender: {mudhakkar: مذكر, muannath: مؤنث}
-      person: {ghaib: غائب, mukhatab: حاضر, mutakallim: متكلم}
-    template: "{number} {gender} {person}; first person drops the gender (واحد متكلم)"
-    note: "Attested: الواحد المذكر الغائب (Solving Tarkeeb p. 20), الواحد المذكر الحاضر (p. 38), واحد متكلم (p. 6). The dual and plural labels follow the same pattern but were not seen in the source."
-    origin: P
-    verify: true
   - id: attr/kawn
     ar: الكون
     en: kind of elided governor of a shibh jumla

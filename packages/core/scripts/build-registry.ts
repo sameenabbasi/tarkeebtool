@@ -27,6 +27,9 @@ export function compile(): string {
   const cats = load('categories.yaml');
   const wc = load('word_classes.yaml');
   const rels = load('relations.yaml');
+  const attrs = load('attributes.yaml');
+  const decls = load('declensions.yaml');
+  const pats = load('patterns.yaml');
   const compiled = {
     name: meta.registry,
     version: meta.version,
@@ -43,7 +46,8 @@ export function compile(): string {
     classDefaults: cats.class_defaults,
     classes: wc.classes,
     lexgroups: wc.lexgroups,
-    attributes: load('attributes.yaml').attributes,
+    attributeGroups: attrs.groups,
+    attributes: attrs.attributes,
     relations: rels.relations,
     abstractGovernors: rels.abstract_governors,
     facets: load('facets.yaml').facets,
@@ -51,6 +55,12 @@ export function compile(): string {
     predicates: load('predicates.yaml').predicates,
     projections: load('projections.yaml').projections,
     particles: load('particles.yaml').particles,
+    declensionOriginal: decls.original,
+    declensions: decls.declensions,
+    estimates: decls.estimates,
+    babKinds: pats.kinds,
+    abwab: pats.abwab,
+    paradigms: pats.paradigms,
   };
   return `${JSON.stringify(compiled, null, 1)}\n`;
 }

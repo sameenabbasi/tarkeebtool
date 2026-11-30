@@ -22,7 +22,7 @@ export interface TermBase {
   status?: 'core' | 'extended' | 'draft';
   verify?: boolean; // rests on general knowledge, not on a source checked in research
   deprecated?: boolean;
-  replacedBy?: TermId;
+  replacedBy?: TermId | TermId[];
 }
 
 export type CaseSpec = 'rafa' | 'nasb' | 'jarr' | 'jazm' | 'none' | 'follows' | 'by_construction';
@@ -95,11 +95,97 @@ export interface RelationType extends TermBase {
   specializes?: TermId;
 }
 
+/** A value of an attribute (registry 0.3 adds the fields after `children`). */
+export interface Value {
+  id: string;
+  ar: string;
+  en?: string; // the course's English where it gives one
+  note?: string;
+  children?: Value[];
+  alt?: Label[]; // `school/arab1`: the course's own Arabic
+  heading?: boolean; // groups children under a title that is not itself chosen
+  applies_to?: TermId[];
+  sigha?: 'mufrad' | 'muthanna' | 'plural'; // attr/number: the number word of a word form
+  form?: 'vowel' | 'letter' | 'deletion'; // attr/irab_sign
+  sources?: TermId[];
+  verify?: boolean;
+}
+
+/** attr/sigha: one of the course's fourteen cells. */
+export interface SighaCell {
+  n: number;
+  person: string;
+  gender?: string;
+  number: string;
+  en: string;
+  pronoun: string;
+}
+
+export interface Condition {
+  pred: TermId;
+  [arg: string]: unknown;
+}
+
 export interface Attribute extends TermBase {
   on: 'leaf' | 'edge' | 'node';
-  values?: { id: string; ar: string; en?: string; children?: unknown[] }[];
+  values?: Value[];
   open?: boolean;
   derive?: string;
+  /** Registry 0.3 (ṣarf): see the header of registry/attributes.yaml. */
+  group?: 'irab' | 'sarf' | 'mujam';
+  applies_to?: TermId[];
+  mutamakkin?: boolean;
+  when?: Condition;
+  pass?: { order: number; for?: TermId[] };
+  lexical?: boolean;
+  list?: boolean;
+  values_from?: 'bab' | 'lexgroup';
+  derived_from?: TermId[];
+  label_parts?: Record<string, Record<string, string>>;
+  cells?: SighaCell[];
+}
+
+/** A declension class: `registry/declensions.yaml`. */
+export interface Declension extends TermBase {
+  when?: Condition;
+  closed?: boolean;
+  cells?: number[];
+  signs?: Partial<Record<'rafa' | 'nasb' | 'jarr' | 'jazm', string>>;
+  also?: Partial<Record<'rafa' | 'nasb' | 'jarr' | 'jazm', string[]>>;
+  like?: TermId;
+  members?: string[];
+}
+
+/** When a vowel is hidden, by the kind of last letter: `declensions.yaml` `estimates`. */
+export interface Estimate {
+  ending?: string;
+  reason: string;
+  muqaddar: string[];
+  places: string[];
+  note?: string;
+}
+
+/** A verb form (bāb): `registry/patterns.yaml`. */
+export interface Bab extends TermBase {
+  kind: 'mujarrad' | 'mazid';
+  letter?: string; // a simple form's letter in the dictionaries (ن)
+  symbol?: string; // a simple form's group: the present's vowel (u)
+  numeral?: string; // an enhanced form's numeral (IV)
+  past: string;
+  present: string;
+  masdar?: string;
+  past_passive?: string;
+  present_passive?: string;
+  amr?: string; // the command's base (#7)
+  english?: string; // the model verb's gloss
+  order: number;
+}
+
+/** One table of the course's conjugations, built on a form's model verb. */
+export interface Paradigm extends TermBase {
+  base: 'past' | 'present' | 'past_passive' | 'present_passive' | 'amr';
+  cells: { n: number; prefix?: string; ending?: string; before?: string; verify?: boolean }[];
+  verify_for?: TermId[];
 }
 
 export interface Facet extends TermBase {
@@ -115,6 +201,10 @@ export interface WordClass extends TermBase {
   qac?: string;
   lexgroup?: TermId;
   implicit_only?: boolean;
+  /** Registry 0.3: which of the course's three kinds of noun (جامد / مصدر / مشتق). */
+  derivation?: 'jamid' | 'masdar' | 'mushtaqq';
+  /** Governs like its verb (Qaṭr pp. 255–256). */
+  acts?: boolean;
 }
 
 /** Indexes the build step derives so the editor can offer options without analysing text. */
@@ -171,5 +261,9 @@ export interface CompiledRegistry {
   classes: WordClass[];
   projections: Projection[];
   particles: Particle[];
+  declensions: Declension[];
+  estimates: Estimate[];
+  abwab: Bab[];
+  paradigms: Paradigm[];
   indexes: RegistryIndexes;
 }

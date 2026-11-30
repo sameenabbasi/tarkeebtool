@@ -2,11 +2,14 @@
 # subclasses. `qac` maps to the Quranic Arabic Corpus part-of-speech tag where
 # one exists (https://corpus.quran.com/documentation/tagset.jsp).
 # `lexgroup` marks lexically governed groups ("kana and her sisters", ...).
+# Registry 0.3 (ṣarf): `derivation` says which of the course's three kinds of noun a class is
+# (jamid / masdar / mushtaqq: ARAB1 Pt.1 p. 35); `acts` marks the classes that govern like their
+# verb (Qaṭr pp. 255–256: «باب يعمل عمل فعله سبعة»).
 classes:
   # ---------------- ism ----------------
   - {id: class/ism, ar: اسم, en: noun / nominal, qac: N}
   - {id: class/alam, parent: class/ism, ar: علم, en: proper noun, qac: PN}
-  - {id: class/ism_jins, parent: class/ism, ar: اسم جنس, en: common noun}
+  - {id: class/ism_jins, parent: class/ism, ar: اسم جنس, en: common noun, derivation: jamid}
   - {id: class/sifa, parent: class/ism, ar: صفة, alt: [{ar: وصف}], en: adjective (descriptive), qac: ADJ, note: "The word class. The same word names the role role/naat for the Basrans and in tarkib; a صفة by class can fill other roles (khabar, hal)."}
   - {id: class/damir, parent: class/ism, ar: ضمير, en: pronoun, qac: PRON, mabni: true}
   - {id: class/damir_munfasil, parent: class/damir, ar: ضمير منفصل, en: independent pronoun}
@@ -19,29 +22,29 @@ classes:
   - {id: class/al_mawsula, parent: class/ism_mawsul, ar: أل الموصولة, en: "al- read as a relative (e.g. in الضارب)", note: "disputed: relative noun vs definite article", verify: true}
   - {id: class/ism_istifham, parent: class/ism, ar: اسم استفهام, en: interrogative noun}
   - {id: class/ism_shart, parent: class/ism, ar: اسم شرط, en: conditional noun}
-  - {id: class/ism_fiil, parent: class/ism, ar: اسم فعل, en: verbal noun-interjection, qac: IMPN}
+  - {id: class/ism_fiil, parent: class/ism, ar: اسم فعل, en: verbal noun-interjection, qac: IMPN, acts: true}
   - {id: class/zarf, parent: class/ism, ar: ظرف, en: adverbial noun}
   - {id: class/zarf_zaman, parent: class/zarf, ar: ظرف زمان, en: time adverb, qac: T}
   - {id: class/zarf_makan, parent: class/zarf, ar: ظرف مكان, en: location adverb, qac: LOC}
-  - {id: class/masdar, parent: class/ism, ar: مصدر, en: verbal noun}
+  - {id: class/masdar, parent: class/ism, ar: مصدر, en: source noun / verbal noun, derivation: masdar, acts: true}
   - {id: class/masdar_mimi, parent: class/masdar, ar: مصدر ميمي}
-  - {id: class/ism_masdar, parent: class/ism, ar: اسم مصدر}
-  - {id: class/ism_fail, parent: class/ism, ar: اسم فاعل, en: active participle}
-  - {id: class/ism_maful, parent: class/ism, ar: اسم مفعول, en: passive participle}
-  - {id: class/sifa_mushabbaha, parent: class/ism, ar: صفة مشبهة, en: assimilated adjective}
-  - {id: class/sighat_mubalagha, parent: class/ism, ar: صيغة مبالغة, en: intensive form}
-  - {id: class/ism_tafdil, parent: class/ism, ar: اسم تفضيل, en: elative}
-  - {id: class/ism_zaman_makan, parent: class/ism, ar: اسم زمان أو مكان}
-  - {id: class/ism_ala, parent: class/ism, ar: اسم آلة}
+  - {id: class/ism_masdar, parent: class/ism, ar: اسم مصدر, derivation: masdar, acts: true, note: "governs like the maṣdar, though rarely (Jāmiʿ 3:279)"}
+  - {id: class/ism_fail, parent: class/ism, ar: اسم فاعل, en: active participle, derivation: mushtaqq, acts: true}
+  - {id: class/ism_maful, parent: class/ism, ar: اسم مفعول, en: passive participle, derivation: mushtaqq, acts: true}
+  - {id: class/sifa_mushabbaha, parent: class/ism, ar: صفة مشبهة, en: assimilated adjective, derivation: mushtaqq, acts: true}
+  - {id: class/sighat_mubalagha, parent: class/ism, ar: صيغة مبالغة, en: intensive form, derivation: mushtaqq, acts: true}
+  - {id: class/ism_tafdil, parent: class/ism, ar: اسم تفضيل, en: elative, derivation: mushtaqq, acts: true}
+  - {id: class/ism_zaman_makan, parent: class/ism, ar: اسم زمان أو مكان, en: noun of time or place, derivation: mushtaqq}
+  - {id: class/ism_ala, parent: class/ism, ar: اسم آلة, en: noun of instrument, derivation: mushtaqq}
   - {id: class/adad, parent: class/ism, ar: عدد, en: numeral}
   - {id: class/kinaya, parent: class/ism, ar: كناية (كم، كذا، كأين), en: indefinite quantifier}
   - {id: class/ism_mahki, parent: class/ism, ar: لفظ محكي, en: quoted form used as a noun}
 
   # ---------------- fi'l ----------------
   - {id: class/fiil, ar: فعل, en: verb, qac: V}
-  - {id: class/fiil_madi, parent: class/fiil, ar: فعل ماض, en: perfect, mabni: true}
-  - {id: class/fiil_mudari, parent: class/fiil, ar: فعل مضارع, en: imperfect}
-  - {id: class/fiil_amr, parent: class/fiil, ar: فعل أمر, en: imperative, mabni: true}
+  - {id: class/fiil_madi, parent: class/fiil, ar: فعل ماض, en: past tense verb, alt: [{ar: ماضي, school: school/arab1}], mabni: true}
+  - {id: class/fiil_mudari, parent: class/fiil, ar: فعل مضارع, en: present/future tense verb, alt: [{ar: مضارع, school: school/arab1}], note: "Not \"imperfect\": the course uses that word for الفعل الناقص (ARAB1 Pt.3 p. 163)."}
+  - {id: class/fiil_amr, parent: class/fiil, ar: فعل أمر, en: command verb, alt: [{ar: أمر, school: school/arab1}], mabni: true}
 
   # ---------------- harf ----------------
   - {id: class/harf, ar: حرف, en: particle, mabni: true}
@@ -90,7 +93,8 @@ classes:
 
 lexgroups:
   # Lexically governed verb and particle groups. Membership lists are illustrative,
-  # not exhaustive; the user can tag any verb with a lexgroup in the verb bank.
+  # not exhaustive; the user can tag any verb with a lexgroup in the verb bank, and a word
+  # with one through attr/lexgroup (pred/filler_lexgroup reads both).
   - {id: lex/kana, ar: كان وأخواتها, members: [كان, أصبح, أضحى, ظل, أمسى, بات, صار, ليس, ما زال, ما برح, ما فتئ, ما انفك, ما دام]}
   - {id: lex/kada, ar: كاد وأخواتها (أفعال المقاربة والرجاء والشروع), members: [كاد, أوشك, كرب, عسى, حرى, اخلولق, شرع, أنشأ, طفق, أخذ, جعل, هب, بدأ]}
   - {id: lex/zanna, ar: ظن وأخواتها (أفعال القلوب والتحويل), members: [ظن, حسب, خال, زعم, رأى, علم, وجد, درى, ألفى, جعل, صير, اتخذ, ترك, رد]}
@@ -100,3 +104,4 @@ lexgroups:
   - {id: lex/inna, ar: إن وأخواتها, members: [إن, أن, كأن, لكن, ليت, لعل]}
   - {id: lex/la_nafiya_lil_jins, ar: لا النافية للجنس, members: [لا]}
   - {id: lex/mushabbaha_bi_laysa, ar: الحروف المشبهة بليس, members: [ما, لا, لات, إن]}
+  - {id: lex/asma_khamsa, ar: الأسماء الخمسة, en: the five nouns, members: [أب, أخ, حم, فو, ذو], note: "هن for those who count six (Qaṭr p. 46). They take و / ا / ي only when singular, not diminutive, and مضاف to something other than ياء المتكلم (Qaṭr pp. 46–47).", sources: [src/qatr]}
