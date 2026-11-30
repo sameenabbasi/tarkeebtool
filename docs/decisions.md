@@ -1216,12 +1216,16 @@ How it was researched and what the books write: `docs/irab-wording-research.md`.
     the narrative still names it. A hidden pronoun whose role has no such form keeps «وفيه ضمير
     مستتر … تقديره «…»».
   - *«والجار والمجرور … متعلقان» stays plural* (al-Azharī and al-Jadwal use the singular).
-  - **TODO: record where a sign sits, then say it.** The books say «الظاهرة على آخره», «المقدرة
+  - ~~**TODO: record where a sign sits, then say it.** The books say «الظاهرة على آخره», «المقدرة
     على الألف», «على ما قبل ياء المتكلم». Add a leaf attribute for the sign's place (a closed
     list: على آخره، على الألف، على الواو، على الياء، على ما قبل ياء المتكلم; offered in the
     Inspector beside the sign), then extend the iʿrāb's `sign` template with it and decide what
     the tarkīb narrative says of it, if anything. Three corpus gaps close with it
-    (`nahw-tatbiqi-estimated-sign`, `nahw-tatbiqi-mudari`, `tamrin-estimated-sign`).
+    (`nahw-tatbiqi-estimated-sign`, `nahw-tatbiqi-mudari`, `tamrin-estimated-sign`).~~
+    *Done 2026-11-30 (ṣarf, text):* `attr/sign_place` (registry 0.3, with the deleted alif and
+    ya) is said after the sign's kind, «…الضمة المقدرة على الألف المحذوفة لالتقاء الساكنين»;
+    the narrative says nothing of it (Solving Tarkeeb names no sign). Two gaps closed; the third
+    (`tamrin-estimated-sign`) keeps only the short «مجرور بكسرة مقدرة» form we do not write.
 - **`research` in a worktree links to the main checkout** (`scripts/worktree-setup.sh`): workmux
   linked it to the worktree it was started from, and the chain broke when that one was removed.
 
@@ -1259,6 +1263,38 @@ word and check what follows. Built on branch `sarf-implmentation`; design spec i
   enhanced forms on their patterns), never on the learner's word.
 - **«نيابة عن» only where a vowel stands for a vowel** (Darwish, al-Rajihi, al-Nahw al-Wadih); a
   style switch can change it.
+
+Wording defaults of the generated text (branch `sarf-text`, 2026-11-30; HANDOFF-sarf §6):
+
+- *The sign's line, in order*: «وعلامة جره الفتحة [الظاهرة] [على …] [نيابة عن الكسرة] [منع من
+  ظهورها …] [لأنه …]». The place before the reason of estimation (al-Jadwal 2:2 «المقدّرة على
+  الألف منع من ظهورها التعذّر»); «نيابة عن» before «لأنه» (Darwish 1:99). Why: the cited lines.
+- *«نيابة عن» by default only where a vowel stands for a vowel* (`IrabStyle.niyaba`: 'vowel';
+  'always' is Ibn Qāsim's, 'never' al-Jadwal's; no Settings switch yet). A sign that no
+  declension class takes in that state (السكون for رفع) is said bare. Why: Darwish 1:64, al-Rājiḥī
+  pp. 22–23; a slip should not read as a rule.
+- *«لأنه …» only when the facts settle the class* (`declensionOf` certain) *and it allows the
+  recorded sign*; the class worded as the books do: «مثنى», «جمع مذكر سالم», «جمع مؤنث سالم»
+  (Darwish 1:64), «ملحق بجمع المذكر السالم» (al-Jadwal 1:29), «ممنوع من الصرف» (Darwish 1:99),
+  «من الأسماء الخمسة», «من الأفعال الخمسة» (the forms `attr/niyaba` already said). «ملحق بالمثنى»
+  and «ملحق بجمع المؤنث السالم» follow al-Jadwal's form for the masculine one (not seen in a
+  book). The weak-ending مضارع, the sound مضارع, the singular and the broken plural are not
+  explained (`{ar: null}`). Why: never a reason that contradicts the recorded sign.
+- *The diptote's cause with «لـ»*: «للعلمية والعجمة» (Darwish 1:99, al-Jadwal 1:118), «للعلمية
+  والتأنيث» (al-Jadwal 7:67), «للوصفية ووزن أفعل» (al-Jadwal 3:118); the other nine take the same
+  «لـ» of cause («لصيغة منتهى الجموع», «لألف التأنيث الممدودة» …), not seen in a cited line. Why:
+  one form for all twelve; al-Jadwal's own variants («فهو على صيغة منتهى الجموع», «صفة معدولة»)
+  differ by verse.
+- *The deprecated `attr/niyaba` keeps today's wording* where the facts give no reason: «لأنه
+  {niyaba}», and no «نيابة عن». A verb now says it too (the `verb` template had no slot).
+- *«الصرف» lines* (`proj/sarf_word`): «الكلمة: النوع من الأصل، الباب، وزنه …، فيه …، أصله ….»
+  The kind only for a derived noun, a maṣdar or a verb (al-Jadwal: «اسم فاعل من ملك يملك»); a
+  plural noun of no stated kind by its singular, «جمع عالم» (110 of 178 sampled blocks open with
+  «جمع»); else «من {lemma}». A simple bāb as «باب ضرب» (`school/tarkib`), an enhanced one by its
+  pattern «على وزن أَفْعَلَ». The line keeps the iʿrāb's «word: …» form, not al-Jadwal's
+  «(مالك)», so the two lists read alike. Why: HANDOFF-sarf §6.
+- *The narrative's bāb*: «on باب الإفعال» before the word form, enhanced forms only (ST p. 35).
+  The «الصرف» section has no English counterpart.
 
 Registry 0.3 (foundation), changes to decided defaults (rule 8):
 
