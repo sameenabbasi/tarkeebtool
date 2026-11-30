@@ -113,6 +113,13 @@
   --size-role-menu: 360px;
   /* Inspector card: sections flow into columns at least this wide. */
   --size-inspector-col: 280px;
+  /* The ṣīgha grid (docs/HANDOFF-sarf.md §3): cells, and the persons' row headers. On a phone
+     the cells share the width left by the narrower header (at least 84 px at 360 wide). */
+  --size-sigha-cell-w: 112px;
+  --size-sigha-cell-h: 64px;
+  --size-sigha-cell-h-compact: 56px;
+  --size-sigha-head: 76px;
+  --size-sigha-head-compact: 56px;
   --modal-width: 640px;
   --modal-backdrop: rgba(42, 26, 11, 0.4);
   --size-key-w: 72px;

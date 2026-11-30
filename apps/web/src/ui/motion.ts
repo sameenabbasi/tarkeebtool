@@ -12,6 +12,9 @@ export const TOAST_HOLD = 5000;
  * may wander meanwhile (px) without the press turning into a scroll. */
 export const HOLD = 500;
 export const HOLD_SLOP = 8;
+/** The ṣīgha grid's digits (docs/HANDOFF-sarf.md §3): after `1`, how long a second digit (0–4)
+ * may take to make it #10–#14 before #1 is chosen. */
+export const DIGIT_WAIT = 600;
 /** Dragging a sheet (mobile §4g): released past this share of its height, or faster than this
  * (px/ms), it closes; else it snaps back. */
 export const SHEET_CLOSE_AT = 1 / 3;

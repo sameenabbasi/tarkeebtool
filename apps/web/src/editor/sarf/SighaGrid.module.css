@@ -1,0 +1,131 @@
+/* The ṣīgha grid (docs/HANDOFF-sarf.md §3). Values come from tokens only. */
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.grid {
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: var(--space-xs);
+  /* The spacing's outer edge would push the grid off its column. */
+  margin: calc(-1 * var(--space-xs));
+}
+
+.corner {
+  width: var(--size-sigha-head);
+  padding: 0;
+}
+
+.colHead {
+  width: var(--size-sigha-cell-w);
+  padding: 0 0 var(--space-2xs);
+  font: var(--text-caption);
+  letter-spacing: var(--caption-tracking);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.rowHead {
+  padding: 0 var(--space-xs) 0 0;
+  font: var(--text-caption);
+  letter-spacing: var(--caption-tracking);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.cell {
+  height: var(--size-sigha-cell-h);
+  padding: var(--space-2xs) var(--space-xs);
+  border: var(--border-thin) solid var(--border-default);
+  border-radius: var(--radius-control);
+  background: var(--surface-paper);
+  color: var(--text-ink);
+  text-align: center;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+/* Chosen: the ink edge and the gold fill (S3: only colours change; the cell never moves, so the
+   wider edge is drawn inside rather than widening the border). */
+.cell[aria-selected="true"] {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 calc(var(--border-selected) - var(--border-thin)) var(--ink);
+  background: var(--fill-subtle);
+}
+
+/* A cell the word cannot take: muted, dashed, skipped by the arrows. */
+.cell[aria-disabled="true"] {
+  border-style: dashed;
+  border-color: var(--border-subtle);
+  color: var(--text-disabled);
+  cursor: default;
+}
+
+.cell[aria-disabled="true"][aria-selected="true"] {
+  border-color: var(--border-default);
+  box-shadow: none;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.num {
+  font: var(--text-caption);
+}
+
+.pronoun {
+  font: var(--ar-chip);
+}
+
+.en {
+  font: var(--text-caption);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.cell[aria-disabled="true"] .en {
+  color: inherit;
+}
+
+.note {
+  margin: 0;
+  font: var(--text-small);
+  color: var(--text-muted);
+}
+
+/* The phone's sizes: the cells share the sheet's width beside a narrower header. */
+.compact .grid {
+  width: calc(100% + 2 * var(--space-xs));
+}
+
+.compact .corner {
+  width: var(--size-sigha-head-compact);
+}
+
+.compact .colHead {
+  width: auto;
+}
+
+.compact .cell {
+  height: var(--size-sigha-cell-h-compact);
+}
+
+.compact .pronoun {
+  font: var(--ar-chip-compact);
+}
+
+@media (hover: hover) {
+  .cell:not([aria-disabled="true"]):hover {
+    border-color: var(--ink);
+  }
+}
