@@ -253,11 +253,15 @@ interface Analysis {
 
 | Bank | Fields |
 |---|---|
-| Ism | singular; soundPlurals: string[]; brokenPlurals: string[] (either, both or several); english; root: string[] (3–4 letters); note? |
-| Verb | past; present; masdars: string[]; formKind: `simple` \| `complex`; simplePattern: 1–6 when simple; complexForm: 2–10 when complex; english; root; note? |
-| Particle | particle (a word or a single letter); meaning; note? |
+| Ism | singular; soundPlurals: string[]; brokenPlurals: string[] (either, both or several); english; root: string[] (3–5 letters); facts?; note? |
+| Verb | past; present; masdars: string[]; english; root (3–4 letters); facts? (the verb form is `facts['attr/verb_form']`, a bāb id; unset until chosen); note? |
+| Particle | particle (a word or a single letter); meaning; facts?; note? |
 
-**The six simple patterns** (order fixed):
+`facts` (since the ṣarf layer, migration 0010): the registry's `attr/…` → value pairs a word
+carries, checked by core `entryFactsErrors` (`docs/HANDOFF-sarf.md` §8, decisions "Ṣarf").
+
+**The six simple patterns** (as first written; the verb forms are now the registry's `bab/` ids in
+the course's order, `patterns.yaml`, and none is suggested from the vowels):
 
 1. نَصَرَ يَنْصُرُ (فَعَلَ يَفْعُلُ)
 2. ضَرَبَ يَضْرِبُ (فَعَلَ يَفْعِلُ)
@@ -401,9 +405,9 @@ UUID primary keys (`gen_random_uuid()`), plus `created_at` / `updated_at timesta
 | `reading_positions` | `user_id`, `book_id`, `position`, `updated_at`; PK (user, book): where each learner is in each book |
 | `sentences` | `book_id` → books, `position` int, `text` (fully vocalised), `reference` text null; unique (`book_id`, `position`) |
 | `analyses` | `sentence_id` → sentences **unique**, `graph` jsonb not null (Zod `Analysis`), `schema_version` int, `status` text check in (`not_started`, `in_progress`, `complete`) |
-| `vocab_isms` | `singular`, `sound_plurals` text[] default '{}', `broken_plurals` text[] default '{}', `english`, `root` text[], `note` |
-| `vocab_verbs` | `past`, `present`, `masdars` text[], `form_kind` check (`simple`, `complex`), `simple_pattern` smallint null check 1–6, `complex_form` smallint null check 2–10, `english`, `root` text[], `note`. Check: `simple` ⇒ pattern set and form null; `complex` ⇒ the reverse |
-| `vocab_particles` | `particle`, `meaning`, `note` |
+| `vocab_isms` | `singular`, `sound_plurals` text[] default '{}', `broken_plurals` text[] default '{}', `english`, `root` text[], `facts` jsonb default '{}', `note` |
+| `vocab_verbs` | `past`, `present`, `masdars` text[], `english`, `root` text[], `facts` jsonb default '{}' (the verb form is `facts['attr/verb_form']`; migration 0010 replaced `form_kind`/`simple_pattern`/`complex_form`), `note` |
+| `vocab_particles` | `particle`, `meaning`, `facts` jsonb default '{}', `note` |
 | `vocab_occurrences` | `sentence_id` → sentences, `segment_id` text, and exactly one of `ism_id` / `verb_id` / `particle_id` (check constraint); index on each FK |
 
 **Seed** (`src/seed.ts`, idempotent): the book `practice-sentences` ("Practice sentences") from `data/books/practice-sentences.json`, with at least the sample sentence ذَهَبْتُ مِنَ البَيْتِ إِلَى المَسْجِدِ. **ASK** which other books to preload (§12).

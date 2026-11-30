@@ -55,8 +55,12 @@ learner. Never read or write those tables without the user condition.
   serves one when the learner has no analysis of the sentence, and their first edit saves a copy.
 - `analysis_ops` (analysis_id, seq; the edit history, owned through its analysis)
 - `analysis_notes` (PK user_id, sentence_id, node_id), `user_terms` (PK user_id, id)
-- `vocab_isms`, `vocab_verbs`, `vocab_particles` each have user_id; `vocab_verbs` (form_kind simple ⇒ simple_pattern 1–6 & complex_form null;
-  complex ⇒ reverse, complex_form 2–10)
+- `vocab_isms`, `vocab_verbs`, `vocab_particles` each have user_id and `facts jsonb not null
+  default '{}'` (0010): the registry's `attr/…` → value pairs a word carries, checked by core
+  `entryFactsErrors` in the entry schemas before any write (an unknown or unlisted fact is a
+  readable 400 on `entry.facts`). A verb's form is `facts['attr/verb_form']` (a `bab/` id; 0010
+  backfilled it from the dropped `form_kind`/`simple_pattern`/`complex_form`). The root stays in
+  its `root text[]` column, never in `facts`.
 - `vocab_occurrences` (user_id, sentence_id, segment_id text — it holds the part's **leaf node id**,
   name kept to avoid a rename migration; exactly one of ism_id/verb_id/particle_id; index on each
   FK). It is also the source of the editor's "in a vocab bank" marks.

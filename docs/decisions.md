@@ -126,10 +126,14 @@ The vocab bank, autosave, export, Remove/Undo and the test database still hold.
 - **Vocab API** (`/api/vocab`): list (with "seen in", including which word to underline), get,
   create/update (optionally linking the part it came from; one entry per part), delete (also
   clears the mark from saved analyses), counts. Roots may be empty while unknown, otherwise 3–4.
+  *Changed (2026-11-30, ṣarf):* a noun's root takes up to five letters, a verb's three or four
+  (attr/root; see "Ṣarf").
 - ~~Notes card prefills from the part (citation forms, guessed root, pattern from the vowels)~~ —
   **changed (user, 2026-11-22):** only the word itself is filled in, exactly as written
-  (`blankEntry` in core); the learner types root, pattern and the rest. The verb pattern starts
-  at باب 1 because the schema needs one, and no longer follows the vowels.
+  (`blankEntry` in core); the learner types root, pattern and the rest. ~~The verb pattern starts
+  at باب 1 because the schema needs one~~, and no longer follows the vowels. *Changed
+  (2026-11-30, ṣarf):* a new entry records no verb form at all ("Not set") until the learner
+  picks one (see "Ṣarf").
 - **Verb detail in the bank is read-only until Edit** (Verbs frame); isms and particles open as
   forms (Isms/Particles frames).
 - ~~Remove asks for confirmation~~ — **changed (user, 2026-11-22):** Remove hides the entry at once
@@ -1413,6 +1417,39 @@ spec:
 - *`npm run graph` writes `sarf.svg`*; the map's and the overview's files link to it ("Word
   forms"), and the files leave out links to focus views, which they never write. In the app's
   download a word class links to its focus view.
+
+The vocab bank's facts (branch `sarf-vocab`, HANDOFF-sarf §5, §8), changes to decided defaults
+(rule 8):
+
+- *Migration 0010*: `facts jsonb not null default '{}'` on the three bank tables. A verb's form
+  moves into it as `facts['attr/verb_form']` (backfilled: `simple_pattern` 1 نصر → `bab/a_u`,
+  2 ضرب → `bab/a_i`, 3 فتح → `bab/a_a`, 4 سمع → `bab/i_a`, 5 كرم → `bab/u_u`, 6 حسب →
+  `bab/i_i`, as patterns.json numbered them; `complex_form` n → `bab/form_n`); `form_kind`,
+  `simple_pattern`, `complex_form` and their four CHECKs are dropped. Why: one registry-keyed map
+  per bank, the same pairs a word carries. Entries saved before this at the old default (باب 1)
+  now read (ن): nothing tells a chosen 1 from the default.
+- *A new entry records no verb form* ("Not set" in the picker), superseding "starts at باب 1
+  because the schema needs one" (2026-11-22). Why: a default bāb is a fact nobody recorded.
+- *A noun's root takes up to five letters* (was 3–4 for every bank). Why: attr/root (Shāfiya
+  p. 6); a verb's stays three or four.
+- *The root keeps its own field*; the facts map never holds `attr/root` (the API refuses it).
+  "Use this entry" copies both. Why: one place for the letters the boxes edit.
+- *The vocab JSON export carries each entry's `facts`* (it is the API's list as served).
+- *The Word facts each form asks for are HANDOFF-sarf §8a's*, kept to what the registry lets the
+  bank hold (`entryAttributes`): a noun's gender, real or figurative, human or non-human, the
+  diptote's cause, its pattern; a verb's transitivity, conjugability and lexical group. The verb
+  bank never asks a gender (a verb's comes from its ṣīgha), though attr/gender applies to every
+  class. Not asked, because registry 0.3 does not mark them `lexical`: triptote or diptote
+  itself (`attr/sarf`; only its cause is) and the ending (`attr/ending`).
+- *English names for gender, conjugability and lexical group* live in core `vocab/facts.ts`
+  (`factName`), with "root", "form" and "pattern" (§5's own wording); the registry gives those
+  three attributes no `en`. Every other name and value label is the registry's.
+- *"Use this entry" stays on the card after it is used* (marked unavailable, "The word has its
+  entry's facts."), until the card closes or something differs again. Why: §5 keeps focus on the
+  button. The toast is the Notes card's own (the editor's lives in EditorView, outside this
+  workstream), and its Undo undoes the step only while it is still the last one.
+- *BabTables offers only the tables the slides give*: Command is the positive, literal one
+  (`amr`); an enhanced form has no Command or Passive tab, (ك) no Passive.
 
 ## Major versions at init (2026-11-20)
 

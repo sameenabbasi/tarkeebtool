@@ -261,6 +261,13 @@ the word back to the bank.
 - **Accessibility.** The button's name says what it does ("Use this entry: set 3 facts"); the
   toast is announced; focus stays on the button.
 
+> **As built (branch `sarf-vocab`).** So that focus can stay on it, the button stays on the card
+> after it is used, marked unavailable (`aria-disabled`, "Use this entry: nothing to set") with
+> "The word has its entry's facts." in place of the preview, until the card closes or the word
+> differs again (the toast's Undo brings the preview back). The entry's root, kept in its own
+> field, is copied with its facts. The toast is the Notes card's own `ui/Toast` (`place="bar"`
+> in the phone sheet).
+
 ## 6. The «الصرف» section of the generated text
 
 Al-Jadwal's layout (decided 2026-11-30): the iʿrāb line says only what decides the sign
@@ -320,6 +327,12 @@ Under the existing fields, a **Word facts** group: for a noun, gender, real or f
 or non-human, triptote or diptote and its cause, ending, pattern; for a verb, transitivity,
 conjugability, lexical group. Native selects with the course's pairs; nothing pre-filled; every
 fact optional.
+
+> **As built.** Registry 0.3 marks only the diptote's cause `lexical`, not triptote or diptote
+> itself (`attr/sarf`) nor the ending (`attr/ending`), so the noun form cannot ask those two
+> (`entryFactsErrors` would refuse them); it asks the cause, under its registry name. A
+> registry change marking them `lexical` would bring them in with no UI work. The verb form
+> never asks a gender (a verb's is its ṣīgha's). Particles have no Word facts.
 
 ### 8b. The verb form (bāb) picker
 
