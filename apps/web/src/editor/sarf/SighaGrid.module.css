@@ -3,6 +3,7 @@
 .wrap {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: var(--space-xs);
   min-width: 0;
 }
@@ -41,6 +42,7 @@
 }
 
 .cell {
+  position: relative;
   height: var(--size-sigha-cell-h);
   padding: var(--space-2xs) var(--space-xs);
   border: var(--border-thin) solid var(--border-default);
@@ -79,7 +81,11 @@
   align-items: center;
 }
 
+/* The course number sits in the reading-start corner, clear of the pronoun's vowel marks. */
 .num {
+  position: absolute;
+  inset-block-start: var(--space-2xs);
+  inset-inline-start: var(--space-xs);
   font: var(--text-caption);
 }
 
@@ -104,6 +110,10 @@
 }
 
 /* The phone's sizes: the cells share the sheet's width beside a narrower header. */
+.compact {
+  align-items: stretch;
+}
+
 .compact .grid {
   width: calc(100% + 2 * var(--space-xs));
 }
