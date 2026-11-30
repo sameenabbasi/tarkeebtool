@@ -50,3 +50,29 @@ Mean latency per hot path, averaged over the eight examples (µs). Ratio = branc
 Everything is within run-to-run noise: the foundation costs nothing measurable. Final numbers
 for the whole branch (with the leaf advisories and the «الصرف» projection) are taken again at the
 end, the same way.
+
+## Results, the whole branch (after all six workstreams and master's 24414b8)
+
+Same harness and command, run alone (load average 2.0–2.8: an idle desktop session); baseline the
+master numbers above. Candidate: 4fe9fbb (the merge of master into the branch).
+
+| Hot path | master | branch | ratio |
+|---|---|---|---|
+| makeView | 10.8 | 10.7 | 0.99 |
+| checkIntegrity (all views) | 105.3 | 105.1 | 1.00 |
+| advisories | 87.0 | 122.0 | 1.40 |
+| irab (word-by-word iʿrāb) | 126.6 | 126.8 | 1.00 |
+| narrative (tarkīb) | 133.1 | 134.1 | 1.01 |
+| scene (diagram layout) | 340.3 | 344.4 | 1.01 |
+| applyOp ×12 … ×96 (with integrity check) | 729 … 38 994 | 694 … 39 139 | 0.95 – 1.03 |
+
+`advisories` is the one change past noise: about 35 µs more per call, for the new leaf checks
+(declension, ending, values, classes) and the agreement and object-count checks
+(`packages/core/src/advise/leaf.ts`, `agreement.ts`). Everything else, the iʿrāb with its new
+«لأنه …» and «نيابة عن» slots included, is within run-to-run noise.
+
+**In the app.** The phone suite's speed test (`apps/web/e2e/phone/perf.spec.ts`, the practice
+sentence with the CPU 4× slower) fails its 200 ms median on this machine today, on master as on
+this branch: an A/B in two fresh worktrees, run alternately, gave a median of 296–304 ms and an
+INP of 496 ms for both (master 24414b8 and this branch). It passed in the morning's baseline, so
+the machine, not the change, moved; the ṣarf layer adds nothing measurable to a tap.
