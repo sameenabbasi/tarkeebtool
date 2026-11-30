@@ -107,36 +107,58 @@ export function factOptions(bank: BankKind, attr: Attribute): (FactOption | Fact
   );
 }
 
-/** How a recorded fact reads in the bank (its table, cards and read-only verb): Arabic first. */
-export function factValueLabel(attr: TermId, value: string | string[]): string {
+/**
+ * How a recorded fact reads in the bank (its table, cards and read-only verb): the course's pair,
+ * Arabic first («مؤنث · Feminine»); `ar`: the Arabic alone, where room is short (a table cell).
+ */
+export function factValueLabel(
+  attr: TermId,
+  value: string | string[],
+  style: 'pair' | 'ar' = 'pair',
+): string {
   if (Array.isArray(value)) return value.join(' ');
   const a = attributeOf(attr);
+  const label = (v: { ar: string; en?: string; alt?: Value['alt'] }) =>
+    style === 'pair' ? pairLabel(v) : courseLabel(v);
   if (a?.values_from === 'bab') return babLabel(value, 'course');
   if (a?.values_from === 'lexgroup') {
     const l = registry.lexgroups.find((x) => x.id === value);
-    return l ? pairLabel(l) : value;
+    return l ? label(l) : value;
   }
   if (a?.open) return value;
   const v = findValue(a?.values, value);
-  return v ? pairLabel(v) : value;
+  return v ? label(v) : value;
 }
 
-/** The facts recorded on an entry, in registry order, each with its name and reading. */
+/** A recorded fact as the bank shows it. */
+export interface RecordedFact {
+  attr: TermId;
+  /** Its name in running English ("gender") and in Arabic («الجنس»). */
+  name: string;
+  nameAr: string;
+  /** Its reading: the pair («مؤنث · Feminine»), the Arabic alone, the English alone if any. */
+  value: string;
+  ar: string;
+  en?: string;
+}
+
+/** The facts recorded on an entry, in listing order (`factOrder`), each named and read. */
 export function recordedFacts(
   facts: AttrMap | undefined,
   { except = [] }: { except?: TermId[] } = {},
-): { attr: TermId; name: string; nameAr: string; value: string }[] {
+): RecordedFact[] {
   return factOrder(facts).flatMap((attr) => {
     const v = facts?.[attr];
     if (v === undefined || except.includes(attr) || !attributeOf(attr)) return [];
-    return [
-      { attr, name: factName(attr), nameAr: factNameAr(attr), value: factValueLabel(attr, v) },
-    ];
+    const value = factValueLabel(attr, v);
+    const ar = factValueLabel(attr, v, 'ar');
+    const en = value.startsWith(`${ar} · `) ? value.slice(ar.length + 3) : undefined;
+    return [{ attr, name: factName(attr), nameAr: factNameAr(attr), value, ar, en }];
   });
 }
 
 /** Has the text Arabic letters in it (so it is set with `lang="ar"`)? */
-export const hasArabic = (s: string) => /[؀-ۿ]/.test(s);
+export const hasArabic = (s: string) => /[\u0600-\u06FF]/.test(s);
 
 /**
  * One fact as "Use this entry"'s preview says it: a name where the value alone would not say

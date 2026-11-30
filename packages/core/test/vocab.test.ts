@@ -164,6 +164,18 @@ describe('the bank forms', () => {
       ['transitivity', 'لازم · Intransitive'],
       ['lexical group', 'كان وأخواتها'],
     ]);
+    // Arabic alone where room is short (the table), the English apart for setting it as such.
+    expect(recordedFacts({ 'attr/sarf_cause_test': 'x', 'attr/aql': 'aqil' })).toEqual([
+      {
+        attr: 'attr/aql',
+        name: 'human or non-human',
+        nameAr: 'العقل',
+        value: 'عاقل · human',
+        ar: 'عاقل',
+        en: 'human',
+      },
+    ]);
+    expect(factValueLabel('attr/mani_sarf', 'alamiyya_ujma', 'ar')).toBe('العلمية والعجمة');
   });
 
   it('list the six simple forms in the course’s order, then II–X', () => {
