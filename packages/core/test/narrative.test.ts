@@ -69,6 +69,25 @@ describe('tarkīb narrative, rules', () => {
     );
   });
 
+  it('an enhanced verb form is named as the book names it; a simple one is not (ST p. 35)', () => {
+    const withForm = (name: string, id: string, form: string) => {
+      const doc = loadExample(name);
+      const verb = doc.nodes[`${name}:${id}`];
+      if (verb?.kind !== 'leaf') throw new Error('no verb');
+      verb.attrs = { ...verb.attrs, 'attr/verb_form': form };
+      return narrative(doc).find((l) => l.nodeId === verb.id)?.text;
+    };
+    expect(withForm('ex08', 'n1', 'bab/form_4')).toBe(
+      'قَالَ = فعل ماض (Past-tense verb) on باب الإفعال, in the word form of واحد مذكر غائب (Singular, Masculine, Third-Person).',
+    );
+    // Without a word form the bāb ends the description.
+    expect(withForm('ex01', 'n1', 'bab/form_10')).toBe(
+      'قَرَأَ = فعل ماض (Past-tense verb) on باب الاستفعال.',
+    );
+    expect(withForm('ex08', 'n1', 'bab/a_u')).toBe(lines('ex08')[0]);
+    expect(withForm('ex08', 'n1', 'not a bab')).toBe(lines('ex08')[0]);
+  });
+
   it('an attached pronoun has two labels: what it is and its role', () => {
     expect(lines('ex08')).toContain(
       'هِ = ضمير متصل (Attached Pronoun) and the مضاف إليه (Possessor).',

@@ -1,0 +1,43 @@
+{
+  "id": "darwish-substitute-signs",
+  "source": {
+    "work": "src/darwish",
+    "locator": "1:64, 1:88, 1:99 (shamela.ws/book/2163)"
+  },
+  "example": "ex01",
+  "same_sentence": false,
+  "patch": [
+    {
+      "word": 1,
+      "attrs": {
+        "attr/inflection_kind": "muqaddar",
+        "attr/taqdir_reason": "taadhdhur",
+        "attr/sign_place": "alif_mahdhufa",
+        "attr/hadhf_reason": "iltiqa_sakinayn"
+      }
+    },
+    {
+      "word": 2,
+      "attrs": {
+        "attr/irab_sign": "kasra",
+        "attr/number": "jam_muannath_salim"
+      }
+    },
+    {
+      "word": 3,
+      "attrs": {
+        "attr/irab_sign": "fatha",
+        "attr/number": "mufrad",
+        "attr/sarf": "mamnu",
+        "attr/mani_sarf": "alamiyya_ujma"
+      }
+    }
+  ],
+  "note": "Darwīsh, Iʿrāb al-Qurʾān wa-Bayānuh, as docs/sarf-research.md §2 quotes it from Shamela (not read from a page image): «وعلامة نصبه الكسرة نيابة عن الفتحة لأنه جمع مؤنث سالم» (1:64), «على الألف المحذوفة لالتقاء الساكنين» for هدًى (1:88), «وعلامة جره الفتحة نيابة عن الكسرة لأنه ممنوع من الصرف للعلمية والعجمة» (1:99). Checked on ex01's three nouns: the فاعل with its estimated sign on the deleted alif, the مفعول به as a sound feminine plural with الكسرة, the مضاف إليه as a diptote of العلمية والعجمة with الفتحة. The work has no src/ id in meta.yaml yet.",
+  "irab": [
+    "وعلامة نصبه الكسرة نيابة عن الفتحة لأنه جمع مؤنث سالم",
+    "على الألف المحذوفة لالتقاء الساكنين",
+    "وعلامة جره الفتحة نيابة عن الكسرة لأنه ممنوع من الصرف للعلمية والعجمة"
+  ],
+  "gaps": []
+}

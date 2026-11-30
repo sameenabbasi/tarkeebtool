@@ -7361,12 +7361,14 @@
     "no_text": "∅",
     "more": "{text} …",
     "in_place": "في محل {position}",
-    "murab": "{role}[ {state}][ {gov}][ {sign}][ لأنه {niyaba}]",
-    "sign": "وعلامة {state_noun} {sign}[ {sign_kind}][ منع من ظهورها {reason}]",
+    "murab": "{role}[ {state}][ {gov}][ {sign}][ {because}]",
+    "sign": "وعلامة {state_noun} {sign}[ {sign_kind}][ {place}][ نيابة عن {original}][ منع من ظهورها {reason}]",
+    "place": "{place}[ {reason}]",
+    "because": "لأنه {decl}[ {cause}]",
     "mabni": "[{bina}[ {bina_reason}] ]{place} {role}",
     "mabni_bare": "[{bina}[ {bina_reason}] ]{role}",
     "particle": "{label}[ {bina}[ {bina_reason}] لا محل له من الإعراب]",
-    "verb": "{class}[ {voice}][ {bina}[ {bina_reason}]][ {state}[ {gov}]][ {sign}]",
+    "verb": "{class}[ {voice}][ {bina}[ {bina_reason}]][ {state}[ {gov}]][ {sign}][ {because}]",
     "gov_word": "بـ«{word}»",
     "gov_named": "ب{label}",
     "implicit": "[{class} ]{kind}[ {necessity}]",
@@ -7439,6 +7441,13 @@
     },
     "clause": {
      "word": "جملة"
+    },
+    "deleted": {
+     "alif_mahdhufa": "yes",
+     "ya_mahdhufa": "yes"
+    },
+    "cause": {
+     "decl/mamnu_min_sarf": "attr/mani_sarf"
     }
    },
    "terms": {
@@ -7583,6 +7592,123 @@
     },
     "attr/niyaba:muthanna": {
      "ar": "مثنى"
+    },
+    "decl/muthanna": {
+     "ar": "مثنى"
+    },
+    "decl/jam_mudhakkar_salim": {
+     "ar": "جمع مذكر سالم"
+    },
+    "decl/jam_muannath_salim": {
+     "ar": "جمع مؤنث سالم"
+    },
+    "decl/mulhaq_bil_muthanna": {
+     "ar": "ملحق بالمثنى"
+    },
+    "decl/mulhaq_bi_jam_mudhakkar": {
+     "ar": "ملحق بجمع المذكر السالم"
+    },
+    "decl/mulhaq_bi_jam_muannath": {
+     "ar": "ملحق بجمع المؤنث السالم"
+    },
+    "decl/mamnu_min_sarf": {
+     "ar": "ممنوع من الصرف"
+    },
+    "decl/asma_khamsa": {
+     "ar": "من الأسماء الخمسة"
+    },
+    "decl/af_al_khamsa": {
+     "ar": "من الأفعال الخمسة"
+    },
+    "decl/mudari_mutall": {
+     "ar": null
+    },
+    "decl/mudari_sahih": {
+     "ar": null
+    },
+    "decl/jam_taksir": {
+     "ar": null
+    },
+    "decl/mufrad": {
+     "ar": null
+    },
+    "attr/mani_sarf:alif_tanith_mamduda": {
+     "ar": "لألف التأنيث الممدودة"
+    },
+    "attr/mani_sarf:alif_tanith_maqsura": {
+     "ar": "لألف التأنيث المقصورة"
+    },
+    "attr/mani_sarf:sigha_muntaha_jumu": {
+     "ar": "لصيغة منتهى الجموع"
+    },
+    "attr/mani_sarf:alamiyya_tanith": {
+     "ar": "للعلمية والتأنيث"
+    },
+    "attr/mani_sarf:alamiyya_ujma": {
+     "ar": "للعلمية والعجمة"
+    },
+    "attr/mani_sarf:alamiyya_wazn_fiil": {
+     "ar": "للعلمية ووزن الفعل"
+    },
+    "attr/mani_sarf:alamiyya_tarkib_mazji": {
+     "ar": "للعلمية والتركيب المزجي"
+    },
+    "attr/mani_sarf:alamiyya_alif_nun": {
+     "ar": "للعلمية وزيادة الألف والنون"
+    },
+    "attr/mani_sarf:alamiyya_adl": {
+     "ar": "للعلمية والعدل"
+    },
+    "attr/mani_sarf:wasfiyya_wazn_afal": {
+     "ar": "للوصفية ووزن أفعل"
+    },
+    "attr/mani_sarf:wasfiyya_alif_nun": {
+     "ar": "للوصفية وزيادة الألف والنون"
+    },
+    "attr/mani_sarf:wasfiyya_adl": {
+     "ar": "للوصفية والعدل"
+    }
+   },
+   "status": "draft"
+  },
+  {
+   "id": "proj/sarf_word",
+   "ar": "الصرف",
+   "en": "word forms, one line per word (al-Jadwal's «الصرف» block)",
+   "unit": "leaf",
+   "order": "words in reading order; only a word that records its verb form, lemma, pattern or a sound change",
+   "rule": "al-Jadwal's split (docs/decisions.md, Ṣarf): the iʿrāb line says what decides the sign; this section says the rest of a word's form. A line says only recorded facts; a word with none of them has no line",
+   "templates": {
+    "word": "{label}: {body}",
+    "body": "{parts}.",
+    "sep": "، ",
+    "implicit_label": "({text})",
+    "no_text": "∅",
+    "kind": "{class}[ من {lemma}]",
+    "plural": "جمع {lemma}",
+    "lemma": "من {lemma}",
+    "bab": "{label}",
+    "bab_pattern": "على وزن {pattern}",
+    "wazn": "وزنه {wazn}",
+    "ilal": "فيه {ilal}",
+    "asl": "أصله {asl}"
+   },
+   "words": {
+    "kind": {
+     "class/fiil": "yes",
+     "class/fiil_madi": "yes",
+     "class/fiil_mudari": "yes",
+     "class/fiil_amr": "yes",
+     "class/masdar": "yes",
+     "class/masdar_mimi": "yes",
+     "class/ism_masdar": "yes",
+     "class/ism_fail": "yes",
+     "class/ism_maful": "yes",
+     "class/sifa_mushabbaha": "yes",
+     "class/sighat_mubalagha": "yes",
+     "class/ism_tafdil": "yes",
+     "class/ism_zaman_makan": "yes",
+     "class/ism_ala": "yes"
     }
    },
    "status": "draft"
@@ -7606,8 +7732,10 @@
    "templates": {
     "term": "{label}[ ({gloss})]",
     "leaf": "{word} = {term}.",
-    "verb": "{word} = {tense}[ {voice}][ ({gloss})][ in the word form of {sigha}[ ({sigha_gloss})]][, and is the {role}].",
+    "verb": "{word} = {tense}[ {voice}][ ({gloss})][ {bab}][ in the word form of {sigha}[ ({sigha_gloss})]][, and is the {role}].",
     "verb_gloss": "[{voice}, ]{tense}",
+    "bab": "on {label}",
+    "bab_sigha": "on {label},",
     "sigha": "{number}[ {gender}] {person}",
     "sigha_gloss": "{number}[, {gender}], {person}",
     "leaf_two": "{word} = {class} and the {role}.",

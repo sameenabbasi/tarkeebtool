@@ -5,6 +5,7 @@ import { cmRoles, contentModel } from '../src/advise/contentModel.ts';
 import { templateSlots } from '../src/project/fill.ts';
 import { IRAB_PROJECTION, IRAB_TEMPLATES } from '../src/project/irab.ts';
 import { NARRATIVE_PROJECTION, NARRATIVE_TEMPLATES } from '../src/project/narrative.ts';
+import { SARF_PROJECTION, SARF_TEMPLATES } from '../src/project/sarf.ts';
 import type { Value } from '../src/registry/index.ts';
 import {
   attributeOf,
@@ -249,6 +250,7 @@ describe('custom terms (spec §12 user overlays)', async () => {
     for (const [id, needs] of [
       [IRAB_PROJECTION, IRAB_TEMPLATES],
       [NARRATIVE_PROJECTION, NARRATIVE_TEMPLATES],
+      [SARF_PROJECTION, SARF_TEMPLATES],
     ] as const) {
       const templates = projectionOf(id)?.templates ?? {};
       expect(Object.keys(templates).sort(), id).toEqual(Object.keys(needs).sort());
@@ -272,6 +274,17 @@ describe('custom terms (spec §12 user overlays)', async () => {
     }
     for (const id of [...Object.keys(irabWords.lead ?? {}), ...Object.keys(irabWords.dual ?? {})])
       expect(id === 'other' || !!categoryOf(id) || termKinds.has(id), id).toBe(true);
+    for (const id of Object.keys(irabWords.deleted ?? {}))
+      expect(values('attr/sign_place')(id), id).toBe(true);
+    for (const [decl, attr] of Object.entries(irabWords.cause ?? {})) {
+      expect(declOf(decl), decl).toBeDefined();
+      expect(attributeOf(attr as string), `${decl} → ${attr}`).toBeDefined();
+    }
+    for (const id of Object.keys(projectionOf(SARF_PROJECTION)?.words?.kind ?? {}))
+      expect(classOf(id), id).toBeDefined();
+    // «لأنه …» is a choice per class: each says how the books word it, or that they do not.
+    const irabTerms = projectionOf(IRAB_PROJECTION)?.terms ?? {};
+    for (const d of registry.declensions) expect(irabTerms[d.id], d.id).toHaveProperty('ar');
     for (const p of registry.projections)
       for (const id of Object.keys(p.terms ?? {})) {
         const [term, value] = id.split(':');

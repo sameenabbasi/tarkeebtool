@@ -11,16 +11,17 @@
       "word": 3,
       "attrs": {
         "attr/inflection_kind": "muqaddar",
-        "attr/taqdir_reason": "taadhdhur"
+        "attr/taqdir_reason": "taadhdhur",
+        "attr/sign_place": "alif"
       }
     }
   ],
-  "note": "From «و(المصطفى) نعت للرسول مجرور بكسرة مقدرة على الألف منع من ظهورها التعذر»; checked on ex01's مجرور with its sign recorded as estimated for التعذر.",
-  "irab": ["منع من ظهورها التعذر"],
+  "note": "From «و(المصطفى) نعت للرسول مجرور بكسرة مقدرة على الألف منع من ظهورها التعذر»; checked on ex01's مجرور with its sign recorded as estimated on the alif for التعذر.",
+  "irab": ["على الألف منع من ظهورها التعذر"],
   "gaps": [
     {
       "cite": "مجرور بكسرة مقدرة على الألف",
-      "why": "The letter an estimated sign is on («على الألف») is not recorded yet (TODO in docs/decisions.md); and we write «مجرور وعلامة جره الكسرة المقدرة», not the short «مجرور بكسرة مقدرة»."
+      "why": "We write «مجرور وعلامة جره الكسرة المقدرة على الألف», not the short «مجرور بكسرة مقدرة»; the place itself is said (attr/sign_place)."
     }
   ]
 }

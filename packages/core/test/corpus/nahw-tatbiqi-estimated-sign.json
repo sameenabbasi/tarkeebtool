@@ -11,16 +11,16 @@
       "word": 1,
       "attrs": {
         "attr/inflection_kind": "muqaddar",
-        "attr/taqdir_reason": "munasaba"
+        "attr/taqdir_reason": "munasaba",
+        "attr/sign_place": "ma_qabl_ya_mutakallim"
       }
     }
   ],
-  "note": "From «أَبِي: فاعل مرفوع، وعلامة رفعه الضمة المقدرة على ما قبل ياء المتكلم، منع من ظهورها اشتغال المحل بحركة المناسبة، وياء المتكلم مضاف إليه» (on ﴿حتى يأذن لي أبي﴾); checked on ex01's فاعل with its sign recorded as estimated for المناسبة.",
-  "irab": ["فاعل مرفوع", "وعلامة رفعه الضمة المقدرة", "منع من ظهورها اشتغال المحل بحركة المناسبة"],
-  "gaps": [
-    {
-      "cite": "وعلامة رفعه الضمة المقدرة على ما قبل ياء المتكلم",
-      "why": "Where an estimated sign sits («على ما قبل ياء المتكلم», «على الألف», «على آخره») is not recorded yet (TODO in docs/decisions.md)."
-    }
-  ]
+  "note": "From «أَبِي: فاعل مرفوع، وعلامة رفعه الضمة المقدرة على ما قبل ياء المتكلم، منع من ظهورها اشتغال المحل بحركة المناسبة، وياء المتكلم مضاف إليه» (on ﴿حتى يأذن لي أبي﴾); checked on ex01's فاعل with its sign recorded as estimated for المناسبة, on the letter before the speaker's ya.",
+  "irab": [
+    "فاعل مرفوع",
+    "وعلامة رفعه الضمة المقدرة على ما قبل ياء المتكلم",
+    "منع من ظهورها اشتغال المحل بحركة المناسبة"
+  ],
+  "gaps": []
 }

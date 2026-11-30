@@ -14,18 +14,23 @@
         "attr/irab_sign": "sukun",
         "attr/inflection_kind": "zahir"
       }
+    },
+    {
+      "word_text": "طِيبَ",
+      "attrs": {
+        "attr/inflection_state": "nasb",
+        "attr/irab_sign": "fatha",
+        "attr/inflection_kind": "zahir",
+        "attr/sign_place": "akhir"
+      }
     }
   ],
-  "note": "From «تَرْضَى: فعل مضارع منصوب بلَن، وعلامة نصبه الفتحة المقدرة على آخره منع من ظهورها التعذر» and «فعل مضارع منصوب بأن، وعلامة نصبه الفتحة الظاهرة على آخره»; ex08's يَنْبُتْ after لم, with its jazm recorded, names its particle the same way.",
-  "irab": ["فعل مضارع"],
+  "note": "From «تَرْضَى: فعل مضارع منصوب بلَن، وعلامة نصبه الفتحة المقدرة على آخره منع من ظهورها التعذر» and «فعل مضارع منصوب بأن، وعلامة نصبه الفتحة الظاهرة على آخره»; ex08's يَنْبُتْ after لم, with its jazm recorded, names its particle the same way. No example has a مضارع in نصب, so the sign's formula with its place is checked on ex08's مفعول به طِيبَ, recorded in نصب with a visible فتحة on its last letter: the words after «وعلامة نصبه» are the same for a noun.",
+  "irab": ["فعل مضارع", "وعلامة نصبه الفتحة الظاهرة على آخره"],
   "gaps": [
     {
       "cite": "فعل مضارع مرفوع؛ لتجرده من الناصب والجازم",
       "why": "Why a مضارع is مرفوع is said only if the learner draws that governor (rel/amil from abstract/tajarrud); it is not worked out."
-    },
-    {
-      "cite": "وعلامة نصبه الفتحة الظاهرة على آخره",
-      "why": "Where the sign sits («على آخره») is not recorded yet (TODO in docs/decisions.md); the rest is said («وعلامة نصبه الفتحة الظاهرة»)."
     }
   ]
 }

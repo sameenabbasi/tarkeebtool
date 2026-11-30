@@ -28,10 +28,19 @@ projections:
       no_text: "∅"
       more: "{text} …"
       in_place: "في محل {position}"
-      # al-Naḥw al-Taṭbīqī p. 35 «فاعل مرفوع، وعلامة رفعه الضمة المقدرة…»; al-Jadwal 2:2 «…الضمة المقدّرة على الألف منع من
-      # ظهورها التعذّر»; 1:2 «…الياء لأنه ملحق بجمع المذكر السالم».
-      murab: "{role}[ {state}][ {gov}][ {sign}][ لأنه {niyaba}]"
-      sign: "وعلامة {state_noun} {sign}[ {sign_kind}][ منع من ظهورها {reason}]"
+      # al-Naḥw al-Taṭbīqī p. 35 «فاعل مرفوع، وعلامة رفعه الضمة المقدرة على ما قبل ياء المتكلم، منع من
+      # ظهورها…»; al-Jadwal 2:2 «…الضمة المقدّرة على الألف منع من ظهورها التعذّر»; 1:29 «…الياء لأنه
+      # ملحق بجمع المذكر السالم»; Darwish 1:99 «وعلامة جره الفتحة نيابة عن الكسرة لأنه ممنوع من الصرف
+      # للعلمية والعجمة». «نيابة عن» follows the style (irab.ts `IrabStyle`): by default only where a
+      # vowel stands for a vowel (Darwish 1:64, al-Rājiḥī pp. 22–23).
+      murab: "{role}[ {state}][ {gov}][ {sign}][ {because}]"
+      sign: "وعلامة {state_noun} {sign}[ {sign_kind}][ {place}][ نيابة عن {original}][ منع من ظهورها {reason}]"
+      # Where the sign sits (attr/sign_place), and why a deleted letter went: «على الألف المحذوفة
+      # لالتقاء الساكنين» (Darwish 1:88); «على الياء المحذوفة» (al-Jadwal 8:394).
+      place: "{place}[ {reason}]"
+      # Why the sign is a substitute: the word's declension class (declensions.yaml), said only when
+      # the recorded facts settle it and it allows the recorded sign, with the recorded cause.
+      because: "لأنه {decl}[ {cause}]"
       # al-Jadwal 1:5 «ضمير بارز منفصل مبني على الفتح في محل نصب مفعول به مقدّم».
       mabni: "[{bina}[ {bina_reason}] ]{place} {role}"
       mabni_bare: "[{bina}[ {bina_reason}] ]{role}"
@@ -41,7 +50,8 @@ projections:
       # al-Jadwal 2:3 «فعل ماض مبني على السكون»; 1:5 «فعل مضارع مرفوع»; 2:4 «فعل ماض مبني للمجهول».
       # Darwish 1:7 «فعل ماض مبني على السكون لاتصاله بضمير رفع متحرك»; al-Naḥw al-Wāḍiḥ «فعل مضارع
       # مجزوم بلم وعلامة جزمه حذف الواو».
-      verb: "{class}[ {voice}][ {bina}[ {bina_reason}]][ {state}[ {gov}]][ {sign}]"
+      # The five verbs: «…وعلامة رفعه ثبوت النون لأنه من الأفعال الخمسة» (docs/sarf-research.md §2).
+      verb: "{class}[ {voice}][ {bina}[ {bina_reason}]][ {state}[ {gov}]][ {sign}][ {because}]"
       # What governs the word, where the analysis shows it: the حرف جر of a مجرور, the جازم or ناصب
       # beside a مضارع, or a governor the learner drew (rel/amil: «مرفوع بالابتداء»).
       gov_word: "بـ«{word}»"
@@ -98,6 +108,11 @@ projections:
       extent: {max: "4", keep: "3"}
       # A clause's role after «والجملة»: one that has two names takes the one that begins with this.
       clause: {word: جملة}
+      # Places that name a deleted letter: why it was deleted (attr/hadhf_reason) follows them.
+      deleted: {alif_mahdhufa: "yes", ya_mahdhufa: "yes"}
+      # The recorded fact that gives a declension class its cause, said after it («لأنه ممنوع من
+      # الصرف للعلمية والعجمة»).
+      cause: {decl/mamnu_min_sarf: attr/mani_sarf}
     terms:
       # Classes a book does not state for an ordinary noun («(الحمد) مبتدأ مرفوع»).
       class/ism: {ar: null}
@@ -151,9 +166,88 @@ projections:
       role/muallal: {ar: null}
       role/dhu_al_hal: {ar: null}
       role/amil_wasf: {ar: null}
+      # The deprecated attr/niyaba, still read: an analysis that recorded it keeps its wording.
       attr/niyaba:asma_khamsa: {ar: من الأسماء الخمسة}
       attr/niyaba:af_al_khamsa: {ar: من الأفعال الخمسة}
       attr/niyaba:muthanna: {ar: مثنى}
+      # «لأنه …»: the declension class as the books say it after a substitute sign. al-Jadwal 1:29
+      # «لأنه ملحق بجمع المذكر السالم»; Darwish 1:64 «لأنه جمع مؤنث سالم», 1:99 «لأنه ممنوع من
+      # الصرف»; Ibn Qāsim p. 28 «لأنه جمع مذكر سالم»; docs/sarf-research.md §2. The attached dual and
+      # feminine plural follow al-Jadwal's form for the masculine one. Classes the books do not
+      # explain are not said.
+      decl/muthanna: {ar: مثنى}
+      decl/jam_mudhakkar_salim: {ar: جمع مذكر سالم}
+      decl/jam_muannath_salim: {ar: جمع مؤنث سالم}
+      decl/mulhaq_bil_muthanna: {ar: ملحق بالمثنى}
+      decl/mulhaq_bi_jam_mudhakkar: {ar: ملحق بجمع المذكر السالم}
+      decl/mulhaq_bi_jam_muannath: {ar: ملحق بجمع المؤنث السالم}
+      decl/mamnu_min_sarf: {ar: ممنوع من الصرف}
+      decl/asma_khamsa: {ar: من الأسماء الخمسة}
+      decl/af_al_khamsa: {ar: من الأفعال الخمسة}
+      decl/mudari_mutall: {ar: null}
+      decl/mudari_sahih: {ar: null}
+      decl/jam_taksir: {ar: null}
+      decl/mufrad: {ar: null}
+      # Why a diptote is one, after «ممنوع من الصرف»: Darwish 1:99 and al-Jadwal 1:118 «للعلمية
+      # والعجمة»; al-Jadwal 7:67 «للعلمية والتأنيث», 3:118 «للوصفية ووزن أفعل». The rest take the same
+      # «لـ» of cause (docs/decisions.md, "Ṣarf").
+      attr/mani_sarf:alif_tanith_mamduda: {ar: لألف التأنيث الممدودة}
+      attr/mani_sarf:alif_tanith_maqsura: {ar: لألف التأنيث المقصورة}
+      attr/mani_sarf:sigha_muntaha_jumu: {ar: لصيغة منتهى الجموع}
+      attr/mani_sarf:alamiyya_tanith: {ar: للعلمية والتأنيث}
+      attr/mani_sarf:alamiyya_ujma: {ar: للعلمية والعجمة}
+      attr/mani_sarf:alamiyya_wazn_fiil: {ar: للعلمية ووزن الفعل}
+      attr/mani_sarf:alamiyya_tarkib_mazji: {ar: للعلمية والتركيب المزجي}
+      attr/mani_sarf:alamiyya_alif_nun: {ar: للعلمية وزيادة الألف والنون}
+      attr/mani_sarf:alamiyya_adl: {ar: للعلمية والعدل}
+      attr/mani_sarf:wasfiyya_wazn_afal: {ar: للوصفية ووزن أفعل}
+      attr/mani_sarf:wasfiyya_alif_nun: {ar: للوصفية وزيادة الألف والنون}
+      attr/mani_sarf:wasfiyya_adl: {ar: للوصفية والعدل}
+    status: draft
+  - id: proj/sarf_word
+    ar: الصرف
+    en: word forms, one line per word (al-Jadwal's «الصرف» block)
+    unit: leaf
+    order: "words in reading order; only a word that records its verb form, lemma, pattern or a sound change"
+    rule: "al-Jadwal's split (docs/decisions.md, Ṣarf): the iʿrāb line says what decides the sign; this section says the rest of a word's form. A line says only recorded facts; a word with none of them has no line"
+    # Sources of the wording: al-Jadwal on Q 1:4 «(مالك) اسم فاعل من ملك يملك، باب ضرب، وزنه
+    # فاعل» (tafsir.app); 1:5 «(نستعين) فيه إعلال … أصله نستعون»; of 178 «الصرف» blocks sampled, 110
+    # open with «جمع» (docs/sarf-research.md §2). The bāb as the iʿrāb books name it: a simple form
+    # by its model verb («باب ضرب», school/tarkib), an enhanced one by its pattern («على وزن أَفْعَلَ»).
+    templates:
+      word: "{label}: {body}"
+      body: "{parts}."
+      sep: "، "
+      implicit_label: "({text})"
+      no_text: "∅"
+      # The kind, where the books state it, and what it comes from: «اسم فاعل من ملك يملك».
+      kind: "{class}[ من {lemma}]"
+      # A plural noun of no stated kind, by its singular: «جمع عالم».
+      plural: "جمع {lemma}"
+      lemma: "من {lemma}"
+      bab: "{label}"
+      bab_pattern: "على وزن {pattern}"
+      wazn: "وزنه {wazn}"
+      ilal: "فيه {ilal}"
+      asl: "أصله {asl}"
+    words:
+      # The classes said as the word's kind (al-Jadwal: «اسم فاعل»، «مصدر»، «فعل ماض»); a plain
+      # noun's class is not.
+      kind:
+        class/fiil: "yes"
+        class/fiil_madi: "yes"
+        class/fiil_mudari: "yes"
+        class/fiil_amr: "yes"
+        class/masdar: "yes"
+        class/masdar_mimi: "yes"
+        class/ism_masdar: "yes"
+        class/ism_fail: "yes"
+        class/ism_maful: "yes"
+        class/sifa_mushabbaha: "yes"
+        class/sighat_mubalagha: "yes"
+        class/ism_tafdil: "yes"
+        class/ism_zaman_makan: "yes"
+        class/ism_ala: "yes"
     status: draft
   - id: proj/tarkib_narrative_en
     en: tarkib narrative in English (Solving Tarkeeb style)
@@ -170,8 +264,13 @@ projections:
       leaf: "{word} = {term}."
       # pp. 20, 24: «= فعل الماضي المجهول (Passive, past-tense verb) in the word form of الواحد
       # المذكر الغائب (Singular, Masculine, Third-Person).» p. 90: «لَيْسَ = فعل ناقص».
-      verb: "{word} = {tense}[ {voice}][ ({gloss})][ in the word form of {sigha}[ ({sigha_gloss})]][, and is the {role}]."
+      # p. 35: «يُنْجِيْ = فِعْلٌ مُضَارِعٌ مَعْرُوْفٌ (Active, present-tense verb) on بَابُ الْإِفْعَالِ, in the
+      # word form of اَلْوَاحِدُ الْمُذَكَّرُ الْغَائِبُ». The bāb of an enhanced form only, when recorded: the
+      # book names it on few verb lines and never for a simple form.
+      verb: "{word} = {tense}[ {voice}][ ({gloss})][ {bab}][ in the word form of {sigha}[ ({sigha_gloss})]][, and is the {role}]."
       verb_gloss: "[{voice}, ]{tense}"
+      bab: "on {label}"
+      bab_sigha: "on {label},"
       sigha: "{number}[ {gender}] {person}"
       sigha_gloss: "{number}[, {gender}], {person}"
       # pp. 37, 112: «كَ = ضمير الخطاب (Pronoun of Address) and the مفعول به (Object).»

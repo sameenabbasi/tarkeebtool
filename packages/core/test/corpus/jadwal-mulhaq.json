@@ -1,0 +1,21 @@
+{
+  "id": "jadwal-mulhaq",
+  "source": {
+    "work": "src/jadwal",
+    "locator": "1:29 (shamela.ws/book/22916/14)"
+  },
+  "example": "ex01",
+  "same_sentence": false,
+  "patch": [
+    {
+      "word": 3,
+      "attrs": {
+        "attr/irab_sign": "ya",
+        "attr/number": "mulhaq_bi_jam_mudhakkar"
+      }
+    }
+  ],
+  "note": "From «(العالمين) مضاف إليه مجرور وعلامة الجر الياء لأنه ملحق بجمع المذكر السالم» (on Q 1:2), as docs/sarf-research.md §2 quotes it from Shamela (not read from a page image); checked on ex01's مضاف إليه recorded as attached to the sound masculine plural, with الياء for its sign. «وعلامة الجر» against our «وعلامة جره» is a gap jadwal-word-formulas already lists.",
+  "irab": ["مضاف إليه مجرور", "الياء لأنه ملحق بجمع المذكر السالم"],
+  "gaps": []
+}

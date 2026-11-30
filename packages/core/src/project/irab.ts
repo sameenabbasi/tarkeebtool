@@ -11,6 +11,11 @@
  * which template applies. It says what the learner recorded and what follows from their tree:
  * «مرفوع» and a sign only when recorded, «في محل …» only for a word settled as built (recorded,
  * or of a class that always is). It adds no analysis.
+ *
+ * What decides a sign is said after it (al-Jadwal's split, docs/HANDOFF-sarf.md §6): where it
+ * sits, «نيابة عن» the state's original sign (by `IrabStyle`), and «لأنه …» the word's declension
+ * class, only when the recorded facts settle that class and it allows the recorded sign. The rest
+ * of a word's form is the «الصرف» section's (`sarf.ts`).
  */
 
 import { complexityOf, segmentWord, surfaceText } from '../model/derive.ts';
@@ -25,11 +30,19 @@ import {
   particleOf,
   proseLabel,
   qualifierOf,
+  registry,
   relationTypeOf,
   rootClass,
   slugOf,
   termLabel,
 } from '../registry/index.ts';
+import {
+  allowsSign,
+  declensionOf,
+  isSubstitute,
+  originalSign,
+  type State,
+} from '../sarf/declension.ts';
 import { stripMarks } from '../text/arabic.ts';
 import { analysisFacts, type GroupFacts, type RelationFact, type WordFacts } from './facts.ts';
 import { fill } from './fill.ts';
@@ -46,12 +59,14 @@ export const IRAB_TEMPLATES: Record<string, readonly string[]> = {
   no_text: [],
   more: ['text'],
   in_place: ['position'],
-  murab: ['role', 'state', 'gov', 'sign', 'niyaba'],
-  sign: ['state_noun', 'sign', 'sign_kind', 'reason'],
+  murab: ['role', 'state', 'gov', 'sign', 'because'],
+  sign: ['state_noun', 'sign', 'sign_kind', 'place', 'original', 'reason'],
+  place: ['place', 'reason'],
+  because: ['decl', 'cause'],
   mabni: ['bina', 'bina_reason', 'place', 'role'],
   mabni_bare: ['bina', 'bina_reason', 'role'],
   particle: ['label', 'bina', 'bina_reason'],
-  verb: ['class', 'voice', 'bina', 'bina_reason', 'state', 'gov', 'sign'],
+  verb: ['class', 'voice', 'bina', 'bina_reason', 'state', 'gov', 'sign', 'because'],
   gov_word: ['word'],
   gov_named: ['label'],
   implicit: ['class', 'kind', 'necessity'],
@@ -79,6 +94,18 @@ export const IRAB_TEMPLATES: Record<string, readonly string[]> = {
   or: [],
 };
 
+/**
+ * How much the iʿrāb says after a substitute sign: a style, not a fact (docs/sarf-research.md §2).
+ */
+export interface IrabStyle {
+  /**
+   * «نيابة عن» the state's original sign: `vowel` (the default) only where a vowel stands for a
+   * vowel, as Darwīsh, al-Rājiḥī and al-Naḥw al-Wāḍiḥ write it («وعلامة جره الفتحة نيابة عن
+   * الكسرة»); `always` after every substitute, as Ibn Qāsim does; `never`, as al-Jadwal.
+   */
+  niyaba?: 'vowel' | 'always' | 'never';
+}
+
 export interface IrabLine {
   /** The leaf or implicit node the line describes, the group for a group sentence, or the choice for a note. */
   nodeId: Id;
@@ -99,10 +126,19 @@ const attrLabel = (attr: string, value: string | string[] | undefined) =>
 const isPlace = (p: Position | undefined): p is Exclude<Position, 'none'> =>
   p !== undefined && p !== 'none';
 
-export function irab(doc: AnalysisDoc, spec: ViewSpec | View = {}): IrabLine[] {
+/** Is a sign a vowel, a letter or a deletion (attr/irab_sign `form`)? */
+const signForm = (sign: string | undefined) =>
+  sign ? findValue(attributeOf('attr/irab_sign')?.values, sign)?.form : undefined;
+
+export function irab(
+  doc: AnalysisDoc,
+  spec: ViewSpec | View = {},
+  style: IrabStyle = {},
+): IrabLine[] {
   const view = 'resolve' in spec ? spec : makeView(doc, spec);
   const facts = analysisFacts(view);
   const s = styleOf(IRAB_PROJECTION);
+  const niyaba = style.niyaba ?? 'vowel';
 
   const inPlace = (p: Exclude<Position, 'none'>) =>
     s.t('in_place', { position: attrLabel('attr/position', p) ?? p });
@@ -241,6 +277,49 @@ export function irab(doc: AnalysisDoc, spec: ViewSpec | View = {}): IrabLine[] {
     return classAncestry(n.wordClass).some((c) => classOf(c)?.mabni) ? 'mabni' : undefined;
   };
 
+  /**
+   * «نيابة عن الكسرة»: the state's original sign, when the style says it for this substitute. A
+   * sign no declension class takes in that state (السكون for رفع) stands for nothing: it is said
+   * bare, and the advisory notes it.
+   */
+  const standsFor = (state: State, sign: string) => {
+    if (niyaba === 'never' || !isSubstitute(state, sign)) return undefined;
+    if (!registry.declensions.some((d) => allowsSign(d, state, sign))) return undefined;
+    const original = originalSign(state);
+    if (niyaba === 'vowel' && (signForm(sign) !== 'vowel' || signForm(original) !== 'vowel'))
+      return undefined;
+    return attrLabel('attr/irab_sign', original);
+  };
+
+  /**
+   * «لأنه ملحق بجمع المذكر السالم»: why the recorded sign is a substitute, from the word's own
+   * facts (declensions.yaml). Said only when they settle the class and it allows that sign: never a
+   * reason that contradicts what was recorded. A cause follows where the class has one recorded.
+   */
+  const because = (w: WordFacts, state: State, sign: string) => {
+    if (!isSubstitute(state, sign)) return undefined;
+    const hit = declensionOf(view, w.id, state);
+    if (!hit?.certain || allowsSign(hit.decl, state, sign) !== true) return undefined;
+    const decl = s.label(hit.decl.id);
+    if (!decl) return undefined;
+    const causeAttr = s.word('cause', hit.decl.id);
+    return s.t('because', {
+      decl,
+      cause: causeAttr ? valueSaid(causeAttr, w.node.attrs?.[causeAttr]) : undefined,
+    });
+  };
+
+  /** Where the sign sits, and why a deleted letter went: «على الألف المحذوفة لالتقاء الساكنين». */
+  const placeOf = (a: NonNullable<Node['attrs']>) => {
+    const id = a['attr/sign_place'];
+    const place = valueSaid('attr/sign_place', id);
+    if (!place || typeof id !== 'string') return undefined;
+    return s.t('place', {
+      place,
+      reason: s.word('deleted', id) ? attrLabel('attr/hadhf_reason', a['attr/hadhf_reason']) : '',
+    });
+  };
+
   const wordLine = (w: WordFacts): IrabLine => {
     const n = w.node;
     const c = w.carried;
@@ -252,21 +331,25 @@ export function irab(doc: AnalysisDoc, spec: ViewSpec | View = {}): IrabLine[] {
     const bina = attrLabel('attr/bina_marker', a['attr/bina_marker']);
     const binaReason = bina ? attrLabel('attr/bina_reason', a['attr/bina_reason']) : undefined;
     const particle = n.kind === 'leaf' ? particleFor(n, c?.role) : undefined;
-    const state = str('attr/inflection_state');
+    const state = str('attr/inflection_state') as State | undefined;
     const stateWord = state ? s.word('state', state) : undefined;
+    const signId = str('attr/irab_sign');
+    // «لأنه …» from the word's facts; else, for an analysis that recorded the deprecated
+    // attr/niyaba, today's wording: its reason, and no «نيابة عن».
+    const reason = state && signId ? because(w, state, signId) : undefined;
+    const legacy = reason ? undefined : valueSaid('attr/niyaba', a['attr/niyaba']);
     const sign =
-      state && str('attr/irab_sign')
+      state && signId
         ? s.t('sign', {
             state_noun: s.word('state_noun', state),
-            sign: attrLabel('attr/irab_sign', a['attr/irab_sign']),
-            sign_kind: s.word(
-              'sign_kind',
-              str('attr/irab_sign') as string,
-              str('attr/inflection_kind') ?? '',
-            ),
+            sign: attrLabel('attr/irab_sign', signId),
+            sign_kind: s.word('sign_kind', signId, str('attr/inflection_kind') ?? ''),
+            place: placeOf(a),
+            original: legacy ? undefined : standsFor(state, signId),
             reason: valueSaid('attr/taqdir_reason', a['attr/taqdir_reason']),
           })
         : undefined;
+    const becauseSaid = reason ?? (legacy ? s.t('because', { decl: legacy }) : undefined);
     const role = c?.role ? `${s.label(c.role)}${s.label(c.role) ? quals(c) : ''}` : '';
     const parts: string[] = [];
 
@@ -302,6 +385,7 @@ export function irab(doc: AnalysisDoc, spec: ViewSpec | View = {}): IrabLine[] {
             state: stateWord,
             gov: stateWord ? governorOf(w, state) : undefined,
             sign,
+            because: becauseSaid,
           }),
         );
       // A verb's role is its class unless it is another one (فعل ناقص، فعل القسم).
@@ -345,7 +429,7 @@ export function irab(doc: AnalysisDoc, spec: ViewSpec | View = {}): IrabLine[] {
               // A مجرور names its حرف جر from the tree; any other governor needs the state said.
               gov: stateWord || c.role === 'role/majrur' ? governorOf(w, state) : undefined,
               sign,
-              niyaba: valueSaid('attr/niyaba', a['attr/niyaba']),
+              because: becauseSaid,
             }),
           );
       }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeView } from '../src/model/view.ts';
 import { analysisFacts } from '../src/project/facts.ts';
-import { irab } from '../src/project/irab.ts';
+import { type IrabStyle, irab } from '../src/project/irab.ts';
 import { exampleNames, loadExample } from './examples.ts';
 
 const text = (name: string, readingId?: string) =>
@@ -331,6 +331,193 @@ describe("word-by-word i'rab (spec §10.5)", () => {
         }
       }
     }
+  });
+});
+
+/** An example with one node's attributes changed (undefined removes one); that node's line. */
+const lineWith = (
+  name: string,
+  nodeId: string,
+  attrs: Record<string, string | undefined>,
+  style?: IrabStyle,
+) => {
+  const doc = loadExample(name);
+  const id = `${name}:${nodeId}`;
+  const n = doc.nodes[id];
+  if (n?.kind !== 'leaf') throw new Error(`${id} is not a leaf`);
+  const next: Record<string, string | string[]> = { ...n.attrs };
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === undefined) delete next[k];
+    else next[k] = v;
+  }
+  n.attrs = next;
+  return irab(doc, {}, style).find((l) => l.nodeId === id)?.text ?? '';
+};
+
+/** ex01's مضاف إليه recorded as a diptote, with its sign in جر. */
+const diptote = (sign: string, more: Record<string, string | undefined> = {}, style?: IrabStyle) =>
+  lineWith(
+    'ex01',
+    'n4',
+    {
+      'attr/irab_sign': sign,
+      'attr/number': 'mufrad',
+      'attr/sarf': 'mamnu',
+      'attr/mani_sarf': 'alamiyya_ujma',
+      ...more,
+    },
+    style,
+  );
+
+/** ex08's first يَنْبُتْ (after لم) in a word form of the five verbs (#3, They M3+). */
+const fiveVerbs = (attrs: Record<string, string>) =>
+  lineWith('ex08', 'n21', {
+    'attr/person': 'ghaib',
+    'attr/gender': 'mudhakkar',
+    'attr/number': 'jam',
+    ...attrs,
+  });
+
+describe("i'rab: what decides the sign (docs/HANDOFF-sarf.md §6)", () => {
+  it('a substitute sign says «لأنه …» from the word’s own facts: al-Jadwal 1:29', () => {
+    expect(
+      lineWith('ex01', 'n4', {
+        'attr/irab_sign': 'ya',
+        'attr/number': 'mulhaq_bi_jam_mudhakkar',
+      }),
+    ).toBe('النَّحْوِ: مضاف إليه مجرور وعلامة جره الياء لأنه ملحق بجمع المذكر السالم.');
+    expect(lineWith('ex01', 'n2', { 'attr/irab_sign': 'alif', 'attr/number': 'muthanna' })).toBe(
+      'الطَّالِبُ: فاعل مرفوع وعلامة رفعه الألف لأنه مثنى.',
+    );
+    expect(
+      lineWith('ex01', 'n3', {
+        'attr/irab_sign': 'kasra',
+        'attr/number': 'jam_muannath_salim',
+      }),
+    ).toBe(
+      'كِتَابَ: مفعول به منصوب وعلامة نصبه الكسرة الظاهرة نيابة عن الفتحة لأنه جمع مؤنث سالم، وهو مضاف.',
+    );
+    // The five nouns are a closed list: only a word recorded as one of them.
+    expect(
+      lineWith('ex01', 'n2', {
+        'attr/irab_sign': 'waw',
+        'attr/number': 'mufrad',
+        'attr/lexgroup': 'lex/asma_khamsa',
+      }),
+    ).toBe('الطَّالِبُ: فاعل مرفوع وعلامة رفعه الواو لأنه من الأسماء الخمسة.');
+  });
+
+  it('a diptote says its recorded cause: Darwish 1:99', () => {
+    expect(diptote('fatha')).toBe(
+      'النَّحْوِ: مضاف إليه مجرور وعلامة جره الفتحة الظاهرة نيابة عن الكسرة لأنه ممنوع من الصرف للعلمية والعجمة.',
+    );
+    expect(diptote('fatha', { 'attr/mani_sarf': undefined })).toBe(
+      'النَّحْوِ: مضاف إليه مجرور وعلامة جره الفتحة الظاهرة نيابة عن الكسرة لأنه ممنوع من الصرف.',
+    );
+    // With أل or as مضاف the kasra returns: the original sign needs no reason.
+    expect(diptote('kasra')).toBe('النَّحْوِ: مضاف إليه مجرور وعلامة جره الكسرة الظاهرة.');
+  });
+
+  it('never gives a reason the recorded facts do not settle, or one that contradicts the sign', () => {
+    // A sign the class does not take: no «لأنه».
+    expect(diptote('ya')).toBe('النَّحْوِ: مضاف إليه مجرور وعلامة جره الياء.');
+    // The number is not recorded, so the dual and the plurals are still open: no «لأنه».
+    expect(diptote('fatha', { 'attr/number': undefined })).toBe(
+      'النَّحْوِ: مضاف إليه مجرور وعلامة جره الفتحة الظاهرة نيابة عن الكسرة.',
+    );
+    // A class the books do not explain is not said (the weak-ending مضارع).
+    expect(
+      lineWith('ex08', 'n21', {
+        'attr/person': 'ghaib',
+        'attr/gender': 'mudhakkar',
+        'attr/number': 'mufrad',
+        'attr/ending': 'mutall_waw',
+        'attr/inflection_state': 'jazm',
+        'attr/irab_sign': 'hadhf_harf_illa',
+      }),
+    ).toBe('يَنْبُتْ: فعل مضارع مجزوم بـ«لَمْ» وعلامة جزمه حذف حرف العلة.');
+    // A sign no class takes in that state stands for nothing.
+    expect(lineWith('ex01', 'n2', { 'attr/irab_sign': 'sukun' })).toBe(
+      'الطَّالِبُ: فاعل مرفوع وعلامة رفعه السكون الظاهر.',
+    );
+  });
+
+  it('the five verbs say why, on the verb’s line, from its word form', () => {
+    expect(fiveVerbs({ 'attr/inflection_state': 'rafa', 'attr/irab_sign': 'thubut_nun' })).toBe(
+      'يَنْبُتْ: فعل مضارع مرفوع وعلامة رفعه ثبوت النون لأنه من الأفعال الخمسة.',
+    );
+    expect(fiveVerbs({ 'attr/inflection_state': 'jazm', 'attr/irab_sign': 'hadhf_nun' })).toBe(
+      'يَنْبُتْ: فعل مضارع مجزوم بـ«لَمْ» وعلامة جزمه حذف النون لأنه من الأفعال الخمسة.',
+    );
+    // #1 (He) is not one of them: no reason, whatever sign was recorded.
+    expect(
+      fiveVerbs({
+        'attr/number': 'mufrad',
+        'attr/inflection_state': 'rafa',
+        'attr/irab_sign': 'thubut_nun',
+      }),
+    ).toBe('يَنْبُتْ: فعل مضارع مرفوع وعلامة رفعه ثبوت النون.');
+  });
+
+  it('says where the sign sits, and why a deleted letter went', () => {
+    const hidden = { 'attr/inflection_kind': 'muqaddar', 'attr/taqdir_reason': 'taadhdhur' };
+    expect(lineWith('ex01', 'n2', { ...hidden, 'attr/sign_place': 'alif' })).toBe(
+      'الطَّالِبُ: فاعل مرفوع وعلامة رفعه الضمة المقدرة على الألف منع من ظهورها التعذر.',
+    );
+    // Darwish 1:88: «على الألف المحذوفة لالتقاء الساكنين».
+    expect(
+      lineWith('ex01', 'n2', {
+        ...hidden,
+        'attr/sign_place': 'alif_mahdhufa',
+        'attr/hadhf_reason': 'iltiqa_sakinayn',
+      }),
+    ).toBe(
+      'الطَّالِبُ: فاعل مرفوع وعلامة رفعه الضمة المقدرة على الألف المحذوفة لالتقاء الساكنين منع من ظهورها التعذر.',
+    );
+    // The reason belongs to a deleted letter; a place that names none does not take it.
+    expect(
+      lineWith('ex01', 'n2', {
+        ...hidden,
+        'attr/sign_place': 'alif',
+        'attr/hadhf_reason': 'iltiqa_sakinayn',
+      }),
+    ).not.toContain('لالتقاء');
+    // al-Naḥw al-Taṭbīqī p. 37: a visible sign may name its place too.
+    expect(lineWith('ex01', 'n3', { 'attr/sign_place': 'akhir' })).toBe(
+      'كِتَابَ: مفعول به منصوب وعلامة نصبه الفتحة الظاهرة على آخره، وهو مضاف.',
+    );
+  });
+
+  it('«نيابة عن»: by default only a vowel for a vowel; a style says it always, or never', () => {
+    const mulhaq = { 'attr/irab_sign': 'ya', 'attr/number': 'mulhaq_bi_jam_mudhakkar' };
+    expect(lineWith('ex01', 'n4', mulhaq)).not.toContain('نيابة');
+    expect(lineWith('ex01', 'n4', mulhaq, { niyaba: 'vowel' })).not.toContain('نيابة');
+    // Ibn Qāsim p. 28: «وعلامة رفعه الواو نيابة عن الضمة، لأنه جمع مذكر سالم».
+    expect(lineWith('ex01', 'n4', mulhaq, { niyaba: 'always' })).toBe(
+      'النَّحْوِ: مضاف إليه مجرور وعلامة جره الياء نيابة عن الكسرة لأنه ملحق بجمع المذكر السالم.',
+    );
+    expect(diptote('fatha', {}, { niyaba: 'always' })).toContain('الفتحة الظاهرة نيابة عن الكسرة');
+    // al-Jadwal never says it.
+    expect(diptote('fatha', {}, { niyaba: 'never' })).toBe(
+      'النَّحْوِ: مضاف إليه مجرور وعلامة جره الفتحة الظاهرة لأنه ممنوع من الصرف للعلمية والعجمة.',
+    );
+    // An original sign stands for nothing, whatever the style.
+    expect(lineWith('ex01', 'n4', {}, { niyaba: 'always' })).not.toContain('نيابة');
+  });
+
+  it('an analysis that recorded the deprecated attr/niyaba keeps its wording; facts come first', () => {
+    // Today's wording: the recorded reason, and no «نيابة عن» (the pins above).
+    expect(
+      lineWith('ex01', 'n4', { 'attr/irab_sign': 'fatha', 'attr/niyaba': 'mamnu_min_sarf' }),
+    ).toBe('النَّحْوِ: مضاف إليه مجرور وعلامة جره الفتحة الظاهرة لأنه ممنوع من الصرف.');
+    // A verb now says it too.
+    expect(fiveVerbs({ 'attr/niyaba': 'af_al_khamsa', 'attr/number': 'mufrad' })).toBe(
+      'يَنْبُتْ: فعل مضارع لأنه من الأفعال الخمسة.',
+    );
+    // Where the facts settle the class, they are said instead.
+    expect(diptote('fatha', { 'attr/niyaba': 'mamnu_min_sarf' })).toBe(
+      'النَّحْوِ: مضاف إليه مجرور وعلامة جره الفتحة الظاهرة نيابة عن الكسرة لأنه ممنوع من الصرف للعلمية والعجمة.',
+    );
   });
 });
 

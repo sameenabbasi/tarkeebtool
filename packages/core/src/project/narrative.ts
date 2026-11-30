@@ -1,7 +1,8 @@
 /**
  * The tarkīb narrative (spec §10.6, registry `proj/tarkib_narrative_en`): every word with its
  * label and English gloss, then one sentence per join, bottom-up, ending with the sentence's
- * name, in the formulas of *Solving Tarkeeb*. A verb is described by tense, voice and word form;
+ * name, in the formulas of *Solving Tarkeeb*. A verb is described by tense, voice, the bāb of
+ * an enhanced form (the book never names a simple one) and word form;
  * a جار ومجرور is «Connected with» what it attaches to; a clause names itself and then «in turn
  * becomes» its role; a group is the part «of» the word it belongs to. The other ways of
  * analysing a part are noted at the end.
@@ -18,6 +19,7 @@ import type { AnalysisDoc, CompositionNode, Id, Node, Segment, TermId } from '..
 import { makeView, type View, type ViewChild, type ViewSpec } from '../model/view.ts';
 import {
   attributeOf,
+  babOf,
   categoryOf,
   classAncestry,
   facetOf,
@@ -37,8 +39,10 @@ export const NARRATIVE_PROJECTION = 'proj/tarkib_narrative_en';
 export const NARRATIVE_TEMPLATES: Record<string, readonly string[]> = {
   term: ['label', 'gloss'],
   leaf: ['word', 'term'],
-  verb: ['word', 'tense', 'voice', 'gloss', 'sigha', 'sigha_gloss', 'role'],
+  verb: ['word', 'tense', 'voice', 'gloss', 'bab', 'sigha', 'sigha_gloss', 'role'],
   verb_gloss: ['voice', 'tense'],
+  bab: ['label'],
+  bab_sigha: ['label'],
   sigha: ['number', 'gender', 'person'],
   sigha_gloss: ['number', 'gender', 'person'],
   leaf_two: ['word', 'class', 'role'],
@@ -171,11 +175,17 @@ export function narrative(doc: AnalysisDoc, spec: ViewSpec | View = {}): Narrati
     const parts = attributeOf('attr/sigha')?.label_parts;
     const key = number ? sighaNumber(number) : undefined;
     const known = !!key && !!person && (!!gender || person === 'mutakallim');
+    // «on بَابُ الْإِفْعَالِ»: an enhanced form, by the book's own name for it (school/tarkib).
+    const form = babOf(str('attr/verb_form'));
     return s.t('verb', {
       word,
       tense: s.label(cls),
       voice: voice.ar,
       gloss: capital(s.t('verb_gloss', { voice: voice.en, tense: s.gloss(cls) })),
+      bab:
+        form?.kind === 'mazid'
+          ? s.t(known ? 'bab_sigha' : 'bab', { label: s.label(form.id) })
+          : undefined,
       sigha: known
         ? s.t('sigha', {
             number: parts?.number?.[key],
