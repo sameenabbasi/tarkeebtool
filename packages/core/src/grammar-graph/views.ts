@@ -22,6 +22,7 @@ import {
   ORIGIN_EN,
   overviewGraph,
 } from './model.ts';
+import { sarfCounts, sarfGraph } from './sarf.ts';
 import { focusSummary, graphTermOf } from './uses.ts';
 
 /** The graph a view draws. `open` applies to the map and the focus view. */
@@ -29,6 +30,7 @@ export function viewGraph(view: GraphView, open?: MapOpen): Graph {
   if (view.kind === 'map') return grammarGraph(open);
   if (view.kind === 'overview') return overviewGraph();
   if (view.kind === 'focus') return focusGraph(view.id, open);
+  if (view.kind === 'sarf') return sarfGraph();
   const cx = constructionOf(view.id);
   if (!cx) throw new Error(`Unknown construction: ${view.id}`);
   return constructionGraph(cx);
@@ -38,7 +40,7 @@ export interface ViewText {
   title: string;
   /** Explanation lines under the title. */
   subtitle: string[];
-  legend: 'grammar' | 'overview' | null;
+  legend: 'grammar' | 'overview' | 'sarf' | null;
   links: [label: string, to: GraphView][];
 }
 
@@ -97,7 +99,10 @@ export function viewText(view: GraphView): ViewText {
         'Hover a node for its ID and definition; click a construction to open its own diagram.',
       ],
       legend: 'grammar',
-      links: [['Overview', { kind: 'overview' }]],
+      links: [
+        ['Overview', { kind: 'overview' }],
+        ['Word forms', { kind: 'sarf' }],
+      ],
     };
   if (view.kind === 'overview')
     return {
@@ -108,7 +113,26 @@ export function viewText(view: GraphView): ViewText {
         'Word classes fold into their category (حرف, فعل…). Click a construction to open its own diagram.',
       ],
       legend: 'overview',
-      links: [['Full grammar map', { kind: 'map' }]],
+      links: [
+        ['Full grammar map', { kind: 'map' }],
+        ['Word forms', { kind: 'sarf' }],
+      ],
+    };
+  if (view.kind === 'sarf')
+    return {
+      title: `Word forms (ṣarf) — ${registryLabel()}`,
+      subtitle: [
+        sarfCounts(),
+        'Three bands, each read right to left: verbs (فعل) → simple and enhanced → the verb forms, each its model verb with its letter or numeral;',
+        'nouns (اسم) → underived, source noun, derived → the word classes of each kind;',
+        'each declension class → its sign in each state, in the state’s colour; an attached class (ملحق) points to the class whose signs it takes.',
+        'Hover a node for its ID and notes.',
+      ],
+      legend: 'sarf',
+      links: [
+        ['Full grammar map', { kind: 'map' }],
+        ['Overview', { kind: 'overview' }],
+      ],
     };
   if (view.kind === 'focus') {
     const t = graphTermOf(view.id);
@@ -151,13 +175,14 @@ export function viewText(view: GraphView): ViewText {
 export function viewFile(view: GraphView): string {
   if (view.kind === 'map') return 'grammar.svg';
   if (view.kind === 'overview') return 'overview.svg';
+  if (view.kind === 'sarf') return 'sarf.svg';
   if (view.kind === 'focus')
     return `focus/${graphTermOf(view.id)?.kind ?? 'term'}-${slugOf(view.id)}.svg`;
   return `constructions/${slugOf(view.id)}.svg`;
 }
 
-/** Resolves a link from one view's drawing to another view. */
-export type ViewLink = (to: GraphView, from: GraphView) => string;
+/** Resolves a link from one view's drawing to another view; undefined draws no link. */
+export type ViewLink = (to: GraphView, from: GraphView) => string | undefined;
 
 /** Links between the files of the `npm run graph` folder (constructions and focus views sit in subfolders). */
 export const fileLink: ViewLink = (to, from) => {

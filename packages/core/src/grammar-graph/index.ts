@@ -45,10 +45,19 @@ export {
   roleNodeOf,
 } from './model.ts';
 export {
+  derivationOf,
+  SARF_BANDS,
+  SARF_STATES,
+  sarfCounts,
+  sarfGraph,
+  signLabel,
+} from './sarf.ts';
+export {
   DASH as GRAPH_DASH,
   type GraphSvgOptions,
   graphSvg,
   type LegendEntry as GraphLegendEntry,
+  type LegendVariant as GraphLegendVariant,
   labelColour as graphLabelColour,
   legendRows as graphLegend,
   nodeStyle as graphNodeStyle,

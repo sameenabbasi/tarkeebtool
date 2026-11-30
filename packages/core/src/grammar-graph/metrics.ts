@@ -53,6 +53,10 @@ export const AR_PX: Record<GraphNodeKind, number> = {
   any: 16,
   ref: 15,
   family: 17,
+  bab: 17,
+  branch: 17,
+  decl: 17,
+  sign: 15,
 };
 export const EN_PX = 11;
 export const SUB_PX = 10;
@@ -68,6 +72,10 @@ const EN_WRAP: Record<GraphNodeKind, number> = {
   any: 140,
   ref: 140,
   family: 170,
+  bab: 150,
+  branch: 150,
+  decl: 170,
+  sign: 110,
 };
 
 export interface Box {

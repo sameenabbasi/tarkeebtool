@@ -1,8 +1,8 @@
 /**
  * The grammar registry (spec §12) as a graph: the model behind `npm run graph` (SVG files) and the
- * app's Grammar map. Four views: the whole map, the constructions overview, one construction and
- * one term's links (the focus view, `focus.ts`). Pure: no layout here (see `elk.ts`), no drawing
- * (see `svg.ts`).
+ * app's Grammar map. Five views: the whole map, the constructions overview, one construction, one
+ * term's links (the focus view, `focus.ts`) and word forms (the Ṣarf view, `sarf.ts`). Pure: no
+ * layout here (see `elk.ts`), no drawing (see `svg.ts`).
  */
 import { cmMax, cmOrder, cmRequired, contentModel } from '../advise/contentModel.ts';
 import { type Case, caseColours, caseOfPosition, gold, semantic } from '../colour/tokens.ts';
@@ -26,18 +26,35 @@ import {
 // Graph model
 // ---------------------------------------------------------------------------------------------
 
-/** What a click on a construction opens: one of the views. `focus`: one term and its links. */
+/**
+ * What a click on a construction opens: one of the views. `focus`: one term and its links;
+ * `sarf`: word forms (verb forms, kinds of noun, declension classes).
+ */
 export type GraphView =
   | { kind: 'map' }
   | { kind: 'overview' }
   | { kind: 'construction'; id: string }
-  | { kind: 'focus'; id: string };
+  | { kind: 'focus'; id: string }
+  | { kind: 'sarf' };
 
 /**
  * `ref` stands in for a construction a role accepts, so the drawing stays acyclic. `family` is a
- * role family folded into one node (the app's map, until it is opened).
+ * role family folded into one node (the app's map, until it is opened). The Ṣarf view's own:
+ * `bab` a verb form (its model verb), `branch` a kind a class divides into (مجرد / مزيد; جامد /
+ * مصدر / مشتق), `decl` a declension class, `sign` its sign in one state.
  */
-export type GraphNodeKind = 'cx' | 'role' | 'cat' | 'class' | 'any' | 'ref' | 'family';
+export type GraphNodeKind =
+  | 'cx'
+  | 'role'
+  | 'cat'
+  | 'class'
+  | 'any'
+  | 'ref'
+  | 'family'
+  | 'bab'
+  | 'branch'
+  | 'decl'
+  | 'sign';
 export type GraphLine = 'solid' | 'dashed' | 'dotted';
 
 export interface GNode {
@@ -70,6 +87,11 @@ export interface GNode {
   term?: string;
   /** Focus view only: the dashed stand-in for an empty side ("Takes nothing"); not clickable. */
   placeholder?: boolean;
+  /**
+   * Ṣarf view only: the verb form (a `bab/` id) whose principal parts a click opens, in a side
+   * panel (a sheet on a phone).
+   */
+  bab?: string;
 }
 
 export interface GEdge {
@@ -85,8 +107,11 @@ export interface GEdge {
 
 export interface GGroup {
   id: string;
-  /** `fills`: constructions that fill the same slot category; `family`: a role family. */
-  kind: 'fills' | 'family';
+  /**
+   * `fills`: constructions that fill the same slot category; `family`: a role family; `band`: one
+   * of the Ṣarf view's three bands (verb forms, kinds of noun, declension classes).
+   */
+  kind: 'fills' | 'family' | 'band';
   ar?: string;
   en?: string;
   members: string[];

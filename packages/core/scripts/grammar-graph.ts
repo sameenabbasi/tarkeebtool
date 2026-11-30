@@ -6,10 +6,12 @@
  *                            class) → word-class tree; roles grouped by family, coloured by case
  *   overview.svg             constructions and categories only, roles folded into edge labels
  *   constructions/<slug>.svg one per construction: its slots, what fills each, what else attaches
+ *   sarf.svg                 word forms: verb forms, kinds of noun, declension classes and their
+ *                            signs (docs/HANDOFF-sarf.md §7)
  *
  *   npm run graph                                  write docs/grammar-graph/
  *   npm run graph -- --out <dir>                   write somewhere else
- *   npm run graph -- --only grammar|overview|constructions
+ *   npm run graph -- --only grammar|overview|constructions|sarf
  *   npm run graph -- --embed-fonts                 embed Amiri (≈ +200 KB a file)
  *
  * Flow runs right to left, as Arabic reads. Construction nodes link to their own file.
@@ -27,6 +29,7 @@ import {
   graphSvg,
   layoutGraph,
   registry,
+  type ViewLink,
   viewFile,
   viewGraph,
 } from '../src/index.ts';
@@ -39,12 +42,15 @@ const engine: ElkEngine = {
   layout: (g) => elk.layout(g as ElkNode) as unknown as Promise<ElkNodeJson>,
 };
 
+/** Links between the files written here; the folder has no focus views, so none to one. */
+const link: ViewLink = (to, from) => (to.kind === 'focus' ? undefined : fileLink(to, from));
+
 async function write(dir: string, view: GraphView, fontCss: string) {
   const g = viewGraph(view);
   const lay = await layoutGraph(g, engine);
   const file = join(dir, viewFile(view));
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, graphSvg(view, lay, { link: fileLink, fontCss }));
+  writeFileSync(file, graphSvg(view, lay, { link, fontCss }));
   return g;
 }
 
@@ -61,6 +67,10 @@ const jobs: Record<string, (dir: string, fontCss: string) => Promise<string>> = 
     for (const cx of registry.constructions)
       await write(dir, { kind: 'construction', id: cx.id }, fontCss);
     return `${join(dir, 'constructions')}/: ${registry.constructions.length} constructions`;
+  },
+  async sarf(dir, fontCss) {
+    const g = await write(dir, { kind: 'sarf' }, fontCss);
+    return `${join(dir, 'sarf.svg')}: ${g.nodes.length} nodes, ${g.edges.length} edges, ${g.groups.length} bands`;
   },
 };
 

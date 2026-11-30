@@ -96,20 +96,8 @@ export function toElk(g: Graph): ElkInput {
     return { id: n.id, width: b.w, height: b.h };
   };
   const byId = new Map(g.nodes.map((n) => [n.id, n]));
-  const children: ElkNodeJson[] = [
-    ...g.nodes.filter((n) => !inGroup.has(n.id)).map(leaf),
-    ...g.groups.map((gr) => ({
-      id: gr.id,
-      layoutOptions: {
-        'elk.padding': `[top=${GROUP_TITLE},left=14,bottom=14,right=14]`,
-        'elk.nodeSize.constraints': 'MINIMUM_SIZE',
-        'elk.nodeSize.minimum': `(${Math.ceil(groupTitleWidth(gr) * 1.1) + 32}, 0)`,
-      },
-      children: gr.members.map((id) => leaf(byId.get(id) as GNode)),
-    })),
-  ];
   const labels = new Map<string, string[]>();
-  const edges: ElkEdgeJson[] = g.edges.map((e, i) => {
+  const edgeJson = (e: GEdge, i: number): ElkEdgeJson => {
     const id = `e${i}`;
     const out: ElkEdgeJson = { id, sources: [e.source], targets: [e.target] };
     if (e.label) {
@@ -121,7 +109,7 @@ export function toElk(g: Graph): ElkInput {
       ];
     }
     return out;
-  });
+  };
   const options: Record<string, string> = {
     'elk.algorithm': 'layered',
     'elk.direction': g.direction,
@@ -140,9 +128,42 @@ export function toElk(g: Graph): ElkInput {
     'elk.layered.considerModelOrder.strategy': g.keepOrder ? 'NODES_AND_EDGES' : 'NONE',
     'elk.randomSeed': '1',
   };
-  if (g.groups.length) options['elk.hierarchyHandling'] = 'INCLUDE_CHILDREN';
   if (g.keepOrder) options['elk.layered.crossingMinimization.forceNodeModelOrder'] = 'true';
-  return { root: { id: 'root', layoutOptions: options, children, edges }, boxes, labels };
+  // Groups are laid out with their members in one pass (INCLUDE_CHILDREN), which ELK allows only
+  // without model order. A graph that keeps its order and has groups (the Ṣarf view's bands) lays
+  // each group out on its own instead, with the same options: its edges must stay inside it.
+  const separate = Boolean(g.keepOrder && g.groups.length);
+  if (g.groups.length && !separate) options['elk.hierarchyHandling'] = 'INCLUDE_CHILDREN';
+  const groupOf = new Map(g.groups.flatMap((gr) => gr.members.map((m) => [m, gr.id] as const)));
+  const groupEdges = new Map<string, ElkEdgeJson[]>();
+  const rootEdges: ElkEdgeJson[] = [];
+  g.edges.forEach((e, i) => {
+    const inside = separate ? groupOf.get(e.source) : undefined;
+    if (inside && groupOf.get(e.target) === inside) {
+      const list = groupEdges.get(inside) ?? [];
+      list.push(edgeJson(e, i));
+      groupEdges.set(inside, list);
+    } else rootEdges.push(edgeJson(e, i));
+  });
+  const children: ElkNodeJson[] = [
+    ...g.nodes.filter((n) => !inGroup.has(n.id)).map(leaf),
+    ...g.groups.map((gr) => ({
+      id: gr.id,
+      layoutOptions: {
+        ...(separate ? options : {}),
+        'elk.padding': `[top=${GROUP_TITLE},left=14,bottom=14,right=14]`,
+        'elk.nodeSize.constraints': 'MINIMUM_SIZE',
+        'elk.nodeSize.minimum': `(${Math.ceil(groupTitleWidth(gr) * 1.1) + 32}, 0)`,
+      },
+      children: gr.members.map((id) => leaf(byId.get(id) as GNode)),
+      ...(groupEdges.has(gr.id) ? { edges: groupEdges.get(gr.id) } : {}),
+    })),
+  ];
+  return {
+    root: { id: 'root', layoutOptions: options, children, edges: rootEdges },
+    boxes,
+    labels,
+  };
 }
 
 export function fromElk(g: Graph, input: ElkInput, res: ElkNodeJson): Layout {
@@ -150,31 +171,37 @@ export function fromElk(g: Graph, input: ElkInput, res: ElkNodeJson): Layout {
   const groupById = new Map(g.groups.map((gr) => [gr.id, gr]));
   const nodes: Placed[] = [];
   const groups: PlacedGroup[] = [];
+  // Edges sit at the root, or inside the group they belong to (`toElk`); `e<i>` is g.edges[i].
+  const placedEdges: ElkEdgeJson[] = [...(res.edges ?? [])];
   const visit = (k: ElkNodeJson) => {
     const n = byId.get(k.id);
     if (n) nodes.push({ node: n, box: input.boxes.get(n.id) as Box, x: k.x ?? 0, y: k.y ?? 0 });
     const gr = groupById.get(k.id);
     if (gr) groups.push({ group: gr, x: k.x ?? 0, y: k.y ?? 0, w: k.width ?? 0, h: k.height ?? 0 });
+    placedEdges.push(...(k.edges ?? []));
     for (const c of k.children ?? []) visit(c);
   };
   for (const c of res.children ?? []) visit(c);
-  const edges: PlacedEdge[] = (res.edges ?? []).map((e, i) => {
-    const pts = (e.sections ?? []).flatMap((s) => [
-      s.startPoint,
-      ...(s.bendPoints ?? []),
-      s.endPoint,
-    ]);
-    const l = e.labels?.[0];
-    const lines = input.labels.get(e.id);
-    return {
-      edge: g.edges[i] as GEdge,
-      points: pts,
-      label:
-        l && lines
-          ? { x: l.x ?? 0, y: l.y ?? 0, w: l.width ?? 0, h: l.height ?? 0, lines }
-          : undefined,
-    };
-  });
+  const index = (e: ElkEdgeJson) => Number(e.id.slice(1));
+  const edges: PlacedEdge[] = placedEdges
+    .sort((a, b) => index(a) - index(b))
+    .map((e) => {
+      const pts = (e.sections ?? []).flatMap((s) => [
+        s.startPoint,
+        ...(s.bendPoints ?? []),
+        s.endPoint,
+      ]);
+      const l = e.labels?.[0];
+      const lines = input.labels.get(e.id);
+      return {
+        edge: g.edges[index(e)] as GEdge,
+        points: pts,
+        label:
+          l && lines
+            ? { x: l.x ?? 0, y: l.y ?? 0, w: l.width ?? 0, h: l.height ?? 0, lines }
+            : undefined,
+      };
+    });
   return { w: res.width ?? 0, h: res.height ?? 0, nodes, groups, edges };
 }
 

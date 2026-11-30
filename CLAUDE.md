@@ -26,7 +26,7 @@ log: `docs/decisions.md`.
 - Single workspace: `npm run test -w @tarkeeb/core`
 - `npm run bench` — the canonical benchmark (core hot paths on the eight spec examples)
 - `npm run graph` — SVG graphs of the grammar registry into `docs/grammar-graph/` (`--embed-fonts`,
-  `--only grammar|overview|constructions`, `--out <dir>`); published at
+  `--only grammar|overview|constructions|sarf`, `--out <dir>`); published at
   https://tarkeeb.nasirk.ca/graph/ by every deploy. The same drawing is the app's interactive
   Grammar map (`/grammar`) and its Download SVG: the model, layout and SVG live in core
   `src/grammar-graph/`; the script is only the command line

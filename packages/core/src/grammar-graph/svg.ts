@@ -66,6 +66,22 @@ export function nodeStyle(n: Pick<GNode, 'kind' | 'colour' | 'head'>): NodeStyle
       return { fill: gold[50], stroke: gold[800], text: ink, rx: 12, width: 1.5 };
     case 'ref':
       return { fill: gold[100], stroke: gold[800], text: ink, rx: 4, width: 1.5 };
+    case 'bab':
+      return { fill: gold[50], stroke: gold[700], text: ink, rx: 4, width: 1.5 };
+    case 'branch':
+      return { fill: gold[100], stroke: gold[700], text: ink, rx: 999, width: 1.5 };
+    case 'decl':
+      return { fill: gold[100], stroke: gold[800], text: ink, rx: 10, width: 2 };
+    case 'sign': {
+      const c = caseColours[n.colour];
+      return {
+        fill: c.fill,
+        stroke: c.edge,
+        text: n.colour === 'none' ? ink : c.text,
+        rx: 4,
+        width: 1.5,
+      };
+    }
   }
 }
 
@@ -159,6 +175,7 @@ function edgeLabelSvg(e: PlacedEdge): string {
 
 function groupSvg(g: PlacedGroup): string {
   const cx = g.x + g.w / 2;
+  // A family and a band of the Ṣarf view look alike: a box of things that belong together.
   const fills = g.group.kind === 'fills';
   const ar = g.group.ar;
   return [
@@ -202,7 +219,7 @@ function enText(x: number, y: number, s: string, px: number, opts = ''): string 
 function header(
   title: string,
   subtitle: string[],
-  legend: 'grammar' | 'overview' | null,
+  legend: LegendVariant | null,
   links: [string, string][],
 ): Header {
   const out: string[] = [];
@@ -240,7 +257,7 @@ function header(
 function legendSvg(
   x0: number,
   y0: number,
-  variant: 'grammar' | 'overview',
+  variant: LegendVariant,
 ): { svg: string; w: number; h: number } {
   const ROW = 50;
   const out: string[] = [];
@@ -287,8 +304,11 @@ export interface LegendEntry {
   line?: GraphLine;
 }
 
+/** Which legend a view's header draws: the map's, the overview's or the Ṣarf view's. */
+export type LegendVariant = 'grammar' | 'overview' | 'sarf';
+
 /** The legend's rows (the SVG header draws them; the app's legend lists the same). */
-export function legendRows(variant: 'grammar' | 'overview'): [string, LegendEntry[]][] {
+export function legendRows(variant: LegendVariant): [string, LegendEntry[]][] {
   const node = (
     kind: GraphNodeKind,
     a: string,
@@ -303,6 +323,34 @@ export function legendRows(variant: 'grammar' | 'overview'): [string, LegendEntr
     title: '',
     dashed,
   });
+  if (variant === 'sarf')
+    return [
+      [
+        'Nodes',
+        [
+          { node: node('class', 'قسم'), label: 'word class (click for its links)' },
+          { node: node('branch', 'نوع'), label: 'the kinds it divides into' },
+          { node: node('bab', 'باب'), label: 'verb form: its model verb, letter or numeral' },
+          { node: node('decl', 'صنف'), label: 'declension class' },
+        ],
+      ],
+      [
+        'Signs by state',
+        [
+          { node: node('sign', 'رفع', 'raf'), label: 'rafʿ' },
+          { node: node('sign', 'نصب', 'nasb'), label: 'naṣb' },
+          { node: node('sign', 'جر', 'jarr'), label: 'jarr' },
+          { node: node('sign', 'جزم', 'jazm'), label: 'jazm' },
+        ],
+      ],
+      [
+        'Edges',
+        [
+          { line: 'solid', label: 'a kind of it · its sign in that state' },
+          { line: 'dashed', label: 'attached to: takes that class’s signs' },
+        ],
+      ],
+    ];
   return [
     [
       'Nodes',
@@ -431,7 +479,10 @@ export function graphSvg(view: GraphView, lay: Layout, opts: GraphSvgOptions): s
     t.title,
     t.subtitle,
     t.legend,
-    t.links.map(([label, to]) => [label, opts.link(to, view)]),
+    t.links.flatMap(([label, to]): [string, string][] => {
+      const href = opts.link(to, view);
+      return href ? [[label, href]] : [];
+    }),
   );
   const extra = view.kind === 'construction' ? footer(view.id, lay.w) : undefined;
   return svgDoc(
