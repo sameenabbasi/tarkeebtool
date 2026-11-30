@@ -65,6 +65,12 @@ test('cards screenshots', async ({ page: p }, info) => {
   await tile(p, 'قَرَأَ').tap();
   await fromMore(p, /^Inspector/);
   await shot(p, 'inspector-390');
+  // Its «الصرف» section: the ṣīgha grid at its compact size (docs/HANDOFF-sarf.md §3).
+  await p
+    .locator('[data-sheet]:not([inert])')
+    .getByRole('grid', { name: /^الصيغة/ })
+    .scrollIntoViewIfNeeded();
+  await shot(p, 'inspector-sarf-390');
   await close(p);
   await fromMore(p, /^Notes/);
   await shot(p, 'notes-390');

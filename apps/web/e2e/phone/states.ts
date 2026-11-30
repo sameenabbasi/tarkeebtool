@@ -104,6 +104,21 @@ export const STATES: State[] = [
     },
   },
   {
+    // The Inspector's sections (docs/HANDOFF-sarf.md §4): a مضارع's ṣīgha grid at its compact
+    // size, and the dictionary opened (its letter boxes).
+    name: 'inspector sections',
+    go: async (p) => {
+      await open(p, '/preview/examples/ex03');
+      await tile(p, 'أُقْسِمُ').tap();
+      await fromMore(p, /^Inspector/);
+      const sheet = p.getByRole('dialog', { name: /^Inspector/ });
+      await expect(sheet.getByRole('grid', { name: /^الصيغة/ })).toBeVisible();
+      await sheet.getByRole('button', { name: /^المعجم/ }).tap();
+      await expect(sheet.getByRole('region', { name: /^المعجم/ })).toBeVisible();
+      await settle(p);
+    },
+  },
+  {
     name: 'notes',
     go: async (p) => {
       await open(p, '/preview/examples/ex01');

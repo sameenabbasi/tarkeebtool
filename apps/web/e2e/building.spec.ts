@@ -151,6 +151,54 @@ test('the inspector: class, attributes, position override and an advisory overri
   await p.screenshot({ path: 'test-results/inspector.png', fullPage: true });
 });
 
+test('the inspector sections: a fact through a section, a cell through the ṣīgha grid', async ({
+  page: p,
+}) => {
+  await p.goto('/preview/examples/ex03');
+  await tile(p, 'أُقْسِمُ').click();
+  await p.getByRole('button', { name: 'Inspector' }).click();
+  const ins = p.getByRole('region', { name: 'Inspector for أُقْسِمُ' });
+  const sarf = ins.getByRole('region', { name: /^الصرف/ });
+  const grid = sarf.getByRole('grid', { name: /^الصيغة/ });
+  const cell = (n: number) => grid.getByRole('gridcell', { name: new RegExp(`^#${n},`) });
+  // Never pre-selected: nothing is recorded yet.
+  await expect(grid.getByRole('gridcell', { selected: true })).toHaveCount(0);
+  await cell(13).click();
+  await expect(cell(13)).toHaveAttribute('aria-selected', 'true');
+  // Keys move without choosing; Enter chooses. ← goes on in reading order (right to left).
+  await p.keyboard.press('ArrowUp');
+  await expect(cell(10)).toBeFocused();
+  await p.keyboard.press('ArrowLeft');
+  await expect(cell(11)).toBeFocused();
+  await expect(cell(13)).toHaveAttribute('aria-selected', 'true');
+  await p.keyboard.press('Enter');
+  await expect(cell(11)).toHaveAttribute('aria-selected', 'true');
+  // Person, gender and number went in as one step: one undo brings #13 back.
+  await p.keyboard.press('Control+z');
+  await expect(cell(13)).toHaveAttribute('aria-selected', 'true');
+
+  // A fact through a section: the kind of last letter, from the course's pairs.
+  const ending = sarf.getByRole('combobox', { name: /^نوع الآخر/ });
+  await ending.selectOption({ label: 'صحيح الآخر · sound ending' });
+  await expect(ending).toHaveValue('sahih');
+  // The dictionary is shut until opened; the root is its letter boxes.
+  await ins.getByRole('button', { name: /^المعجم/ }).click();
+  const mujam = ins.getByRole('region', { name: /^المعجم/ });
+  await mujam.getByRole('textbox', { name: 'Root letter 1' }).fill('ق');
+  await expect(mujam.getByRole('textbox', { name: 'Root letter 2' })).toBeFocused();
+  await p.keyboard.type('س');
+  await p.keyboard.type('م');
+  await p.keyboard.press('Enter');
+  // Recorded as one step (undo outside the boxes: inside one it is the field's own).
+  await ins.getByRole('button', { name: /^المعجم/ }).focus();
+  await p.keyboard.press('Control+z');
+  await expect(mujam.getByRole('textbox', { name: 'Root letter 1' })).toHaveValue('');
+  await p.keyboard.press('Control+Shift+z');
+  await expect(mujam.getByRole('textbox', { name: 'Root letter 3' })).toHaveValue('م');
+  await p.screenshot({ path: 'test-results/inspector-sections.png', fullPage: true });
+  await grid.screenshot({ path: 'test-results/sigha-grid.png' });
+});
+
 test('top-down: a construction first, its slots, then the words that fill them', async ({
   page: p,
 }) => {
