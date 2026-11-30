@@ -240,6 +240,30 @@ describe('Inspector sections: the expected sign', () => {
   });
 });
 
+describe('Inspector sections: motion', () => {
+  it('a field the class brings rises in (S9); reopening a section replays nothing', async () => {
+    word('class/alam', {}, 'إِبْرَاهِيمَ');
+    const sarfSelect = () =>
+      within(section(SARF) as HTMLElement)
+        .getAllByRole('combobox')
+        .find((c) => accessibleText(c) === 'الصرف') as HTMLSelectElement;
+    // Shown with the word: nothing rises.
+    expect((section(SARF) as HTMLElement).querySelector('.m-rise')).toBeNull();
+    act(() => {
+      fireEvent.change(sarfSelect(), { target: { value: 'mamnu' } });
+    });
+    const why = within(section(SARF) as HTMLElement)
+      .getAllByRole('combobox')
+      .find((c) => accessibleText(c) === 'سبب المنع من الصرف') as HTMLElement;
+    expect(why.closest('.m-rise')).not.toBeNull();
+    // Shut, then open again: its fields are just there.
+    fireEvent.click(toggle(SARF));
+    await waitFor(() => expect(section(SARF)).toBeNull());
+    fireEvent.click(toggle(SARF));
+    expect((section(SARF) as HTMLElement).querySelector('.m-rise')).toBeNull();
+  });
+});
+
 describe('Inspector sections: open and shut', () => {
   it('is remembered per section; المعجم opens by itself once something in it is recorded', () => {
     word('class/ism', { 'attr/lemma': 'كلمة' });

@@ -55,29 +55,27 @@ export function PartSections({
   const sections = sectionsFor(view, node);
   const use = suggest ? signUse(view, node) : undefined;
   return (
-    <AppearProvider>
-      <div className={`${styles.sections} ${compact ? styles.compact : ''}`}>
-        {sections.map((s) => (
-          <SectionBlock key={s.group.id} model={s}>
-            <FieldList
-              fields={s.fields}
-              render={(f) => (
-                <FieldView
-                  field={f}
-                  node={node}
-                  compact={compact}
-                  after={f.attr.id === 'attr/irab_sign' && use ? <Suggestion use={use} /> : null}
-                />
-              )}
-            />
-            {!s.fields.length && !s.stale.length && (
-              <p className={styles.note}>Nothing to record here for this class.</p>
+    <div className={`${styles.sections} ${compact ? styles.compact : ''}`}>
+      {sections.map((s) => (
+        <SectionBlock key={s.group.id} model={s}>
+          <FieldList
+            fields={s.fields}
+            render={(f) => (
+              <FieldView
+                field={f}
+                node={node}
+                compact={compact}
+                after={f.attr.id === 'attr/irab_sign' && use ? <Suggestion use={use} /> : null}
+              />
             )}
-            {s.stale.length > 0 && <StaleList node={node} attrs={s.stale} />}
-          </SectionBlock>
-        ))}
-      </div>
-    </AppearProvider>
+          />
+          {!s.fields.length && !s.stale.length && (
+            <p className={styles.note}>Nothing to record here for this class.</p>
+          )}
+          {s.stale.length > 0 && <StaleList node={node} attrs={s.stale} />}
+        </SectionBlock>
+      ))}
+    </div>
   );
 }
 
@@ -156,19 +154,23 @@ function FieldList({ fields, render }: { fields: Field[]; render: (f: Field) => 
     seen.current = new Set(fields.map((f) => f.attr.id));
   });
   if (!rows.length) return null;
+  // Its own provider: the fields there as the section opens (or the word shows) don't rise; only
+  // those a change of class brings do.
   return (
-    <div className={styles.fields}>
-      {rows.map(({ item, key, exiting }) => (
-        <FieldSlot
-          key={key}
-          exiting={exiting}
-          index={fresh.indexOf(key)}
-          wide={item.kind === 'sigha'}
-        >
-          {render(item)}
-        </FieldSlot>
-      ))}
-    </div>
+    <AppearProvider>
+      <div className={styles.fields}>
+        {rows.map(({ item, key, exiting }) => (
+          <FieldSlot
+            key={key}
+            exiting={exiting}
+            index={fresh.indexOf(key)}
+            wide={item.kind === 'sigha'}
+          >
+            {render(item)}
+          </FieldSlot>
+        ))}
+      </div>
+    </AppearProvider>
   );
 }
 
