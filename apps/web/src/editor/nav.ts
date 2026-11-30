@@ -283,6 +283,27 @@ export function nextTodo(
 }
 
 /**
+ * The next key after `from` in `order` (wrapping, never `from` itself) for which `ok` holds, or
+ * null; `dir` -1 walks backwards. With `from` not in `order` the walk starts at the beginning (or,
+ * backwards, the end). The ṣarf pass walks its words with it (docs/HANDOFF-sarf.md §2c).
+ */
+export function nextAround(
+  order: readonly string[],
+  from: string | null,
+  ok: (key: string) => boolean,
+  dir: 1 | -1 = 1,
+): string | null {
+  const n = order.length;
+  const at = from ? order.indexOf(from) : -1;
+  const start = at >= 0 ? at : dir === 1 ? -1 : n;
+  for (let k = 1; k <= n; k++) {
+    const key = order[(((start + dir * k) % n) + n) % n] as string;
+    if (key !== from && ok(key)) return key;
+  }
+  return null;
+}
+
+/**
  * The sentence's group that still needs work, for the cursor to wait on once nothing else does:
  * the one `from` sits in, else the next one in reading order, else null.
  */
