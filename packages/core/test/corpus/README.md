@@ -17,6 +17,9 @@ so the tests can show that the generated text says what the book says (spec §17
 - `gaps`: quoted lines the generator does not say yet, each with the reason. A gap is closed by
   moving its line into `narrative` or `irab`.
 
+Whole sentences are built in `../solving-tarkeeb/` (thirty from *Solving Tarkeeb* chapter one, the
+same matcher, `../cite.ts`; their gaps are in `../solving-tarkeeb/GAPS.md`).
+
 `glosses.json` lists the English gloss used for each term beside the book's and the ARAB1
 course's, with the reason where they differ.
 

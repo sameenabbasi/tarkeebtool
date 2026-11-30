@@ -698,7 +698,7 @@ Branch `lf-vim` ("cursor + verbs"); the record, with its benchmark and the three
 | --- | --- | --- |
 | G1 drawing style | Brackets per §15.2 (construction label, then role) | Test with tarkīb readers; adopt a convention if a drawn source turns up (SPEC §20 item 2) |
 | G2 شبه جملة label | Closed in the spec | — |
-| G3 112 roles enough? | Registry as shipped; custom `user/` terms can be defined in My terms | QAC/MASAQ crosswalk; regression over the 106 Solving Tarkeeb items |
+| G3 112 roles enough? | Registry as shipped; custom `user/` terms can be defined in My terms. 30 Solving Tarkeeb sentences (ch. 1) build fully with it ("Solving Tarkeeb, chapter one, built" below) | QAC/MASAQ crosswalk; the rest of the 106 Solving Tarkeeb items |
 | G4 default school | Schools hidden, not checked (user, 2026-11-25); one label per term, ARAB1's | — |
 | G5 computed governors | Not shown at all; deferred (user, 2026-11-25) | Off-by-default dashed suggestions, stored only when accepted |
 | G6 restored forms | Inspector field; the iʿrāb uses it, the diagram and narrative show the written text | Segmentation UI for overlapping restored segments |
@@ -1494,6 +1494,60 @@ The ṣarf pass (branch `sarf-pass`, HANDOFF-sarf §2), choices made inside the 
 - *The toolbar's Vocab link is an icon button on the desktop too* (as on the iPad), named
   "Vocab". Was: icon and text. Why: with Word forms beside Notes and Inspector the bar needed
   about 50 px more than its one row at 1440 had.
+
+## Solving Tarkeeb, chapter one, built (user, 2026-11-30)
+
+Thirty sentences of *Solving Tarkeeb* chapter one (pp. 15–45) are built as tests in
+`packages/core/test/solving-tarkeeb/`, with the editor's builders and from the tarkīb the book
+gives. All thirty label fully (ṣarf aside) with the registry as it is: no integrity error, no
+missing role, construction or class the book needs. `GAPS.md` there lists what they showed, with
+pages; each gap is pinned by a test (a cited line in `gaps`, or a "gap:" test) that fails once
+the gap closes and is then turned round. How each is dealt with:
+
+- **The model stays as it is.**
+  - *Two متعلق joined by لا* (الدنيا بالوسائل لا بالفضائل, p. 33) stay one coupled متعلق (a
+    مركب عطفي in the role متعلق). Why: it is the iʿrāb books' analysis (the second is معطوف على
+    the first), and a حرف عطف between two edges of a clause would need a conjunction slot in
+    every clause's content model. The book's «متعلقان» is wording (below).
+  - *An elided word given as "X or Y"* (ثَابِتٌ أو كَائِنٌ, p. 16) keeps one text; the other goes in
+    the implicit node's `notes`, as ex06 does for أشرع أو أقرأ. Why: a choice would copy the whole
+    خبر to vary one word.
+- **To add to the registry: a class for ما/مَن النكرة الموصوفة** (p. 34: «the صفة of the
+  موصوفة»), under `class/ism`, tarkīb label موصوفة. Why: it is a word class the books name and
+  there is nothing to put it in; recorded today as اسم.
+- **Bugs to fix in the projections** (pinned as "gap:" tests):
+  - The narrative prints «which is “∅”» for a pronoun recorded without text; it should say «The
+    ضمير (Pronoun) inside it is the فاعل (Doer).», and the iʿrāb's quoted sentences should leave
+    out «(∅)».
+  - The iʿrāb says «وفاعله مستتر فيه» of a `contained` pronoun, whose suffix is written (جَهِلُوْا،
+    شِئْتَ، the elided يُعْرَفُوْنَ). It should say the فاعل is a ضمير متصل في محل رفع; the letter
+    (الواو، التاء) only when the learner has cut the suffix as its own part.
+  - A coupled متعلق's iʿrāb line ends «… متعلِّق.»: the group's تعلق should be said on the
+    first conjunct («متعلقان بفعل محذوف تقديره «يُحْصَلُ»»), the second staying «معطوف على …».
+  - A relative noun that is a مجرور is named twice («مَا: اسم موصول، اسم مجرور باللام، وهو اسم
+    موصول»): the inner head role is dropped when it repeats the class.
+- **Narrative wording to change** (stage 3's formulas, following the book):
+  - *Tarkīb labels where ARAB1 has none* (the rule of 2026-11-25): حرف الشرط for a حرف شرط
+    filling أداة شرط, and جزائية for the فاء of a جواب (now رابط الجواب), as `school/tarkib`
+    names; حرف مشبهة بالفعل (on `role/harf_nasikh` already, unmarked) and نائب الفاعل likewise,
+    unless ARAB1's slides have their own.
+  - *An elided noun gets a line*, as an elided verb does: «“كَائِنًا” is an اسم فاعل, and is
+    محذوف (Omitted).»
+  - *Two coupled متعلق are «متعلقان (Two Connections)»* in the narrative's join line. The iʿrāb
+    keeps «متعلقان» for every جار ومجرور (the 2026-11-28 choice).
+- **Narrative wording that stays**: parts in reading order, then the construction's order (the
+  book puts the فاعل before an earlier مفعول به, the تمييز before the مميز and usually the معطوف
+  before the معطوف عليه, but not always: p. 16 has it the other way); a part named by its label
+  and gloss, not by its word in brackets; «Connected with “نَظَرَ”», not «the متعلق of the
+  فعل»; no «of the شرط» after a جزاء. Why: the book itself varies, and reading order matches the
+  diagram. A derived noun's «Word form of …» beside every role waits for ṣarf to be recorded.
+- **The advisories stay; the book is terse.** The book never draws the رابط of a خبر or نعت
+  clause or the عائد of a صلة; the registry asks for them, and a learner draws the link or
+  overrides. Three صلات in the book have no عائد (لما جهلوا، كما أحسن الله إليك، ما شئت) and keep
+  `role/sila#requires[0]`. To consider: the advisory offering the link to draw (from the hidden
+  pronoun to the مبتدأ) as a one-step fix.
+- **The book's slips**: its roles are followed (the pronoun of the passive مُنِعَ as فاعل, p. 34);
+  its ṣarf slips are not (تُعْمِيْ and يَقِيْسُ, called ماضٍ, are recorded as مضارع).
 
 ## Major versions at init (2026-11-20)
 
