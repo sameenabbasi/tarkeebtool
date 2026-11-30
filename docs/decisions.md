@@ -1295,6 +1295,9 @@ Wording defaults of the generated text (branch `sarf-text`, 2026-11-30; HANDOFF-
   «(مالك)», so the two lists read alike. Why: HANDOFF-sarf §6.
 - *The narrative's bāb*: «on باب الإفعال» before the word form, enhanced forms only (ST p. 35).
   The «الصرف» section has no English counterpart.
+- *On a phone the generated text's tabs stack their pair*, «الإعراب» over "I'rab" (the Arabic at
+  the compact chip size, the English as a caption); was side by side (HANDOFF-mobile §3a). Why:
+  three side-by-side pairs need 313 px, and the iPhone SE's row has 270.
 
 Registry 0.3 (foundation), changes to decided defaults (rule 8):
 

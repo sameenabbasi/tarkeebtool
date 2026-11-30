@@ -70,8 +70,10 @@ signed-out browser sets `test.use({ storageState: { cookies: [], origins: [] } }
   (tabs, book, list and legend scroll as one; Library and Vocab bank in its footer); on touch its
   filter waits for a tap and the current square has focus.
 - **Sentence card**: paper, centred, max 1056px, grows downward; a layer appears only
-  when it has content: Words → Class → Role → Groups → generated text (I'rab | Tarkib tabs; on a
-  phone in one 44 px row, the heading hidden visually, the lines at Amiri 20/32).
+  when it has content: Words → Class → Role → Groups → generated text (I'rab | Tarkib | Sarf
+  tabs, Sarf being the «الصرف» section of `docs/HANDOFF-sarf.md` §6; on a phone in one 44 px row,
+  each tab's pair stacked (Arabic over English) so three fit 320 px, the heading hidden visually,
+  the lines at Amiri 20/32).
   Uppercase caption row labels on the left. Header: "Sentence n", word/part count, reading
   picker (when the analysis has readings), advisory count, Relations (n) toggle, mode pill
   (NORMAL · VISUAL (n) · RELATE … → ? · FILL · HINTS), status (Not started / "4 of 6 parts
