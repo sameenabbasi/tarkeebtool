@@ -86,11 +86,15 @@ export function acceptanceMatches(view: View, a: Acceptance, n: Node): boolean {
 
 type Truth = boolean | 'skip';
 
-interface Ctx {
+/** What a condition is evaluated against: the filler, where it stands, and in which role. */
+export interface ConditionContext {
   view: View;
   filler: Node;
   parentId: Id | undefined;
+  /** The role the filler stands in: its declared `governor` (roles.yaml) names a selector. */
+  role?: Role;
 }
+type Ctx = ConditionContext;
 
 const subtree = (view: View, n: Node): Node[] => {
   const out: Node[] = [n];
@@ -105,7 +109,8 @@ function siblingWithRole(ctx: Ctx, role: string): Node | undefined {
   return ctx.view.children(p).find((c) => c.role === role && c.node.id !== ctx.filler.id)?.node;
 }
 
-function attrValue(view: View, n: Node, attr: string): string | string[] | undefined {
+/** A recorded attribute on the node, or on its head (following construction heads). */
+export function attrValue(view: View, n: Node, attr: string): string | string[] | undefined {
   const own = n.attrs?.[attr];
   if (own !== undefined) return own;
   if (n.kind === 'composition') {
@@ -129,7 +134,33 @@ function select(ctx: Ctx, sel: string): Node[] {
     return ids.flatMap((id) => (ctx.view.doc.nodes[id] ? [ctx.view.doc.nodes[id] as Node] : []));
   }
   if (sel === 'parent' && ctx.parentId) return [ctx.view.doc.nodes[ctx.parentId] as Node];
+  if (sel === 'governor') {
+    const g = governorOf(ctx);
+    return g ? [g] : [];
+  }
   return [];
+}
+
+/**
+ * The filler's governor, only where the analysis shows it: a drawn rel/amil to the filler, else
+ * the role's own `governor.default` when it is a selector (`sibling:role/fiil` for a نائب فاعل).
+ * Nothing else is computed (gap G5): a school's governor (الابتداء for the Basrans) is not
+ * followed, and a drawn abstract governor, or one marked cancelled or suspended, has no
+ * attributes to read. Undefined then, and conditions on it are skipped.
+ */
+export function governorOf(ctx: ConditionContext): Node | undefined {
+  const { view, filler } = ctx;
+  const drawn = view.relations.filter(
+    (r) => r.type === 'rel/amil' && 'node' in r.to && r.to.node === filler.id,
+  );
+  if (drawn.length) {
+    const active = drawn.find((r) => !r.attrs?.status || r.attrs.status === 'active');
+    const from = active ? fromNode(active) : undefined;
+    return from && view.doc.nodes[from] ? view.resolve(from) : undefined;
+  }
+  const sel = ctx.role?.governor?.default;
+  if (!sel || sel === 'governor' || !/^(sibling:|relation:|parent$)/.test(sel)) return undefined;
+  return select(ctx, sel)[0];
 }
 
 const fromNode = (r: Relation) => ('node' in r.from ? r.from.node : undefined);
@@ -213,8 +244,13 @@ export function evaluate(c: Condition, ctx: Ctx): Truth {
       const p = ctx.parentId ? view.doc.nodes[ctx.parentId] : undefined;
       return p?.kind === 'composition' && vals('cx').includes(p.construction ?? '');
     }
+    case 'pred/governor_attr': {
+      const g = governorOf(ctx);
+      const v = g ? attrValue(view, g, String(c.attr)) : undefined;
+      return v === undefined ? 'skip' : asList(v).some((x) => vals('value').includes(x));
+    }
     default:
-      // Predicates that need a governor or a declared school are not evaluated (skipped).
+      // Predicates that need a computed governor or a declared school are not evaluated.
       return 'skip';
   }
 }
@@ -237,7 +273,7 @@ export function roleFit(view: View, role: Role, filler: Node, parentId: Id | und
   if (!accepts.length) return { fit: 'fits', failed: [] };
   const matching = accepts.filter((a) => acceptanceMatches(view, a, filler));
   if (!matching.length) return { fit: 'unlisted', failed: [] };
-  const ctx = { view, filler, parentId };
+  const ctx = { view, filler, parentId, role };
   let best: FitResult | undefined;
   for (const a of matching) {
     const failed = [...(a.requires ?? []), ...(role.requires ?? [])].filter(
