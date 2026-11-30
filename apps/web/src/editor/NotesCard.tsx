@@ -97,10 +97,11 @@ export function NotesCard({ part, bank, sheet }: { part: Part; bank: Bank; sheet
   // own action only. Never on open, on save or on linking.
   const node = useDoc((s) => s.doc?.nodes[part.id]);
   const attrs = node && 'attrs' in node ? (node.attrs as AttrMap | undefined) : undefined;
+  const cls = node && 'wordClass' in node ? node.wordClass : part.wordClass;
   const linked = note && note.bank === bank ? existing.data?.entry : undefined;
   const facts = linked ? entryFacts(linked) : {};
-  const use = linked ? entryUse(part.id, part.wordClass, attrs, facts) : null;
-  const differs = linked ? entryDifferences(part.wordClass, attrs, facts) : [];
+  const use = linked ? entryUse(part.id, cls, attrs, facts) : null;
+  const differs = linked ? entryDifferences(cls, attrs, facts) : [];
   const using = useEntry(use);
 
   // Esc leaves a field, then closes the card; focus goes back to what opened it (the toolbar's
