@@ -1282,6 +1282,25 @@ Registry 0.3 (foundation), changes to decided defaults (rule 8):
 - *`pred/filler_lexgroup` also reads the word's own `attr/lexgroup`* (it read only the class).
 - *Registry version 0.3.0* (a minor version adds terms, spec §12.5).
 
+Checks that read the ṣarf layer (branch `sarf-advise`; SPEC §14 "Advisory families"):
+
+- *`pred/governor_attr` is evaluated, on the governor the analysis shows*: a drawn, active
+  `rel/amil` to the filler, else the role's `governor.default` when it is a selector
+  (`sibling:role/fiil`). Was: always skipped. Why: role/naib_fail's condition on `attr/voice`
+  needs it, and the role's own declaration is the learner's structure, not a computed governor;
+  G5 stands for everything else (a school's governor, an abstract one, a cancelled one).
+- *Values are checked by advisories, never by integrity*: `<attr>#value` (info) for a value off
+  the attribute's list for the class, a heading, or an unresolved `values_from` id. Why: an
+  integrity error blocks every edit, and a stray value (old data, a registry change) is advice.
+- *Agreement warns only on what the books call واجب*, and stays silent on what they allow or
+  where a fact is missing: number needs both numbers, a plural needs `attr/aql`; a مصدر, an
+  اسم تفضيل without أل and a جامد خبر keep their own form; the نواسخ' pairs are checked through
+  `derived_from`. Why: the treebank residue (Alkuhlani and Habash 2011) is figures of speech and
+  special rules, which an override records better than a stricter check.
+- *How many مفعول به a transitivity takes is a table in code* (`advise/agreement.ts`), keyed by
+  the `attr/transitivity` value ids. Why: no registry field holds it yet; an `objects` field on
+  each value would move it into the registry.
+
 ## Major versions at init (2026-11-20)
 
 Node 24 · npm 11 · TypeScript 7 · React 19 · React Router 8 · Vite 8 · @vitejs/plugin-react 6 ·

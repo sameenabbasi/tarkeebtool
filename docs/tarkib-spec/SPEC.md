@@ -841,6 +841,50 @@ The boundary is this: **the editor enforces data integrity, advises on registry 
 - **Overrides feed the registry.** An export of overrides grouped by rule shows where the registry is too narrow, which is the main input to registry curation.
 - **School-aware advice.** When an analysis declares a school, acceptances from other schools still "fit", but they are marked as belonging to that school, so a mixed analysis stays visible as such.
 
+### Advisory families (registry 0.3)
+
+Besides fit (content model, `#accepts`, `#requires[i]`) and custom terms, the ṣarf layer adds
+checks that read the facts the learner recorded on words (`packages/core/src/advise/leaf.ts`,
+`agreement.ts`). Each is silent when a fact it needs is missing, when the table's answer is
+uncertain (`declensionOf(…).certain` false), and for a word of a custom class. Messages are built
+from registry labels.
+
+| Rule | Severity | Target | Notes when |
+| --- | --- | --- | --- |
+| `attr/irab_sign#declension` | warn | word | the recorded sign is not one the word's declension class allows in the recorded state; it says what the class takes |
+| `attr/inflection_kind#ending` | warn | word | ظاهر / مقدر disagrees with what the recorded ending (or ياء المتكلم as the recorded reason) gives for the state in `estimates`; an ending with no row shows its vowel |
+| `attr/taqdir_reason#ending`, `attr/sign_place#ending` | warn | word | a hidden vowel's recorded reason or place is not the row's |
+| `<attr>#applies` | info | word | the attribute is recorded on a class it does not apply to (`staleAttrs`); silent while the part has no class |
+| `<attr>#value` | info | node | the value is not one of the attribute's choosable values for the class (a heading, a value for other classes, none of its values), or a `values_from` id that does not resolve and is not `user/…`; open attributes take anything |
+| `role/naat#agree:<feature>` | warn | نعت edge | case (the recorded state; a built word's position), definiteness (معرفة / نكرة), and for a نعت حقيقي number and gender |
+| `<khabar role>#agree:<feature>` | warn | خبر edge | a خبر مفرد and its مبتدأ, number and gender; the نواسخ' pairs too, through their `derived_from` map (`role/khabar_kana#agree:number`) |
+| `role/fiil#agree:number` | warn | فعل edge | a verb before a visible noun فاعل or نائب فاعل in the dual or plural is not singular |
+| `attr/transitivity#objects` | warn | the verb | more مفعول به in the clause than the recorded transitivity takes (لازم and متعد بحرف الجر take none) |
+
+Silences that follow the books (Jāmiʿ 1:196–198, 2:259, 3:224–226), so that nothing they allow
+is flagged:
+
+- **Number before gender.** Number and gender are compared only when both numbers are
+  recorded. A plural owner also needs `attr/aql`: a plural غير عاقل takes a plural or a feminine
+  singular (جائز); a rational plural that is not a sound masculine one may take a feminine
+  singular نعت (الأمم الغابرة). اسم الجمع and اسم الجنس الجمعي take either number.
+- **Words that keep their own form**: a مصدر used as a نعت or خبر, an اسم تفضيل without أل,
+  a جامد خبر.
+- **نعت سببي**: marked `qual/naat_sababi`, or given its own فاعل (the سببي shape, unless marked
+  `qual/naat_haqiqi`), it is compared in case and definiteness only.
+- **Case attraction**: a نعت recorded with `attr/taqdir_reason: jiwar` is not compared in case.
+- **Hidden by context**: a vowel hidden by an extra حرف جر, حكاية or the neighbour's vowel is
+  not the ending table's business; nor is a letter sign (ثبوت النون whatever the ending); and
+  where ياء المتكلم and the ending's own row disagree, the books word it either way.
+- **Only a visible noun subject** keeps the verb singular; a pronoun, or a subject before the
+  verb, is not checked.
+
+**`pred/governor_attr`** reads the governor only where the analysis shows it: a drawn, active
+`rel/amil` to the filler, else the role's own `governor.default` when it is a selector
+(`sibling:role/fiil` for a نائب فاعل). A drawn abstract or cancelled governor and a school's
+governor are not followed; nothing else is computed (gap G5). Values are never checked by
+integrity: I1 checks that an attribute id exists, and `#value` is advice.
+
 ### What the user sees
 
 A count of open advisories sits on the sentence card. A review panel lists them by severity with "jump to", "override" and "explain". "Explain" shows the registry condition and its source. An overridden advisory stays listed in a muted style with its reason, so later readers can see that the choice was deliberate.
