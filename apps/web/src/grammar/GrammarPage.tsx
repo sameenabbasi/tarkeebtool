@@ -643,8 +643,8 @@ function Grammar({ view }: { view: GraphView }) {
           chosen={babShown.state === 'enter' ? (babShown.value ?? null) : null}
           aside={
             babShown.value && (
-              // tables={<BabTables … />}: the model verb's conjugation tables (HANDOFF-sarf §8c),
-              // the vocab workstream's vocab/BabTables.tsx, wired in at integration.
+              // Integration: tables={<BabTables bab={babShown.value} />}, the model verb's
+              // conjugation tables (HANDOFF-sarf §8c) from the vocab branch's vocab/BabTables.tsx.
               <BabPanel id={babShown.value} state={babShown.state} onClose={() => setBab(null)} />
             )
           }

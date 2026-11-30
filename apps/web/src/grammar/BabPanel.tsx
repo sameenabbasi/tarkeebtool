@@ -15,8 +15,9 @@ export interface BabPanelProps {
   onClose(): void;
   /**
    * The model verb's conjugation tables (docs/HANDOFF-sarf.md §8c): the vocab workstream's
-   * `vocab/BabTables.tsx`, built on the form's own model verb (`conjugate`). Passed in at
-   * integration; drawn under the principal parts, in the side panel and in the phone's sheet.
+   * `vocab/BabTables.tsx` (`<BabTables bab={id} />`), built on the form's own model verb
+   * (`conjugate`). Passed in at integration; drawn under the principal parts, in the side panel
+   * and in the phone's sheet.
    */
   tables?: ReactNode;
 }
