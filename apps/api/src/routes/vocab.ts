@@ -44,7 +44,12 @@ const fkKey = { isms: 'ismId', verbs: 'verbId', particles: 'particleId' } as con
 
 type Row<B extends BankSlug> = (typeof tables)[B]['$inferSelect'];
 
+/**
+ * A row as the API serves it: the entry, its facts always present (`{}` when none is recorded;
+ * the verb form is `facts['attr/verb_form']`, migration 0010).
+ */
 function toEntry(bank: BankSlug, row: Row<BankSlug>) {
+  const facts = row.facts ?? {};
   if (bank === 'isms') {
     const r = row as Row<'isms'>;
     return {
@@ -53,29 +58,30 @@ function toEntry(bank: BankSlug, row: Row<BankSlug>) {
       brokenPlurals: r.brokenPlurals,
       english: r.english,
       root: r.root,
+      facts,
       note: r.note ?? undefined,
     };
   }
   if (bank === 'verbs') {
     const r = row as Row<'verbs'>;
-    const base = {
+    return {
       past: r.past,
       present: r.present,
       masdars: r.masdars,
       english: r.english,
       root: r.root,
+      facts,
       note: r.note ?? undefined,
     };
-    return r.formKind === 'simple'
-      ? { ...base, formKind: 'simple' as const, simplePattern: r.simplePattern ?? 1 }
-      : { ...base, formKind: 'complex' as const, complexForm: r.complexForm ?? 2 };
   }
   const r = row as Row<'particles'>;
-  return { particle: r.particle, meaning: r.meaning, note: r.note ?? undefined };
+  return { particle: r.particle, meaning: r.meaning, facts, note: r.note ?? undefined };
 }
 
+/** An entry as a row. Its facts were checked by core (`entryFactsErrors`) when it was parsed. */
 function toRow(bank: BankSlug, entry: z.infer<(typeof bodySchemas)[BankSlug]>['entry']) {
   const note = entry.note?.trim() ? entry.note : null;
+  const facts = entry.facts ?? {};
   if (bank === 'verbs') {
     const v = entry as VerbEntry;
     return {
@@ -84,13 +90,11 @@ function toRow(bank: BankSlug, entry: z.infer<(typeof bodySchemas)[BankSlug]>['e
       masdars: v.masdars,
       english: v.english,
       root: v.root,
+      facts,
       note,
-      formKind: v.formKind,
-      simplePattern: v.formKind === 'simple' ? v.simplePattern : null,
-      complexForm: v.formKind === 'complex' ? v.complexForm : null,
     };
   }
-  return { ...entry, note };
+  return { ...entry, facts, note };
 }
 
 /** Where each of the learner's entries was seen: sentence, its book, and which word to underline. */
