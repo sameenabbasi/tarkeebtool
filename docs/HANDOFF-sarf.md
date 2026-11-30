@@ -59,8 +59,29 @@ toast, the note when a word differs from its entry.
 
 ## 6. The «الصرف» section of the generated text
 
-*Written in the design phase.* The third tab (desktop; the phone's 44 px row) and the export
-section.
+Al-Jadwal's layout (decided 2026-11-30): the iʿrāb line says only what decides the sign
+(«…وعلامة جره الياء لأنه ملحق بجمع المذكر السالم»); everything else about a word's form goes in a
+section of its own, one line per word that has something to say.
+
+- **Tab.** A third tab after I'rab and Tarkib, in the same `Tabs`: `{id: 'sarf', label: 'Sarf',
+  labelAr: «الصرف»}` (the Arabic from `projectionOf('proj/sarf_word').ar`). The tab is always
+  there once the generated text is; it does not appear and disappear with its lines.
+- **Lines.** `proj/sarf_word`, one line per word in reading order that records any of: the verb
+  form (`attr/verb_form`), the source verb or lemma (`attr/lemma`), the pattern (`attr/wazn`),
+  sound change (`attr/ilal`, `attr/asl`). The shape is al-Jadwal's: «(مالك) اسم فاعل من ملك يملك،
+  باب ضرب، وزنه فاعل»; «(نستعين) فيه إعلال … أصله نستعون». The kind is the word's class where the
+  books state it (اسم فاعل، مصدر، فعل ماض …); the bāb is named as the books do (simple forms
+  «باب نصر»; enhanced forms by pattern, «على وزن أَفْعَلَ»), never the course's letter: this is
+  the iʿrāb's register. A line says only recorded facts; nothing is inferred.
+- **Look and behaviour.** Exactly the I'rab list's: Amiri, RTL, the same row component, the same
+  hover and selection (a line selects its word), the same enter and exit motion (`useExitList`,
+  rows 1–58 of the labelling handoff; no new motion).
+- **Empty.** A muted line: "No word has its form recorded yet: add it in the Inspector's Sarf
+  section." (English UI chrome; the section's name in the course's pair.)
+- **Phone.** The three tabs share the one 44 px row (`docs/HANDOFF-mobile.md` §3a); each tab at
+  least 44 px wide; the heading stays visually hidden; lines at Amiri 20/32.
+- **Export.** `render/exportText.ts` writes a «الصرف» section after Tarkib and before Notes, only
+  when there are lines; Copy includes it. JSON and SVG exports are unchanged.
 
 ## 7. The Ṣarf view of the Grammar map
 
