@@ -142,12 +142,14 @@ export function LabelStep({ view, part, active }: { view: View; part: Part; acti
       const types = searchTerms(stillOffered(registry.classes), query);
       const roles = roleGroups.flatMap((g) => role(g).options);
       const out: SearchGroup[] = [];
-      // The better first hit leads: a role query (fa3l) shows roles first, a type query types.
+      // The better first hit leads: a role query (fa3l) shows roles first, a type query types. On
+      // a tie (حرف جر, فعل: a role and a type of one name) the type leads: the book writes those
+      // boxes by their word type (docs/tasheel-labelling.md, "C").
       const firstRole = roleGroups[0]?.roles[0]?.role;
       const firstType = types[0];
       const typesFirst =
         !!firstType &&
-        (!firstRole || searchTerms([firstRole, firstType], query)[0]?.id === firstType.id);
+        (!firstRole || searchTerms([firstType, firstRole], query)[0]?.id === firstType.id);
       const typeGroup: SearchGroup = {
         id: 'types',
         name: 'word types',
