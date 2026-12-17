@@ -60,7 +60,9 @@ export const initialFlow: LabelFlowState = {
 };
 
 export type FlowEvent =
-  | { type: 'CLICK_PART'; id: Id }
+  /** `again`: the part was already the cursor (a second click, or Enter on it): a finished
+   * part's menu opens. A first click on a finished part only selects it. */
+  | { type: 'CLICK_PART'; id: Id; again?: boolean }
   | { type: 'CLICK_ROLE_CHIP'; id: Id }
   /** Toolbar Role ▾: the same popover, on the role step (type step if the part has no type). */
   | { type: 'OPEN_ROLE'; id: Id }
@@ -190,7 +192,7 @@ export function reduce(state: LabelFlowState, ev: FlowEvent, v: View): Result {
       if (!needs(p, s.both)) {
         // Rules 3 and 12: a finished part is only selected; a second click (or Enter) on the
         // selected part opens its menu, to change its label or add the other half (no timer).
-        if (s.selectedId === p.id && !isOpen(s)) {
+        if (ev.again && !isOpen(s)) {
           return done({ ...s, popover: { ...open(v, p.id, s.both), step: 'label' } });
         }
         return done({ ...s, selectedId: p.id, popover: exiting(s.popover) });

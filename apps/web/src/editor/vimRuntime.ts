@@ -126,6 +126,18 @@ export function moveCursor(to: string | null, motion?: Motion) {
 
 /** A tile or label took focus (Tab, a click): the cursor follows it. Only motions extend a
  * visual range; a click's own effect (Shift/Ctrl adds the node) comes after its focus. */
+/** What the cursor was when the last press began (a capture listener, before focus moves). */
+let selectedAtPress: string | null = null;
+if (typeof document !== 'undefined') {
+  document.addEventListener(
+    'pointerdown',
+    () => {
+      selectedAtPress = useUi.getState().selected;
+    },
+    true,
+  );
+}
+
 export function cursorFollowsFocus(key: string) {
   const ui = useUi.getState();
   if (ui.selected !== key) ui.select(key);
@@ -389,8 +401,11 @@ function addToSelection(key: string) {
  * this node as its target; a waiting tool acts once and springs back; otherwise the node's menu
  * opens (part: type → role; group: construction → role; hole: fill).
  */
-export function activate(key: string, mods: { add?: boolean } = {}) {
+export function activate(key: string, mods: { add?: boolean; key?: boolean } = {}) {
   const ui = useUi.getState();
+  // A finished part's menu opens on Enter, or on a click when it was already the cursor before
+  // the press (focus on pointerdown selects it first, so `selected` alone can't tell).
+  const again = mods.key ? ui.selected === key : selectedAtPress === key;
   const view = currentView();
   if (!view) return;
   // While the ṣarf pass runs a word goes to it (§2c CLICK_PART); it never opens the labelling.
@@ -442,7 +457,7 @@ export function activate(key: string, mods: { add?: boolean } = {}) {
         if (useFlow.getState().popover?.phase === 'enter') dispatch({ type: 'CLOSE' });
         ui.select(key);
         ui.openPopover({ kind: 'groupLabel', id: key, step: 'construction', query: '' });
-      } else dispatch({ type: 'CLICK_PART', id: key });
+      } else dispatch({ type: 'CLICK_PART', id: key, again });
       return;
     case 'split':
       if (openSplit(key)) springBack();
@@ -712,7 +727,7 @@ export function runKey(id: KeyId, ctx: KeyContext) {
     case 'enter': {
       const mode = displayMode(ui);
       if (mode === 'visual') makeGroup();
-      else if (cursor) activate(cursor);
+      else if (cursor) activate(cursor, { key: true });
       else if (graph && view) moveCursor(move(graph, view, null, 'nextTodo'));
       return;
     }

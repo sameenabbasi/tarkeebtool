@@ -148,7 +148,7 @@ describe('label flow v3: one label per part (docs/labelling-flow-v3.md §7)', ()
     const first = run(a, [{ type: 'CLICK_PART', id: min }]);
     expect(first.state.popover).toBeNull();
     expect(first.state.selectedId).toBe(min);
-    const second = run(a, [{ type: 'CLICK_PART', id: min }], first.state);
+    const second = run(a, [{ type: 'CLICK_PART', id: min, again: true }], first.state);
     expect(second.state.popover).toMatchObject({ partId: min, step: 'label', phase: 'enter' });
   });
 
