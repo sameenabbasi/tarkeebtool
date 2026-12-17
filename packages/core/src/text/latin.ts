@@ -393,6 +393,7 @@ function compile(query: string): LatinQuery | null {
   const loosen = (a: Atom): Atom =>
     a.loose && a.follow === undefined ? { ...a, set: a.set + a.loose } : a;
   const loose = written.some((a) => a.loose) ? leftOut.map(loosen) : null;
+  const looseLetters = loose ? evidence(written).letters : 0;
   // The close tier also forgives a lowercase key for its emphatic letter (`EMPHATIC`).
   const consonants = written
     .filter((a) => a.kind === 'letter')
@@ -430,6 +431,18 @@ function compile(query: string): LatinQuery | null {
     // Too short for the close tier (sifa: two consonants): a lowercase d z s t h may still be its
     // emphatic letter when the reading is then the whole label, which is never an accident.
     if (loose && run(loose, k.tight, from0(k.tight))[len]) return { tier: 4, len };
+    // And a label's word that opens with it, from three letters (huruf → «الحروف المشبهة بالفعل»):
+    // the same floor as the prefix tiers, ranked as a close match.
+    if (
+      loose &&
+      looseLetters >= PREFIX_FROM &&
+      k.words.some((w) => {
+        // The article is no part of the word as a learner spells it: «الحروف» opens with حروف.
+        const bare = w.startsWith('ال') && w.length > 3 ? w.slice(2) : w;
+        return reached(run(loose, w, from0(w))) || reached(run(loose, bare, from0(bare)));
+      })
+    )
+      return { tier: 4, len };
     return null;
   };
   return {

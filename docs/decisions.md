@@ -1707,6 +1707,13 @@ a role, before Complete (2026-11-22, v2 2026-11-27), and ṣarf a separate pass 
   one already after the verb, is left alone. Why: the user asked for the ṣīgha to show as its
   pronoun beside the verb; real data (rather than a drawn hint) so it can take its role (فاعل) and
   appear in the iʿrāb.
+- **A term is found by the names of the lexical groups it stands for** (user, 2026-12-17: «الحروف
+  المشبهة بالفعل» found nothing): a class's own `lexgroup` (class/harf_nasikh ← «الحروف المشبهة
+  بالفعل», «إن وأخواتها»), and the groups a role accepts only from (role/fiil_naqis ← «كان
+  وأخواتها», «الأفعال الناقصة», «كاد وأخواتها»). Search reads them (`arabicLabels` in core);
+  nothing else does. role/harf_nasikh also gains the two as `alt`. A sweep found every term's own
+  Arabic label already finds it. And a lowercase `d z s t h` may open a word of a label (after
+  ال) as a close match from three letters: `huruf` finds «الحروف …».
 - **Not done**: a box for a verb with its subject («فعل مع فاعله»), and the book's small tags
   (مقدم، نكرة، خبر 1) in the flow; the Inspector still edits both halves as before.
 

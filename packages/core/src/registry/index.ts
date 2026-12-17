@@ -605,11 +605,49 @@ function keyOf(s: string, prose = false): Key {
 /** One English gloss per alternative: "agent / subject of a verb" is two glosses. */
 const glosses = (en: string | undefined) => (en ? en.split(/\s+\/\s+|;\s*/) : []);
 
-/** Every label of a term: its id's slug, Arabic, alternative Arabic labels and English glosses. */
+/**
+ * The Arabic a term is also known by: its own and alternative labels, and, for a word class tied
+ * to a lexical group, the group's (class/harf_nasikh «الحرف المشبه بالفعل» is found by its group's
+ * plural «الحروف المشبهة بالفعل» and «إن وأخواتها», as the books head the chapter).
+ */
+function arabicLabels(t: TermBase): string[] {
+  const own = [t.ar, ...(t.alt ?? []).map((a) => a.ar)];
+  const groups = lexgroupsOfTerm(t)
+    .map((id) => lexMap.get(id))
+    .filter((g): g is NonNullable<typeof g> => !!g);
+  return [...own, ...groups.flatMap((g) => [g.ar, ...(g.alt ?? []).map((a) => a.ar)])];
+}
+
+/**
+ * The lexical groups a term stands for: a class's own `lexgroup`, and the groups a role accepts
+ * only from (`pred/filler_lexgroup` in its acceptances: فعل ناقص is كان وأخواتها and كاد
+ * وأخواتها). Search reads their names; nothing else does.
+ */
+function lexgroupsOfTerm(t: TermBase): TermId[] {
+  const out = new Set<TermId>();
+  const own = (t as { lexgroup?: TermId }).lexgroup;
+  if (own) out.add(own);
+  const walk = (x: unknown): void => {
+    if (!x || typeof x !== 'object') return;
+    if (Array.isArray(x)) {
+      for (const y of x) walk(y);
+      return;
+    }
+    const o = x as Record<string, unknown>;
+    if (o.pred === 'pred/filler_lexgroup') {
+      const g = o.lexgroup;
+      for (const id of Array.isArray(g) ? g : g ? [g] : []) out.add(id as TermId);
+    }
+    for (const v of Object.values(o)) walk(v);
+  };
+  walk((t as { accepts?: unknown }).accepts);
+  return [...out];
+}
+
+/** Every label of a term: its id's slug, its Arabic labels and its English glosses. */
 const keysFor = (t: TermBase): Key[] => [
   keyOf(t.id.slice(t.id.indexOf('/') + 1)),
-  keyOf(t.ar),
-  ...(t.alt ?? []).map((a) => keyOf(a.ar)),
+  ...arabicLabels(t).map((ar) => keyOf(ar)),
   ...glosses(t.en).map((g) => keyOf(g, true)),
 ];
 
@@ -680,7 +718,7 @@ export function rankTerms<T extends TermBase>(terms: readonly T[], query: string
     // spelling's hits (Arabic labels are shorter, so length alone would put them first).
     let via = 0;
     if (reading) {
-      for (const label of [term.ar, ...(term.alt ?? []).map((a) => a.ar)]) {
+      for (const label of arabicLabels(term)) {
         const m = reading.match(label);
         if (m && (best < 0 || m.tier < best || (m.tier === best && via === 1 && m.len < len))) {
           best = m.tier;

@@ -205,7 +205,7 @@ roles:
     qac: predx
     status: core
     verify: true
-  - {id: role/harf_nasikh, ar: الحرف المشبه بالفعل, alt: [{ar: حرف ناسخ}, {ar: حرف مشبه بالفعل}], en: inna-type particle, family: fam/nawasikh, case: none, parents: [cx/jumla_inna, cx/jumla_la_nafiya_lil_jins, cx/jumla_ma_hijaziyya], accepts: [{class: class/harf_nasikh}, {class: class/harf_nafy}], status: core}
+  - {id: role/harf_nasikh, ar: الحرف المشبه بالفعل, alt: [{ar: حرف ناسخ}, {ar: حرف مشبه بالفعل}, {ar: الحروف المشبهة بالفعل}, {ar: إن وأخواتها}], en: inna-type particle, family: fam/nawasikh, case: none, parents: [cx/jumla_inna, cx/jumla_la_nafiya_lil_jins, cx/jumla_ma_hijaziyya], accepts: [{class: class/harf_nasikh}, {class: class/harf_nafy}], status: core}
   - {id: role/ism_inna, ar: اسم إن, en: subject of inna and sisters, family: fam/fudla, case: nasb, parents: [cx/jumla_inna], accepts: [{cat: cat/ism, requires: [{pred: pred/not, of: {pred: pred/filler_class, class: [class/damir_munfasil]}, note: "an independent pronoun cannot stand here; the attached form is used"}]}, {class: class/damir_muttasil}, {cat: cat/masdar_muawwal}], implicit: [mahdhuf], note: "damir al-sha'n after the lightened forms", qac: subjx, status: core}
   - id: role/khabar_inna
     ar: خبر إن

@@ -230,3 +230,38 @@ describe('the role صفة from a Latin keyboard (its id is role/naat)', () => {
     expect(searchTerms(registry.roles, 'sifa')[0]?.id).toBe('role/naat');
   });
 });
+
+// Everything is searchable in Arabic (user, 2026-12-17): the inna-particles by the book's chapter
+// heading «الحروف المشبهة بالفعل» (a lexical group the class belongs to), with its vowels, and by
+// «إن وأخواتها»; and from Latin letters in lower case.
+describe('the inna-particles by every Arabic name', () => {
+  it('finds the class and the role by the group’s plural heading, vowelled or not', async () => {
+    const { registry, searchTerms, stillOffered } = await import('../src/index.ts');
+    const top = (list: { id: string }[], q: string) => searchTerms(list as never[], q)[0]?.id;
+    for (const q of [
+      'الحُرُوفُ المُشَبَّهَةُ بِالفِعْلِ',
+      'الحروف المشبهة بالفعل',
+      'المشبهة بالفعل',
+      'إن وأخواتها',
+    ]) {
+      expect(top(stillOffered(registry.classes), q), q).toBe('class/harf_nasikh');
+      expect(top(stillOffered(registry.roles), q), q).toBe('role/harf_nasikh');
+    }
+  });
+
+  it('from Latin letters, lowercase h included', async () => {
+    const { registry, searchTerms } = await import('../src/index.ts');
+    const ids = (q: string) => searchTerms(registry.roles, q).map((r) => r.id);
+    expect(ids('huruf mushabbaha')[0]).toBe('role/harf_nasikh');
+    expect(ids('huruf')).toContain('role/harf_nasikh');
+    expect(ids('inna wa akhawatuha')[0]).toBe('role/harf_nasikh');
+  });
+});
+
+describe('a role found by the lexical groups it takes', () => {
+  it('فعل ناقص by كان وأخواتها and الأفعال الناقصة', async () => {
+    const { registry, searchTerms, stillOffered } = await import('../src/index.ts');
+    for (const q of ['كان وأخواتها', 'الأفعال الناقصة', 'كاد وأخواتها'])
+      expect(searchTerms(stillOffered(registry.roles), q)[0]?.id, q).toBe('role/fiil_naqis');
+  });
+});
