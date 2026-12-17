@@ -6,7 +6,7 @@ import { newDoc } from '../src/model/create.ts';
 import type { AnalysisDoc, AttrValue } from '../src/model/doc.ts';
 import { integrityErrors } from '../src/model/integrity.ts';
 import { makeView } from '../src/model/view.ts';
-import { partsInOrder, setTypeOp } from '../src/ops/edit.ts';
+import { addImplicitOps, partsInOrder, setTypeOp } from '../src/ops/edit.ts';
 import { applyOp, type Op } from '../src/ops/ops.ts';
 import { attributeOf, type Paradigm } from '../src/registry/index.ts';
 import {
@@ -28,7 +28,10 @@ import {
   type ParadigmBases,
   paradigmOf,
   passRows,
+  SIGHA_OF,
+  sighaCellOps,
   sighaCells,
+  sighaPronoun,
   signSuggestion,
   staleAttrs,
   valuesFor,
@@ -146,6 +149,59 @@ describe('the fourteen cells', () => {
     expect(attrs).toEqual({ 'attr/person': 'mutakallim', 'attr/number': 'jam' });
     w.run(cellOps(w.id, null));
     expect(w.doc.nodes[w.id]?.attrs).toBeUndefined();
+  });
+
+  it('a verb’s ṣīgha adds its pronoun as an implied word, renames it, and clears it', () => {
+    const w = word('class/fiil_madi', {}, 'ذَهَبَ');
+    const cell = (n: number) => sighaCells().find((c) => c.n === n) ?? null;
+    const gen = (() => {
+      let i = 100;
+      return () => `p${i++}`;
+    })();
+    w.run(sighaCellOps(w.view(), w.id, cell(1), gen));
+    const parts = partsInOrder(w.view());
+    expect(parts.map((p) => p.text)).toEqual(['ذَهَبَ', '(هُوَ)']);
+    const pron = sighaPronoun(w.view(), w.id);
+    expect(pron).toMatchObject({
+      implicitKind: 'mustatir',
+      wordClass: 'class/damir_mustatir',
+      text: 'هُوَ',
+      attrs: { [SIGHA_OF]: w.id },
+    });
+    // In the verb's group, right after it; no role given (the learner's to give).
+    expect(parts[1]?.parentId).toBe(parts[0]?.parentId);
+    expect(parts[1]?.role).toBeNull();
+    // Another cell renames the same pronoun; every ṣīgha gives one (#3, هُمْ).
+    w.run(sighaCellOps(w.view(), w.id, cell(3), gen));
+    expect(sighaPronoun(w.view(), w.id)).toMatchObject({ id: pron?.id, text: 'هُمْ' });
+    expect(partsInOrder(w.view())).toHaveLength(2);
+    // Clearing the cell removes it.
+    w.run(sighaCellOps(w.view(), w.id, null, gen));
+    expect(partsInOrder(w.view()).map((p) => p.text)).toEqual(['ذَهَبَ']);
+  });
+
+  it('a pronoun added by hand is never touched; a noun or a pronoun gets none', () => {
+    const w = word('class/fiil_madi', {}, 'ذَهَبَ');
+    const gen = (() => {
+      let i = 100;
+      return () => `p${i++}`;
+    })();
+    w.run(
+      addImplicitOps(
+        w.view(),
+        w.id,
+        { implicitKind: 'mustatir', text: 'هو', wordClass: 'class/damir_mustatir' },
+        gen,
+      ),
+    );
+    const one = sighaCells().find((c) => c.n === 1) ?? null;
+    w.run(sighaCellOps(w.view(), w.id, one, gen));
+    expect(partsInOrder(w.view()).map((p) => p.text)).toEqual(['ذَهَبَ', '(هو)']);
+    w.run(sighaCellOps(w.view(), w.id, null, gen));
+    expect(partsInOrder(w.view()).map((p) => p.text)).toEqual(['ذَهَبَ', '(هو)']);
+    const p = word('class/damir_munfasil', {}, 'هُوَ');
+    p.run(sighaCellOps(p.view(), p.id, one, gen));
+    expect(partsInOrder(p.view())).toHaveLength(1);
   });
 
   it('a command verb has only the command table’s cells; other classes have all fourteen', () => {

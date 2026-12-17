@@ -5,7 +5,6 @@ import {
   babLabel,
   babOf,
   cellOf,
-  cellOps,
   choosableValues,
   classAncestry,
   classOf,
@@ -14,12 +13,14 @@ import {
   type Id,
   isMutamakkin,
   type Node,
+  newId,
   type Op,
   type PassRow,
   partsInOrder,
   passRows,
   registry,
   setClassOp,
+  sighaCellOps,
   sighaCells,
   type Value,
   type View,
@@ -302,7 +303,8 @@ export function pickOp(view: View, id: Id, key: RowKey, value: string): Op | nul
   if (key === CLASS_ROW) return setClassOp(id, value);
   if (attributeOf(key)?.cells?.length) {
     const cell = sighaCells().find((c) => String(c.n) === value);
-    return cell ? cellOps(id, cell) : null;
+    // A verb's ṣīgha brings its pronoun as an implied word (core `sighaCellOps`).
+    return cell ? sighaCellOps(view, id, cell, newId) : null;
   }
   return attrOp(id, key, value) as Op;
 }
@@ -315,6 +317,6 @@ export function clearOp(view: View, id: Id, key: RowKey): Op | null {
     const root = rootOf(n.wordClass);
     return root && root !== n.wordClass ? setClassOp(id, root) : null;
   }
-  if (attributeOf(key)?.cells?.length) return cellOps(id, null);
+  if (attributeOf(key)?.cells?.length) return sighaCellOps(view, id, null, newId);
   return attrOp(id, key) as Op;
 }

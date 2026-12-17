@@ -1698,6 +1698,15 @@ a role, before Complete (2026-11-22, v2 2026-11-27), and ṣarf a separate pass 
   phone's one sheet. `keyboard.spec.ts` "keys only: Library → … vocab" failed once in four runs on
   this branch and passed three of three on the commit before v3; it does not touch labelling
   (the Contents panel's focus), so it is recorded as flaky, not fixed.
+- **A verb's ṣīgha brings its pronoun** (user, 2026-12-17): picking a cell on a verb (the
+  Inspector's grid or the ṣarf pass) also adds the cell's pronoun as an implied word after it,
+  «(هُوَ)», a ضمير مستتر in the verb's group with no role, in the same undo step; another cell
+  renames it, clearing the cell removes it. **Every one of the fourteen cells gives one** (user's
+  choice; so كتبوا split into كتب + وا may show «(هُمْ)» too). Only the pronoun the ṣīgha added is
+  touched (marked by a new attribute `attr/sigha_of`, the verb's id); a pronoun added by hand, or
+  one already after the verb, is left alone. Why: the user asked for the ṣīgha to show as its
+  pronoun beside the verb; real data (rather than a drawn hint) so it can take its role (فاعل) and
+  appear in the iʿrāb.
 - **Not done**: a box for a verb with its subject («فعل مع فاعله»), and the book's small tags
   (مقدم، نكرة، خبر 1) in the flow; the Inspector still edits both halves as before.
 

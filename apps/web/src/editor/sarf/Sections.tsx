@@ -3,9 +3,10 @@ import {
   type AttrMap,
   absentCells,
   cellOf,
-  cellOps,
   courseLabel,
   type Node,
+  newId,
+  sighaCellOps,
   sighaCells,
   type View,
 } from '@tarkeeb/core';
@@ -15,7 +16,7 @@ import { AppearProvider, useAppear } from '../../render/appear.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import { DUR, staggerIndex, useExitList, usePresence, useReducedMotion } from '../../ui/motion.ts';
-import { useDoc } from '../store.ts';
+import { currentView, useDoc } from '../store.ts';
 import styles from './Sections.module.css';
 import { partialNote, SighaGrid } from './SighaGrid.tsx';
 import {
@@ -409,6 +410,11 @@ function SighaField({ node, attr, compact }: { node: Part; attr: Attribute; comp
   const apply = useDoc((s) => s.apply);
   const attrs = node.attrs as AttrMap | undefined;
   const nameId = useId();
+  // A verb's ṣīgha brings its pronoun as an implied word (core `sighaCellOps`), one undo step.
+  const pickCell = (cell: ReturnType<typeof sighaCells>[number] | null) => {
+    const v = currentView();
+    if (v) apply(sighaCellOps(v, node.id, cell, newId));
+  };
   return (
     <div className={styles.field}>
       <FieldLabel attr={attr} id={nameId} />
@@ -418,8 +424,8 @@ function SighaField({ node, attr, compact }: { node: Part; attr: Attribute; comp
         label={pairLabel(attr)}
         compact={compact}
         note={partialNote(attrs)}
-        onPick={(n) => apply(cellOps(node.id, sighaCells().find((c) => c.n === n) ?? null))}
-        onClear={() => apply(cellOps(node.id, null))}
+        onPick={(n) => pickCell(sighaCells().find((c) => c.n === n) ?? null)}
+        onClear={() => pickCell(null)}
       />
     </div>
   );

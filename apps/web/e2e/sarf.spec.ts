@@ -99,8 +99,9 @@ test('t on a verb: tense → ṣīgha → voice, each at once; Enter, undo, Spac
   await expect(tile(p, 'تُ')).toBeFocused();
   // The hint line says so, and how to start again (§2e).
   await expect(p.getByText('Word forms: done. t starts again.')).toBeVisible();
-  // The pass never counts toward the sentence's progress.
-  await expect(p.getByText('2 of 6 parts labelled')).toBeVisible();
+  // The pass never counts toward the sentence's progress itself; the ṣīgha's pronoun «(هُمْ)» is
+  // one more part, done by its class (ضمير مستتر); its role is the learner's to give.
+  await expect(p.getByText('3 of 7 parts labelled')).toBeVisible();
   await expect(p.getByText(/^Complete$/)).toHaveCount(0);
 });
 
@@ -210,4 +211,34 @@ test.describe('reduced motion', () => {
     await p.keyboard.press('Escape');
     await expect(anyCard(p)).toHaveCount(0);
   });
+});
+
+test('a verb’s ṣīgha brings its pronoun «(هُمْ)» beside it; another cell renames it; undo takes it away', async ({
+  page: p,
+}) => {
+  await p.keyboard.press('0');
+  await p.keyboard.press('t');
+  await expect(card(p, 'ذَهَبْ')).toBeVisible();
+  await p.keyboard.press('1'); // past tense
+  await expect.poll(() => focusedRole(p)).toBe('gridcell');
+  await p.keyboard.press('3'); // #3, They (M3+)
+  await expect(cell(p, 'ذَهَبْ', 3)).toHaveAttribute('aria-selected', 'true');
+  // The pronoun is an implied word after the verb (a dashed ghost tile), in one undo step.
+  const pronoun = (text: string) =>
+    host(p)
+      .locator('button[data-part-id]')
+      .filter({ hasText: new RegExp(`^\\(${text}\\)$`) });
+  await expect(pronoun('هُمْ')).toBeVisible();
+  // Another cell renames the same pronoun, never a second one.
+  await p.keyboard.press('ArrowUp');
+  await expect.poll(() => focusedRole(p)).toBe('gridcell');
+  await p.keyboard.press('1');
+  await expect(pronoun('هُوَ')).toBeVisible();
+  await expect(pronoun('هُمْ')).toHaveCount(0);
+  // Undo: back to #3 and its pronoun; again: no cell, no pronoun.
+  await p.keyboard.press('Control+z');
+  await expect(pronoun('هُمْ')).toBeVisible();
+  await p.keyboard.press('Control+z');
+  await expect(pronoun('هُمْ')).toHaveCount(0);
+  await expect(pronoun('هُوَ')).toHaveCount(0);
 });

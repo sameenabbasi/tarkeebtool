@@ -459,6 +459,13 @@ attributes:
     values:
       - {id: "yes", ar: بلا وسم, en: left out}
 
+  - id: attr/sigha_of
+    ar: ضمير الصيغة
+    en: the pronoun a verb's word form gives
+    on: node
+    open: true
+    note: "On an implied pronoun: the verb whose ṣīgha (attr/sigha's cell) added it. Picking another cell renames it, clearing the ṣīgha removes it; a pronoun added by hand has none and is never touched (docs/decisions.md, 2026-12-17)."
+
   # ---------- implicit nodes ----------
   - id: attr/implicit_kind
     ar: نوع التقدير
