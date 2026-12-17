@@ -1635,7 +1635,12 @@ user seeing it first. Reviewed by the user the same day: each item now says **Co
    فعل governs its فاعل and مفعول (beside فعل ناقص); a متعلق has no case of its own (beside مضاف،
    حرف جر); the طلب pair are clauses, kin to شرط / جزاء.
 5. **The exception group is named by its parts** («المستثنى منه والمستثنى»), with «مركب استثنائي»
-   as a coined alias. The book gives it no name.
+   as a coined alias. The book gives it no name. **Confirmed (council, 2026-12-17)**: a
+   description in the book's own terms, like its neighbours ذو الحال وحاله and المفسَّر والتفسير,
+   not an invented term shown as the book's; «جملة / أسلوب الاستثناء» name a clause or the whole
+   topic. Revisit if a book names the group, or the label is seen to clip on a phone (not tested).
+   The council (`oracle`, `reviewer`, both on `openai/gpt-6.3-astra`: the Claude runs failed with
+   "claude-opus-5-5:high not found") also agreed with every placement in #4; one pass, no dispute.
 6. **Lexical groups renamed to the book's headings**: الأفعال الناقصة (كان وأخواتها), الحروف
    المشبهة بالفعل (إن وأخواتها), أفعال المدح والذم, أفعال التعجب, أفعال المقاربة والرجاء والشروع.
 7. **A خبر that is a praise or blame clause is not asked for a رابط** (it fired on نعم الرجل زيد).
