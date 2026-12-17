@@ -9,7 +9,6 @@ import {
   type ParticleEntry,
   type RecordedFact,
   recordedFacts,
-  stripMarks,
   type VerbEntry,
 } from '@tarkeeb/core';
 import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
@@ -26,10 +25,12 @@ import { download } from '../ui/download.ts';
 import { giveBack, panelEscape, useOpener } from '../ui/focus.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { DUR, ROW_EXIT, useExitList, usePresence, useReducedMotion } from '../ui/motion.ts';
+import { readAs } from '../ui/readAs.ts';
 import { rovingKey, searchFieldKey, useSlashToSearch } from '../ui/roving.ts';
 import { Tabs } from '../ui/Tabs.tsx';
 import { Toast } from '../ui/Toast.tsx';
 import { BabTables } from './BabTables.tsx';
+import { entryMatches } from './filter.ts';
 import { cleanEntry, IsmForm, ParticleForm, VerbForm, verbForm } from './forms.tsx';
 import { useDeferredRemove } from './useDeferredRemove.ts';
 import styles from './VocabPage.module.css';
@@ -62,24 +63,8 @@ function FactValue({ fact }: { fact: RecordedFact }) {
 }
 
 const NEW = 'new';
-const norm = (s: string) => stripMarks(s).toLowerCase();
 
 const rowKey = (r: { id: string }) => r.id;
-
-function haystack(bank: BankSlug, e: EntryTypes[BankSlug]): string {
-  if (bank === 'isms') {
-    const i = e as IsmEntry;
-    return [i.singular, ...i.soundPlurals, ...i.brokenPlurals, i.english, i.root.join('')].join(
-      ' ',
-    );
-  }
-  if (bank === 'verbs') {
-    const v = e as VerbEntry;
-    return [v.past, v.present, ...v.masdars, v.english, v.root.join('')].join(' ');
-  }
-  const p = e as ParticleEntry;
-  return [p.particle, p.meaning].join(' ');
-}
 
 const headword = (bank: BankSlug, e: EntryTypes[BankSlug]) =>
   bank === 'isms'
@@ -131,10 +116,10 @@ function Bank({ bank }: { bank: BankSlug }) {
     () => (list.data ?? []).filter((r) => r.id !== removing),
     [list.data, removing],
   );
-  const rows = useMemo(() => {
-    const q = norm(query.trim());
-    return visible.filter((r) => !q || norm(haystack(bank, r.entry)).includes(q));
-  }, [visible, query, bank]);
+  const rows = useMemo(
+    () => visible.filter((r) => entryMatches(bank, r.entry, query)),
+    [visible, query, bank],
+  );
   // A removed entry fades, then its row closes (§5d row 30); filtering just hides rows.
   const shownList = useExitList(rows, rowKey, reduced ? 0 : ROW_EXIT, (r) => r.id === removing);
   const shown = shownList.map((s) => s.item);
@@ -217,6 +202,8 @@ function Bank({ bank }: { bank: BankSlug }) {
             <input
               ref={searchRef}
               type="search"
+              autoCapitalize="none"
+              autoCorrect="off"
               placeholder="Word, root or English"
               aria-keyshortcuts={ariaKeys('search')}
               value={query}
@@ -453,7 +440,7 @@ function EntryTable(p: {
               <tr className={styles.empty}>
                 <td colSpan={columns}>
                   {p.query
-                    ? `Nothing matches “${p.query}”.`
+                    ? `Nothing matches “${p.query}”.${readAs(p.query)}`
                     : 'Nothing here yet. Save a word from Notes in the editor.'}
                 </td>
               </tr>

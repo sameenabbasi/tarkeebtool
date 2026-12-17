@@ -30,6 +30,7 @@ import { MEDIA, usePhone, useRail } from '../ui/breakpoints.ts';
 import { keepTabInside } from '../ui/focus.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { DUR, staggerIndex, useReducedMotion } from '../ui/motion.ts';
+import { readAs } from '../ui/readAs.ts';
 import { gridStep, rovingKey } from '../ui/roving.ts';
 import { Sheet, SheetFooter, SheetHead, sheetPanel } from '../ui/Sheet.tsx';
 import { Tabs } from '../ui/Tabs.tsx';
@@ -45,6 +46,7 @@ import {
   useProgress,
 } from './books.ts';
 import styles from './ContentsPanel.module.css';
+import { chapterMatches } from './chapterFilter.ts';
 import { ProgressBar } from './ProgressBar.tsx';
 
 /** A book with more chapters than this gets a filter field (Juz ʿAmma's 37 surahs, say). */
@@ -357,14 +359,7 @@ function ContentsTab({
 
   const q = filter.trim().toLowerCase();
   const showFilter = contents.chapters.length > FILTER_OVER;
-  const chapters = contents.chapters.filter(
-    (c) =>
-      !showFilter ||
-      !q ||
-      (c.titleAr ?? '').includes(q) ||
-      (c.title ?? '').toLowerCase().includes(q) ||
-      (c.num ?? '').includes(q),
-  );
+  const chapters = contents.chapters.filter((c) => !showFilter || !q || chapterMatches(c, filter));
   const started = book.position !== null || book.doneCount > 0;
 
   const openSpans: { from: number; to: number }[] = [];
@@ -447,7 +442,7 @@ function ContentsTab({
       )}
       {showFilter && q && chapters.length === 0 && (
         <p className={styles.note}>
-          No {names.chapter.one} matches “{filter}”.
+          No {names.chapter.one} matches “{filter}”.{readAs(filter)}
         </p>
       )}
     </div>
@@ -540,6 +535,8 @@ function ContentsTab({
             <input
               ref={filterRef}
               type="search"
+              autoCapitalize="none"
+              autoCorrect="off"
               value={filter}
               placeholder={`Filter ${names.chapter.many} (Arabic, English or number)`}
               onChange={(e) => setFilter(e.target.value)}
