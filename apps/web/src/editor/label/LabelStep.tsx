@@ -228,11 +228,6 @@ export function LabelStep({ view, part, active }: { view: View; part: Part; acti
             dispatch({ type: 'TOGGLE_BOTH' });
             return true;
           }
-          // Shift+S splits (a plain s is a letter of the Latin search).
-          if (e.key === 'S' && e.shiftKey) {
-            dispatch({ type: 'SPLIT' });
-            return true;
-          }
           return false;
         }}
         label="Search roles and word types"
