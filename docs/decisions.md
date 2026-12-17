@@ -164,6 +164,7 @@ The vocab bank, autosave, export, Remove/Undo and the test database still hold.
 ## Labelling flow and motion (handoff, 2026-11-22)
 
 > **Superseded by the tarkīb spec v0.2 (2026-11-25)** where it talks about type/role steps on segments, phrases or Connect; see "Tarkīb spec v0.2" below.
+> **And by labelling flow v3 (2026-12-17)** where it says a part takes a type, then a role: the type → role steps now run only under Ask both; see "Labelling flow v3".
 
 `docs/HANDOFF-labelling-flow.md` decides most of this; recorded here are its defaults and what
 differs in the build.
@@ -589,6 +590,9 @@ structure Qiṣaṣ properly and set up a format for importing structured storie
 
 ## Labelling flow v2 — A · Vim (2026-11-27)
 
+> **Labelling a part changed in v3 (2026-12-17)**: one label menu, one pick per part, Ask both for
+> type → role; see "Labelling flow v3". The cursor, keys, modes and advance below still hold.
+
 Branch `lf-vim` ("cursor + verbs"); the record, with its benchmark and the three flows compared:
 `docs/labelling-flow-v2.md`. What changed from "Labelling flow and motion" above and from
 `docs/HANDOFF-labelling-flow.md` before v2, with why:
@@ -965,7 +969,7 @@ mobile-specific layout".
   (iPhone 14, WebKit) run `e2e/phone/` only; the desktop project skips that folder.
 - **Phases 2 and 3 run in parallel worktrees** branched from `mobile-ui`, not `master`.
 - **Phase 1 design, answered by the user (2026-11-27, `docs/HANDOFF-mobile.md` §2a, §8):** Make
-  part goes straight on to the type step, no Done (Split stays there for a third part): 31 taps for
+  part goes straight on to the type step (*since v3: the label menu*), no Done (Split stays there for a third part): 31 taps for
   the practice sentence, as many as the mouse's clicks. Every menu is a bottom sheet that covers the
   action bar (room for the diagram beats Undo in reach). Press and hold lifts a word: let go to
   start picking, drag to move it into a group (settles the plan's 4f/4g clash). Notes and Inspector
