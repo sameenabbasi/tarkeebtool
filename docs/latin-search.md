@@ -67,7 +67,10 @@ hold a `c` or a `p`, is left entirely alone).
 - **Vowels.** `i`, `o`, `u` are not keys. Opening a word they are a hamza-alif (`ibn` → ابن,
   `ilyh` → اليه). Inside a word they are a short vowel, which Arabic leaves unwritten, or a long
   و/ي, or the hamza sitting on one: they find any of those, or nothing (`nur` finds نور and نر,
-  `naib` نائب, `sual` سؤال). `a` is the scheme's ا and is written (`mbtda`, `fa3l`).
+  `naib` نائب, `sual` سؤال). `a` is the scheme's ا and is written (`mbtda`, `fa3l`), except that
+  **a word-final `a` may also be left out** (`huwa` → هو, `hiya` → هي, `anta` → أنت): in everyday
+  transliteration it is as often a short vowel as a written ا. A query ending in `a` is read both
+  ways; see section 3.
 - **Doubled keys.** A doubled consonant counts once (shadda is not written, and a label's doubled
   letters are folded the same way). A doubled key of several letters, `aa` `yy` `ww`, may also be
   two different letters side by side: the ا and ئ of نائب, the ا and ء of جزاء.
@@ -104,6 +107,13 @@ evidence, so it is held to the stricter tiers:
 | substring | inside a word (one typed word never spans the space of a label; several may) | 4 letters |
 | close | the consonants in order, from the start, with ا و ي and hamza carriers free between them | 3 consonants |
 
+**A final `a`.** A query with a word-final `a` is read twice: with the `a` written (so nothing that
+matched before stops matching), and with it left out. The second reading may claim an *exact* match
+freely (`huwa` is هو), but a prefix, word or substring only if it earns the floor *without* counting
+the `a`, because an optional letter is no evidence: `ila` read as ا ل is two letters, and must not
+open المحل the way `al` must not. (My first version counted the `a`, and `ila`, `ela`, `maka`
+suddenly matched every label opening with the article. The two-reading form is the fix.)
+
 **Close** is how consonant skeletons work. `mf3l` finds مفعول (the و is free), `kataba` كتب,
 `mubtada` مبتدأ, `bayt` بيت. Vowel letters are also free inside a split digraph (`dh` in أداة) and
 between a doubled consonant whose vowels were left out (`ll` in الأول). A digraph counts as one
@@ -115,8 +125,8 @@ Measured, not guessed. The registry's own 240 distinct English gloss words, run 
 with a first guess of floors (two letters to open a label, three to match anywhere), gave Arabic hits
 for 21 of the 138 that can be read at all. `al` read as ال and matched 73 terms, `as` and `is` read
 as اس and matched 41, and `hal` and `time` landed across the join of two words. With the floors
-above, 6 words hit, and all six are Arabic words written in Latin letters (`amma`, `badal`,
-`khabar`, `lam`, `mubtada`, `tamyiz`). The floors are `PREFIX_FROM`, `ANYWHERE_FROM` and
+above, 8 words hit, and all eight are Arabic words written in Latin letters (`amma`, `badal`,
+`kada`, `kana`, `khabar`, `lam`, `mubtada`, `tamyiz`). The floors are `PREFIX_FROM`, `ANYWHERE_FROM` and
 `CLOSE_FROM` in `latin.ts`.
 
 ## 4. Merging with the existing search
@@ -132,10 +142,11 @@ English match. A term's tier is the best over all its labels. At one tier:
 2. then the tighter match (the shorter label), then the caller's order (fit, then use), as before.
 
 Checked against the original `rankTerms` on 7,862 generated queries (every id, gloss, Arabic label,
-word and prefix of each) over five lists: **no old hit lost**; the top result changed in 32 of
-39,310 runs (0.08%), every one a query where the reading reaches a strictly better tier than the
-spelling did (`lam` → لام الأمر, `ism al` → اسم الإشارة, `amma` → حرف تفصيل (أما)). Every query the
-e2e specs type finds the same top results as before.
+word and prefix of each) over five lists: **no old hit lost**; the top result changed in 42 of
+39,310 runs (0.11%), every one a query where the reading reaches a strictly better tier than the
+spelling did (`lam` → لام الأمر, `ism al` → اسم الإشارة, `amma` → حرف تفصيل (أما), `ishara` →
+إشارة). Every query the e2e specs type finds the same top results as before; `jumla` also lists a
+few more terms at its tail.
 
 ## 5. The search boxes
 
@@ -145,7 +156,7 @@ e2e specs type finds the same top results as before.
 | Construction menu (a group's) | `editor/label/GroupPopover.tsx` | `searchTerms(constructions)` |
 | Relation menu | `editor/label/RelationPopover.tsx` | `searchTerms(relations)` |
 | Preset menu | `editor/label/PresetPopover.tsx` | `searchTerms(presets)` |
-| Implicit word menu | `editor/ImplicitPopover.tsx` | `searchTerms` over the pronouns (Arabic only: `hw`, `ana`) |
+| Implicit word menu | `editor/ImplicitPopover.tsx` | `searchTerms` over the pronouns (Arabic only: `hw`, `huwa`, `anta`, `nHn`) |
 | Other kinds… (ṣarf pass) | `editor/sarf/SarfPassCard.tsx` | `searchTerms(word classes)` |
 | Grammar map search and its "Can …?" field | `grammar/GraphSearch.tsx`, `search.ts` | `searchGraph` (`rankTerms` over `graphTerms()`) |
 | My terms | `terms/TermsPage.tsx`, `terms/filter.ts` | `searchTerms` over Arabic, English, id; keeps the list's order |
@@ -185,8 +196,9 @@ What the screen does with it:
 - **Placeholders** ("Arabic, English or id" …) are unchanged; a What's new entry announces the
   feature (added at merge).
 - **Families and case names** are still not searched (docs/decisions.md, "Grammar map search").
-- **`a` at the end of a word is not ة** (`jumla`, `madrasa`): the scheme has no such key. They are
-  found by the close tier (three consonants), and `jmlh` or `jmlt` exactly.
+- **`a` at the end of a word is not ة** (`jumla`, `madrasa`): the scheme has no such key. `jumla`
+  finds what opens with جمل (the `a` left out), `madrasa` (with `a`s inside) is found by the close
+  tier, and `jmlh` or `jmlt` find جملة itself.
 
 ## 7. Decisions
 
@@ -208,7 +220,10 @@ Choices made on the way; the first needs the user's eye.
 4. **A Latin-spelling hit ranks before a reading-only hit at the same tier** (section 4).
 5. **The reading is shown only on a miss, only from three letters.** Showing it beside results
    would be new chrome.
-6. **Matching is an automaton, not a regular expression.** A regex with a vowel gap between letters
+6. **A word-final `a` is read both ways** (section 3): left out it may be a whole label, but it is no
+   evidence for the floors. Why: `huwa`, `hiya`, `anta` are how a learner says the implicit
+   pronouns, which have no Latin label to find them by.
+7. **Matching is an automaton, not a regular expression.** A regex with a vowel gap between letters
    backtracked for minutes on a crafted query (alternating `w` and `y` against a long run of و/ي,
    within the length caps). The automaton is O(letters × label) and returns in about a
    millisecond. A test keeps that property.
@@ -227,15 +242,15 @@ Choices made on the way; the first needs the user's eye.
   finds its term. It needs no particular label, so it survives a rewrite of the labels.
 - Web: `SearchMenu` (digits, hints, the reading on a miss, attributes), the Grammar map's field
   (rendered), the role menu's ranking, and the Vocab, Contents and Terms filters.
-- Every test above was mutation-checked: the code was broken in the way the test is for (18 ways in
+- Every test above was mutation-checked: the code was broken in the way the test is for (22 ways in
   the helper, 3 in `rankTerms`, 19 in the web code) and each break failed a test. One break slipped
   through at first (tashkeel not stripped from labels changed no result a test looked at), which
   added a test.
 - A real browser (Playwright, the Grammar map: the one page that needs no API): 22 checks, among
   them real Shift+4 and Shift+8 typing `$` and `*`, `fa3l` reaching the field, and `Hrf`. It also
   confirmed the limit in decision 1 (`7rf` in an empty field shows `rf`).
-- Speed: about 0.3 ms per keystroke over the Grammar map's 236 terms (0.08 ms before); 1 ms for
-  the crafted input.
+- Speed: under half a millisecond per keystroke over the Grammar map's 236 terms (0.08 ms before),
+  4–10 ms for a vocab bank of 10,000 Arabic fields, 1 ms for the crafted input.
 - Not run: the API tests and the e2e suite, which need Postgres.
 
 ## 9. Changing it

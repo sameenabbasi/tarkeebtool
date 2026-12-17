@@ -15,7 +15,11 @@
  *    them side by side: the ا and ئ of نائب, the ا and ء of جزاء.
  *  - i, o and u are not keys. At the start of a word they are a hamza-alif (ibn → ابن); elsewhere
  *    they are a short vowel, which Arabic leaves unwritten, or a long و/ي, or the hamza that sits on
- *    it (ئ, ؤ): they find any of those or nothing (nur → نور and نر, naib → نائب).
+ *    it (ئ, ؤ): they find any of those or nothing (nur → نور and نر, naib → نائب). A word-final `a`
+ *    may likewise be left out, being as often a short vowel as a written ا (huwa → هو, anta → أنت).
+ *    That second reading may be a whole label freely; but, being optional, it is no evidence for the
+ *    floors below (`ila` is not ال with a spare a), and the first reading, with the a written, is
+ *    kept, so nothing that matched stops matching.
  *  - Anything else that is not a separator (c, p, the digits but 3 and 7, accented letters) means
  *    this is not a transliteration: no reading. A query with no Latin letter has none either.
  *
@@ -329,17 +333,40 @@ const from0 = (t: string) => new Uint8Array(t.length + 1).fill(0, 1).fill(1, 0, 
 const fromAnywhere = (t: string) => new Uint8Array(t.length + 1).fill(1);
 const reached = (at: Uint8Array) => at.includes(1);
 
+/** The atoms with a word-final `a` made optional: as often a short vowel as the written ا. */
+function leaveOutFinalA(word: Atom[]): Atom[] {
+  const last = word[word.length - 1];
+  return last?.kind === 'a' ? [...word.slice(0, -1), { ...last, kind: 'opt' }] : word;
+}
+
+/** A way of reading the typed letters: the atoms, and how many of them are evidence for the floors. */
+interface Reading {
+  atoms: Atom[];
+  letters: number;
+}
+
+const evidence = (atoms: Atom[]): Reading => ({
+  atoms,
+  letters: atoms.filter((a) => a.kind !== 'opt').length,
+});
+
 function compile(query: string): LatinQuery | null {
   const words = read(query);
   if (!words) return null;
-  const atoms = words.flatMap(once);
-  if (atoms.length > MAX_ATOMS) return null;
-  const letters = atoms.filter((a) => a.kind !== 'opt').length;
+  const written = words.flatMap(once);
+  if (written.length > MAX_ATOMS) return null;
+  // A word-final `a` may also be left out (huwa → هو, anta → أنت, kataba → كتب). That reading may
+  // be a whole label freely, but, being optional, it is no evidence for the floors: `ila` is not
+  // ال with a spare a. So it adds matches and takes none away.
+  const optional = words.some((w) => once(w).at(-1)?.kind === 'a');
+  const leftOut = optional ? words.flatMap((w) => leaveOutFinalA(once(w))) : written;
+  const readings = optional ? [evidence(written), evidence(leftOut)] : [evidence(written)];
+  const letters = (readings[0] as Reading).letters;
   // One typed word stays inside one word of a label (else `taalluq` finds ة + ال + ق across
   // «جملة القسم»); a query of several words may span them, as it spans them itself.
   const inside = words.length === 1;
   // A doubled consonant keeps its mark: with the vowels between left out it may be two letters.
-  const consonants = atoms.filter((a) => a.kind === 'letter');
+  const consonants = written.filter((a) => a.kind === 'letter');
   const reading = words
     .map((w) =>
       once(w)
@@ -348,20 +375,26 @@ function compile(query: string): LatinQuery | null {
     )
     .join(' ');
 
+  /** The best tier among the readings that earn it, for a tier that needs `floor` letters. */
+  const earns = (floor: number, matches: (atoms: Atom[]) => boolean) =>
+    readings.some((r) => r.letters >= floor && matches(r.atoms));
+
   const match = (text: string): LatinMatch | null => {
     const k = labelOf(text);
     if (!k.tight) return null;
     const len = k.tight.length;
-    const head = run(atoms, k.tight, from0(k.tight));
+    const reaches = (atoms: Atom[], t: string) => reached(run(atoms, t, from0(t)));
+    const head = run(leftOut, k.tight, from0(k.tight)); // the final a may be left out: the widest
     if (head[len]) return { tier: 0, len };
-    if (letters >= PREFIX_FROM) {
-      if (reached(head)) return { tier: 1, len };
-      if (k.rest.some((r) => reached(run(atoms, r, from0(r))))) return { tier: 2, len };
-    }
-    if (letters >= ANYWHERE_FROM) {
-      const found = inside ? k.words : [k.tight];
-      if (found.some((w) => reached(run(atoms, w, fromAnywhere(w))))) return { tier: 3, len };
-    }
+    if (
+      earns(PREFIX_FROM, (atoms) => (atoms === leftOut ? reached(head) : reaches(atoms, k.tight)))
+    )
+      return { tier: 1, len };
+    if (earns(PREFIX_FROM, (atoms) => k.rest.some((r) => reaches(atoms, r))))
+      return { tier: 2, len };
+    const found = inside ? k.words : [k.tight];
+    if (earns(ANYWHERE_FROM, (atoms) => found.some((w) => reached(run(atoms, w, fromAnywhere(w))))))
+      return { tier: 3, len };
     if (consonants.length >= CLOSE_FROM && reached(run(consonants, k.tight, from0(k.tight), true)))
       return { tier: 4, len };
     return null;

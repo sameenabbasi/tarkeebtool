@@ -87,6 +87,10 @@ describe('every search box finds Arabic by Latin letters', () => {
     expect(first(pronouns, 'ant')).toBe('أَنْتَ');
     expect(first(pronouns, 'ana')).toBe('أَنَا');
     expect(first(pronouns, 'n7n')).toBe('نَحْنُ');
+    // and as they are said, the short final a left out
+    expect(first(pronouns, 'huwa')).toBe('هُوَ');
+    expect(first(pronouns, 'hiya')).toBe('هِيَ');
+    expect(first(pronouns, 'anta')).toBe('أَنْتَ');
   });
 
   it('the Grammar map’s search (roles, constructions, categories, word classes)', () => {

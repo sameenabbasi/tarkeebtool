@@ -277,6 +277,53 @@ describe('vowels: what a learner who types i, o and u gets', () => {
   });
 });
 
+describe('a word-final a: a short vowel as often as a written ا', () => {
+  it('may be left out: huwa is هو, hiya هي, anta أنت, kataba كتب', () => {
+    expect(tier('huwa', 'هو')).toBe(0);
+    expect(tier('hiya', 'هي')).toBe(0);
+    expect(tier('anta', 'أنت')).toBe(0);
+    expect(tier('kana', 'كان')).toBe(0); // the a inside is written, the last is not
+    expect(tier('mbtd', 'مبتدأ')).toBe(1);
+    expect(tier('kataba', 'كتب')).toBe(4); // two a's inside are written, so only close
+  });
+
+  it('may still be written: what matched before matches as before', () => {
+    expect(tier('ana', 'أنا')).toBe(0);
+    expect(tier('mbtda', 'مبتدأ')).toBe(0);
+    expect(tier('hda', 'هدى')).toBe(0);
+    expect(tier('jzaa', 'جزاء')).toBe(0);
+    expect(tier('ala', 'الأمر')).toBe(1); // ا ل ا: three letters, a prefix
+    expect(tier('khbra', 'مخبراء')).toBe(3);
+  });
+
+  it('the reading still shows it, and it still counts toward the letters shown', () => {
+    expect(reading('huwa')).toBe('هوا');
+    expect(latinQuery('khbra')?.letters).toBe(4);
+  });
+
+  it('is no evidence when it is absent: ila is not ال with a spare a', () => {
+    // Left out, ila is two letters (ا ل), which may only be a whole label: they must not open
+    // المحل, the way `al` must not (docs/latin-search.md). Written, it is three and may.
+    expect(tier('ila', 'المحل')).toBeNull();
+    expect(tier('ila', 'الأمر')).toBe(1);
+    expect(tier('lata', 'ومعمولاته')).toBeNull(); // لات inside a word needs four letters
+    expect(tier('ishara', 'إشارة')).toBe(1); // ة is no a: a prefix (إشار), never exact
+    expect(tier('ishar', 'إشارة')).toBe(1);
+  });
+
+  it('a word-final a means the last of each word, not of the query', () => {
+    expect(tier('huwa hiya', 'هو هي')).toBe(0);
+    expect(tier('huwa hiya', 'هوا هيا')).toBe(0);
+    expect(tier('huwa hy', 'هو هي')).toBe(0);
+  });
+
+  it('jumla finds what opens with جمل, jmlh and jmlt find جملة itself', () => {
+    expect(tier('jumla', 'جملة اسمية')).toBe(1);
+    expect(tier('jumla', 'جملة')).toBe(1);
+    expect(tier('jmlh', 'جملة')).toBe(0);
+  });
+});
+
 describe('a hamza beside its vowel: two letters typed as one key', () => {
   it('aa, yy and ww may be two different letters of the class: ا and ئ, ا and ء, ؤ and و', () => {
     expect(tier('naab', 'نائب')).toBe(0); // ا + ئ
