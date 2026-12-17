@@ -202,7 +202,7 @@ What the screen does with it:
 
 ## 7. Decisions
 
-Choices made on the way; the first needs the user's eye.
+Choices made on the way; the first was confirmed by the user (2026-12-17).
 
 1. **3 and 7 type once a query has begun; in an empty field every digit still picks.** The menus
    pick options by digit (1–9, never typed: HANDOFF-labelling-flow.md §3c and decisions.md; an e2e

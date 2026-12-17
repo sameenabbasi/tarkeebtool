@@ -1606,6 +1606,9 @@ book's 43 worked analyses, built with the editor's ops: `packages/core/test/tash
   the user works in herdr; workmux needs a running tmux and could not make a worktree from a
   herdr terminal.
 - **`devenv.nix` no longer brings workmux, tmux or Claude Code** (user): they are the machine's.
+- **`flake.nix` drops the `llm-agents` input and Numtide's cache; `.claude/settings.json` (the
+  workmux status hooks, 7a059d3 on master) is deleted** (user, 2026-12-17). Both served workmux
+  only. `flake.lock` loses llm-agents' inputs; nixpkgs and devenv keep their revisions.
 - **The setup script starts Postgres** in the main checkout when it is down (`devenv up postgres`,
   herdr terminal `tk-postgres`), and now fails loudly if it still cannot reach it. *Was: it
   printed a note and left the worktree without databases*, which is how the Latin-search agent
@@ -1617,17 +1620,20 @@ book's 43 worked analyses, built with the editor's ops: `packages/core/test/tash
 ## For review, first thing (2026-12-17)
 
 Everything below was decided or left open by the assistant in one long session, without the
-user seeing it first. Prune, confirm or reverse.
+user seeing it first. Reviewed by the user the same day: each item now says **Confirmed**,
+**Done** or what changed.
 
 **Choices made without asking**
 1. **حرف تحقيق is shown as حرف التوقع** (role and class). The book names قد so (p. 139) and lists
-   تحقيق as one of its uses. Reverse if تحقيق should stay the name.
+   تحقيق as one of its uses. **Confirmed (user).**
 2. **«صفة أولى», not «صفة أول»**: an ordinal now takes a feminine form after a feminine role label.
 3. **العوامل is the first role family in menus**, though it is the book's last chapter. With the
    book's order, a verb's first suggestion became معطوف عليه (التوابع came first) and Enter took
-   it; the e2e benchmark caught this.
+   it; the e2e benchmark caught this. **Confirmed (user).**
 4. **فعل sits in العوامل; متعلق moved to أجزاء المركبات; جملة الطلب and جواب الطلب to الأساليب.** The
-   book's chapters have no place for them, so these are judgement calls.
+   book's chapters have no place for them, so these are judgement calls. **Confirmed (user)**:
+   فعل governs its فاعل and مفعول (beside فعل ناقص); a متعلق has no case of its own (beside مضاف،
+   حرف جر); the طلب pair are clauses, kin to شرط / جزاء.
 5. **The exception group is named by its parts** («المستثنى منه والمستثنى»), with «مركب استثنائي»
    as a coined alias. The book gives it no name.
 6. **Lexical groups renamed to the book's headings**: الأفعال الناقصة (كان وأخواتها), الحروف
@@ -1640,17 +1646,17 @@ user seeing it first. Prune, confirm or reverse.
    there before this session (checked at 83ae099); the fix is here.
 10. **The What's new entry for this work is dated 2026-12-17**; change the id and date if it
     deploys on another day.
-11. **`flake.nix` still has the `llm-agents` input and Numtide's cache**, now unused. Not removed:
-    the rule is to ask before editing `flake.nix`, and removing it changes `flake.lock`.
+11. **`flake.nix` still has the `llm-agents` input and Numtide's cache**, now unused. **Done
+    (user): removed**, see "Worktrees with herdr".
 12. **`master` has a commit this branch lacks** (7a059d3, "Claude: workmux status hooks for this
-    project only", `.claude/settings.json`). Those hooks call `workmux`; they should go when the
-    branches meet.
+    project only", `.claude/settings.json`). **Done (user): master merged in and the file
+    deleted.**
 
 **Latin-keyboard search** (merged from `latin-search`; design in `docs/latin-search.md`, the
 agent's own report in `docs/latin-search-REPORT.md`, which can be deleted once read)
 13. **3 and 7 type once a query has begun; in an empty field every digit still picks.** This
-    changes "1–9 are never typed" (`docs/HANDOFF-labelling-flow.md` §3c, not yet edited). A query
-    cannot open with 3 or 7: use `e` or `H`.
+    changes "1–9 are never typed" (`docs/HANDOFF-labelling-flow.md` §3c). A query cannot open
+    with 3 or 7: use `e` or `H`. **Confirmed (user)**; §3c now says so.
 14. **Latin text is stored as typed** in the implied-word field and in the "Add it to my terms"
     prefill. Converting it would store something the learner did not type.
 15. The agent's other rules (a reading must earn its tier; a word-final `a` is read both ways;

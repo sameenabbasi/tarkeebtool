@@ -192,7 +192,8 @@ and implied-word menus): the field has focus from the first paint; ↑ ↓, Ctrl
 highlight (`aria-activedescendant`; options `role="option"` in `role="group"`s), ← → too with an
 empty field (RTL); Enter picks the highlight, which starts on the top result and returns there
 whenever the query changes; 1–9 pick the first nine options (small key hints) and are never
-typed; Backspace in the empty field steps back (role → type, a group's role → its construction);
+typed, except 3 and 7 once a query has begun (ع and ح in Latin search, `docs/latin-search.md`;
+the hints then drop them); Backspace in the empty field steps back (role → type, a group's role → its construction);
 Esc closes and focus returns to the cursor, or to the control the menu was opened from (Role ▾
 in the toolbar). Popovers keep Tab inside themselves (`ui/focus.ts` `keepTabInside`, non-modal):
 the label, group, relation, preset and implied-word menus, and `ui/Popover` (the split popover,
