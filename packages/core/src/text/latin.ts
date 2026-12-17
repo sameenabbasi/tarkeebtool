@@ -1,0 +1,367 @@
+/**
+ * Latin-keyboard search (docs/latin-search.md). A query typed in Latin letters is also read as
+ * Arabic, by an ejtaal-style scheme (b → ب, 3 → ع, sh → ش, D → ض …), and matched against Arabic
+ * text: one more way to match, beside the query's own spelling, which every caller still matches
+ * as it always did. This file is the one place the scheme lives. Pure: no React, DOM or Node.
+ *
+ * How a query is read:
+ *  - Each key of the scheme types one Arabic letter. d/D, z/Z, s/S, t/T and h/H differ by case;
+ *    every other letter ignores it. th kh dh gh sh are one letter each, but may also be two
+ *    (ت+ه …): both are tried. `sH` is never a digraph (the shift says ح).
+ *  - A label's letters are matched forgivingly, so a key finds what the scheme has no key for:
+ *    a finds ا (أ إ آ ٱ are folded into it), the hamza carriers ء ؤ ئ and ى; t and h find ة;
+ *    w finds ؤ; y finds ئ and ى. Tashkeel and tatweel are ignored, and a doubled letter counts once
+ *    (shadda is unwritten).
+ *  - i, o and u are not keys. At the start of a word they are a hamza-alif (ibn → ابن); elsewhere
+ *    they are a short vowel, which Arabic leaves unwritten, or a long و/ي: they find either or
+ *    nothing (nur → نور and نر).
+ *  - Anything else that is not a separator (c, p, the digits but 3 and 7, accented letters) means
+ *    this is not a transliteration: no reading. A query with no Latin letter has none either.
+ *
+ * How it matches: the same ladder as the registry's search, exact > prefix > word-prefix >
+ * substring > close, but a short reading is held to the stricter tiers (it carries less evidence):
+ * one or two letters may only match a whole label, three may reach the start of a label or word,
+ * four may match anywhere. Close forgives vowels: the consonants of a reading (three or more) must
+ * open the label in order, with ا و ي and hamza carriers free between them (mf3l → مفعول,
+ * kataba → كتب).
+ */
+
+import { stripMarks } from './arabic.ts';
+
+// ---------------------------------------------------------------- the scheme
+
+/**
+ * One row per key of the scheme: its keys, the Arabic letter it types, and the letters of a label
+ * it finds (the typed letter alone, unless given). Case-insensitive keys list both cases.
+ */
+const SCHEME: readonly (readonly [keys: string, typed: string, finds?: string])[] = [
+  ['aA', 'ا', 'اءؤئى'],
+  ['bB', 'ب'],
+  ['t', 'ت', 'تة'],
+  ['T', 'ط'],
+  ['vV', 'ث'],
+  ['jJ', 'ج'],
+  ['7H', 'ح'],
+  ['xX', 'خ'],
+  ['d', 'د'],
+  ['D', 'ض'],
+  ['*', 'ذ'],
+  ['rR', 'ر'],
+  ['z', 'ز'],
+  ['Z', 'ظ'],
+  ['s', 'س'],
+  ['S', 'ص'],
+  ['$', 'ش'],
+  ['eE3', 'ع'],
+  ['gG', 'غ'],
+  ['fF', 'ف'],
+  ['qQ', 'ق'],
+  ['kK', 'ك'],
+  ['lL', 'ل'],
+  ['mM', 'م'],
+  ['nN', 'ن'],
+  ['h', 'ه', 'هة'],
+  ['wW', 'و', 'وؤ'],
+  ['yY', 'ي', 'يئى'],
+];
+
+/** The digraphs, by their first letter: th kh dh gh sh. The second is always h. */
+const DIGRAPH: Readonly<Record<string, string>> = { t: 'ث', k: 'خ', d: 'ذ', g: 'غ', s: 'ش' };
+
+const KEYS = new Map<string, readonly [typed: string, finds: string]>();
+for (const [keys, typed, finds = typed] of SCHEME)
+  for (const k of keys) KEYS.set(k, [typed, finds]);
+
+/**
+ * The digits that are keys of the scheme (3 → ع, 7 → ح). A search field that gives digits another
+ * job (a menu that picks option N) must let these through once the learner is typing.
+ */
+export const LATIN_DIGITS: ReadonlySet<string> = new Set(
+  [...KEYS.keys()].filter((k) => /\d/.test(k)),
+);
+
+// ---------------------------------------------------------------- reading a query
+
+/**
+ * One typed letter. `letter`: required, in both passes. `a`: the scheme's ا, required in the exact
+ * passes and free in the close one. `init`: i, o or u opening a word, a hamza-alif. `opt`: i, o or u
+ * inside a word, a vowel that may or may not be written.
+ */
+interface Atom {
+  kind: 'letter' | 'a' | 'init' | 'opt';
+  /** The letters of a label it finds (one of them). */
+  set: string;
+  /** The letter the reading shows (none for a vowel that may be unwritten). */
+  ar: string;
+  /** A digraph (th, sh …): it finds this one letter, or else `set` then `follow`, two keys in a row. */
+  one?: string;
+  follow?: string;
+}
+
+const same = (a: Atom, b: Atom) =>
+  a.kind === b.kind && a.set === b.set && a.one === b.one && a.follow === b.follow;
+
+const keyAtom = (ch: string): Atom => {
+  const [typed, finds] = KEYS.get(ch) as readonly [string, string];
+  return { kind: ch === 'a' || ch === 'A' ? 'a' : 'letter', set: finds, ar: typed };
+};
+
+/** th, Sh, KH … : the digraph's letter, or the two keys typed one after the other. */
+function digraphAtom(first: string, second: string): Atom {
+  const one = DIGRAPH[first.toLowerCase()] as string;
+  return { kind: 'letter', set: keyAtom(first).set, follow: keyAtom(second).set, one, ar: one };
+}
+
+/** A vowel key: a hamza-alif opening a word, else a letter that may be left out. */
+const vowelAtom = (ch: string, opens: boolean): Atom =>
+  opens
+    ? { kind: 'init', set: 'اءؤئى', ar: 'ا' }
+    : { kind: 'opt', set: /[iI]/.test(ch) ? 'ي' : 'و', ar: '' };
+
+/** A letter typed in Arabic (a mixed query): as the registry's Arabic fold sees it, so ة finds ه. */
+function arabicAtom(ch: string): Atom {
+  const set =
+    ch === 'ة' || ch === 'ه'
+      ? 'هة'
+      : ch === 'ى' || ch === 'ي'
+        ? 'يى'
+        : ch === 'ؤ'
+          ? 'ؤو'
+          : ch === 'ئ'
+            ? 'ئي'
+            : 'أإآٱ'.includes(ch)
+              ? 'ا'
+              : ch;
+  return { kind: 'letter', set, ar: ch };
+}
+
+const ARABIC_LETTER = /[ء-غف-يٱ]/;
+/** Marks inside a word that are not letters: harakat, tatweel, and the apostrophes of ʿayn and hamza. */
+const SKIPPED = /[\p{M}ـ'’‘ʿʾ`]/u;
+/** What ends a word: spaces, punctuation and symbols (`$` and `*` are keys and are tried first). */
+const BREAK = /[\s\p{P}\p{S}]/u;
+const MAX_QUERY = 64;
+const MAX_ATOMS = 40;
+
+/** The query as words of atoms, or null when it is not a transliteration (see the file header). */
+function read(query: string): Atom[][] | null {
+  if (query.length > MAX_QUERY) return null;
+  const chars = [...query.normalize('NFC')];
+  const words: Atom[][] = [[]];
+  let latin = false;
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i] as string;
+    const word = words[words.length - 1] as Atom[];
+    const lower = ch.toLowerCase();
+    if (/[a-z]/i.test(ch)) {
+      latin = true;
+      const next = chars[i + 1];
+      // A digraph unless the shift says otherwise: sh Sh SH, never sH.
+      if (lower in DIGRAPH && (next === 'h' || (next === 'H' && ch !== lower))) {
+        word.push(digraphAtom(ch, next));
+        i++;
+      } else if (KEYS.has(ch)) word.push(keyAtom(ch));
+      else if ('iou'.includes(lower)) word.push(vowelAtom(ch, word.length === 0));
+      else return null; // c, p: not in the scheme
+    } else if (KEYS.has(ch)) word.push(keyAtom(ch));
+    else if (ARABIC_LETTER.test(ch)) word.push(arabicAtom(ch));
+    else if (SKIPPED.test(ch)) continue;
+    else if (BREAK.test(ch)) {
+      if (word.length) words.push([]);
+    } else return null; // another digit, an accented letter …
+  }
+  const out = words.filter((w) => w.length);
+  return latin && out.length ? out : null;
+}
+
+/** A doubled letter counts once (shadda is not written), in the query as in a label, per word. */
+const once = (atoms: readonly Atom[]) =>
+  atoms.filter((a, i) => i === 0 || !same(a, atoms[i - 1] as Atom));
+
+// ---------------------------------------------------------------- reading a label
+
+/** A label's letters as matching sees them: its words, and the words from each word on. */
+interface Label {
+  /** The words, joined: what exact, prefix and close match. */
+  tight: string;
+  words: string[];
+  /** What is left from the second word on, from each word: the word-prefix tier starts there. */
+  rest: string[];
+}
+
+const doubled = /(\p{L})\1+/gu;
+const LABELS = new Map<string, Label>();
+const LABELS_MAX = 4000;
+const MAX_LABEL = 300;
+
+function labelOf(text: string): Label {
+  let k = LABELS.get(text);
+  if (!k) {
+    const words = stripMarks(text.slice(0, MAX_LABEL))
+      .replace(/ـ/g, '')
+      .replace(/[أإآٱ]/g, 'ا')
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter(Boolean);
+    // A doubled letter is a shadda, which lives inside a word: never merged across the space.
+    const single = words.map((w) => w.replace(doubled, '$1'));
+    const suffixes = single.map((_, i) => single.slice(i).join(''));
+    k = { tight: suffixes[0] ?? '', words: single, rest: suffixes.slice(1) };
+    if (LABELS.size >= LABELS_MAX) LABELS.clear();
+    LABELS.set(text, k);
+  }
+  return k;
+}
+
+// ---------------------------------------------------------------- the query
+
+/** How a label matched: a tier of the registry's ladder (0 exact … 4 close) and the label's length. */
+export interface LatinMatch {
+  /** 0 exact, 1 prefix, 2 word-prefix, 3 substring, 4 close. */
+  tier: number;
+  /** Letters in the label (the tighter match ranks first within a tier). */
+  len: number;
+}
+
+/** A Latin query, read as Arabic. */
+export interface LatinQuery {
+  /** The reading, as the learner would write it: digraphs as one letter, vowels left out. */
+  reading: string;
+  /** How many letters the reading holds that must be found (short vowels are not counted). */
+  letters: number;
+  /** How the Arabic `text` matches the reading, or null. */
+  match(text: string): LatinMatch | null;
+  /** Does any of `texts` match? For the filter boxes, which keep no ranking. */
+  some(texts: Iterable<string>): boolean;
+}
+
+/** Between the consonants of a close match: any letter that may only be a vowel's. */
+const FREE = 'اءؤئىوي';
+
+/**
+ * How many letters a reading needs before it may claim a tier: a reading is evidence only as far
+ * as it is long. Measured on the registry's own English glosses (docs/latin-search.md): two letters
+ * read from `al`, `as` or `is` are ال and اس, the openings of dozens of labels; three letters from
+ * `hal` or `time` still land across the join of two words. Exact matching has no floor: a label
+ * that is the whole reading is not an accident.
+ */
+const PREFIX_FROM = 3;
+const ANYWHERE_FROM = 4;
+/** The close tier counts consonants, as the Latin one does (the registry's CLOSE_MIN). */
+const CLOSE_FROM = 3;
+
+// Matching runs the atoms over a label as an automaton: the set of positions the atoms so far can
+// have reached, one flag per position. Never backtracks, so a crafted query or label costs at most
+// atoms × label length (a regular expression with a vowel gap between letters did not: it hung).
+
+/** Skips the letters of `t` that may only be a vowel's, from every position flagged. */
+function skipFree(at: Uint8Array, t: string): void {
+  for (let p = 0; p < t.length; p++) if (at[p] && FREE.includes(t[p] as string)) at[p + 1] = 1;
+}
+
+/** The positions of `t` reached by one atom from those flagged in `at`. */
+function step(a: Atom, t: string, at: Uint8Array): Uint8Array {
+  const to = new Uint8Array(t.length + 1);
+  for (let p = 0; p < t.length + 1; p++) {
+    if (!at[p]) continue;
+    if (a.kind === 'opt') to[p] = 1;
+    const c = t[p];
+    if (c === undefined) continue;
+    if (a.follow === undefined) {
+      if (a.set.includes(c)) to[p + 1] = 1;
+      continue;
+    }
+    if (c === a.one) to[p + 1] = 1;
+    const d = t[p + 1];
+    if (d !== undefined && a.set.includes(c) && a.follow.includes(d)) to[p + 2] = 1;
+  }
+  return to;
+}
+
+/** Runs `atoms` over `t` from the positions flagged in `from`; `free`: a vowel's letters may lie between. */
+function run(atoms: readonly Atom[], t: string, from: Uint8Array, free = false): Uint8Array {
+  let at = from;
+  if (free) skipFree(at, t);
+  for (const a of atoms) {
+    at = step(a, t, at);
+    if (free) skipFree(at, t);
+  }
+  return at;
+}
+
+const from0 = (t: string) => new Uint8Array(t.length + 1).fill(0, 1).fill(1, 0, 1);
+const fromAnywhere = (t: string) => new Uint8Array(t.length + 1).fill(1);
+const reached = (at: Uint8Array) => at.includes(1);
+
+function compile(query: string): LatinQuery | null {
+  const words = read(query);
+  if (!words) return null;
+  const atoms = words.flatMap(once);
+  if (atoms.length > MAX_ATOMS) return null;
+  const letters = atoms.filter((a) => a.kind !== 'opt').length;
+  // One typed word stays inside one word of a label (else `taalluq` finds ة + ال + ق across
+  // «جملة القسم»); a query of several words may span them, as it spans them itself.
+  const inside = words.length === 1;
+  // Not collapsed again: two consonants a vowel (a, i, u) stood between are two letters of a label.
+  const consonants = atoms.filter((a) => a.kind === 'letter');
+  const reading = words
+    .map((w) =>
+      once(w)
+        .map((a) => a.ar)
+        .join(''),
+    )
+    .join(' ');
+
+  const match = (text: string): LatinMatch | null => {
+    const k = labelOf(text);
+    if (!k.tight) return null;
+    const len = k.tight.length;
+    const head = run(atoms, k.tight, from0(k.tight));
+    if (head[len]) return { tier: 0, len };
+    if (letters >= PREFIX_FROM) {
+      if (reached(head)) return { tier: 1, len };
+      if (k.rest.some((r) => reached(run(atoms, r, from0(r))))) return { tier: 2, len };
+    }
+    if (letters >= ANYWHERE_FROM) {
+      const found = inside ? k.words : [k.tight];
+      if (found.some((w) => reached(run(atoms, w, fromAnywhere(w))))) return { tier: 3, len };
+    }
+    if (consonants.length >= CLOSE_FROM && reached(run(consonants, k.tight, from0(k.tight), true)))
+      return { tier: 4, len };
+    return null;
+  };
+  return {
+    reading,
+    letters,
+    match,
+    some: (texts) => {
+      for (const t of texts) if (match(t)) return true;
+      return false;
+    },
+  };
+}
+
+const QUERIES = new Map<string, LatinQuery | null>();
+const QUERIES_MAX = 16;
+
+/**
+ * The query read as Arabic, or null when it is not a transliteration (no Latin letter, or a
+ * letter outside the scheme). Cached: a menu asks again for the same query on every render.
+ */
+export function latinQuery(query: string): LatinQuery | null {
+  const cached = QUERIES.get(query);
+  if (cached !== undefined) return cached;
+  const q = compile(query);
+  if (QUERIES.size >= QUERIES_MAX) QUERIES.delete(QUERIES.keys().next().value as string);
+  QUERIES.set(query, q);
+  return q;
+}
+
+/**
+ * The Arabic a query was read as, to show a learner whose search found nothing ("read as مبتدأ"),
+ * or null when there is nothing worth showing: not a transliteration, or too short a reading to
+ * match anything but a whole label (`noun` reads as نن, which says nothing about what was meant).
+ */
+export function arabicReading(query: string): string | null {
+  const q = latinQuery(query);
+  return q && q.letters >= PREFIX_FROM ? q.reading : null;
+}

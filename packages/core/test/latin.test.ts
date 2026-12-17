@@ -1,0 +1,465 @@
+import { describe, expect, it } from 'vitest';
+import { arabicReading, LATIN_DIGITS, latinQuery } from '../src/text/latin.ts';
+
+const reading = (q: string) => latinQuery(q)?.reading;
+/** The tier a query's reading gives an Arabic label (0 exact … 4 close), or null. */
+const tier = (q: string, label: string) => latinQuery(q)?.match(label)?.tier ?? null;
+
+// The scheme, transcribed from the reference (the user's screenshot), row by row. Not derived from
+// the code under test.
+const DIGRAPHS: [keys: string[], arabic: string][] = [
+  [['th', 'v', 'V'], 'ث'],
+  [['kh', 'x', 'X'], 'خ'],
+  [['dh', '*'], 'ذ'],
+  [['gh', 'g', 'G'], 'غ'],
+  [['sh', '$'], 'ش'],
+];
+const CASED: [key: string, arabic: string][] = [
+  ['d', 'د'],
+  ['D', 'ض'],
+  ['z', 'ز'],
+  ['Z', 'ظ'],
+  ['s', 'س'],
+  ['S', 'ص'],
+  ['t', 'ت'],
+  ['T', 'ط'],
+  ['h', 'ه'],
+  ['H', 'ح'],
+];
+const OTHERS: [keys: string[], arabic: string][] = [
+  [['a', 'A'], 'ا'],
+  [['b', 'B'], 'ب'],
+  [['j', 'J'], 'ج'],
+  [['7'], 'ح'],
+  [['r', 'R'], 'ر'],
+  [['w', 'W'], 'و'],
+  [['f', 'F'], 'ف'],
+  [['q', 'Q'], 'ق'],
+  [['k', 'K'], 'ك'],
+  [['l', 'L'], 'ل'],
+  [['m', 'M'], 'م'],
+  [['n', 'N'], 'ن'],
+  [['y', 'Y'], 'ي'],
+  [['e', 'E', '3'], 'ع'],
+];
+
+describe('the scheme: every row of the table', () => {
+  // A letter alone is a query; a digit or a symbol needs a letter beside it to be one.
+  const typed = (key: string) => (/[a-z]/i.test(key) ? reading(key) : reading(`b${key}`)?.slice(1));
+
+  it.each(DIGRAPHS.flatMap(([keys, ar]) => keys.map((k) => [k, ar] as const)))(
+    'double letters and symbols: %s → %s',
+    (key, ar) => {
+      expect(typed(key)).toBe(ar);
+    },
+  );
+  it.each(CASED)('different cases: %s → %s', (key, ar) => {
+    expect(typed(key)).toBe(ar);
+  });
+  it.each(OTHERS.flatMap(([keys, ar]) => keys.map((k) => [k, ar] as const)))(
+    'all other letters: %s → %s',
+    (key, ar) => {
+      expect(typed(key)).toBe(ar);
+    },
+  );
+
+  it('the digits of the scheme are 3 and 7', () => {
+    expect([...LATIN_DIGITS].sort()).toEqual(['3', '7']);
+  });
+
+  it('reads a whole word key by key', () => {
+    expect(reading('fa3l')).toBe('فاعل');
+    expect(reading('mbtda')).toBe('مبتدا');
+    expect(reading('mf3wl')).toBe('مفعول');
+    expect(reading('mDaf')).toBe('مضاف');
+    expect(reading('7rf')).toBe('حرف');
+    expect(reading('$ms')).toBe('شمس');
+    expect(reading('*kr')).toBe('ذكر');
+  });
+});
+
+describe('digraphs: one letter, or two', () => {
+  // th kh dh gh sh may be the one letter or the two keys in a row (ت+ه …): both are found.
+  it.each([
+    ['th', 'ث', 'ته'],
+    ['kh', 'خ', 'كه'],
+    ['dh', 'ذ', 'ده'],
+    ['gh', 'غ', 'غه'],
+    ['sh', 'ش', 'سه'],
+  ])('%s finds %s and %s', (keys, one, two) => {
+    const q = `${keys}q`;
+    expect(tier(q, `${one}ق`)).toBe(0);
+    expect(tier(q, `${two}ق`)).toBe(0);
+    // and the reading shows the single letter
+    expect(reading(q)).toBe(`${one}ق`);
+  });
+
+  it('a shifted second letter is never a digraph: sH is س + ح, not ش', () => {
+    expect(reading('sHq')).toBe('سحق');
+    expect(tier('sHq', 'شق')).toBeNull();
+    expect(tier('sHq', 'سحق')).toBe(0);
+    expect(reading('tHq')).toBe('تحق');
+    expect(reading('dHq')).toBe('دحق');
+  });
+
+  it('a capital first letter (a phone, caps lock) still makes a digraph, and the split keeps its case', () => {
+    // Sh and SH: ش, or ص + ه / ح. Th: ث, or ط + ه.
+    expect(reading('Shq')).toBe('شق');
+    expect(reading('SHq')).toBe('شق');
+    expect(tier('Shq', 'صهق')).toBe(0);
+    expect(tier('SHq', 'صحق')).toBe(0);
+    expect(tier('Thq', 'طهق')).toBe(0);
+    expect(tier('Thq', 'تهق')).toBeNull(); // T is ط, not ت
+  });
+
+  it('the split also reaches ة: th finds ت + ة', () => {
+    expect(tier('thq', 'تةق')).toBe(0);
+  });
+
+  it('g is غ alone and gh is غ or غ + ه', () => {
+    expect(reading('gq')).toBe('غق');
+    expect(tier('ghq', 'غق')).toBe(0);
+    expect(tier('ghq', 'غهق')).toBe(0);
+  });
+
+  it('three digraphs in a row are found without a combinatorial search', () => {
+    expect(tier('shthkh', 'شثخ')).toBe(0);
+    expect(tier('shthkh', 'سهتهكه')).toBe(0);
+    expect(tier('shthkh', 'شتهكه')).toBe(0);
+  });
+
+  it('an h with nothing to pair with is a ه', () => {
+    expect(reading('hq')).toBe('هق');
+    expect(reading('qh')).toBe('قه');
+  });
+});
+
+describe('case: d D, z Z, s S, t T, h H differ; every other letter ignores it', () => {
+  it.each([
+    ['d', 'D', 'د', 'ض'],
+    ['z', 'Z', 'ز', 'ظ'],
+    ['s', 'S', 'س', 'ص'],
+    ['t', 'T', 'ت', 'ط'],
+    ['h', 'H', 'ه', 'ح'],
+  ])('%s is %s and %s is %s, never the other', (lower, upper, lowerAr, upperAr) => {
+    const lo = `${lower}bq`;
+    const up = `${upper}bq`;
+    expect(tier(lo, `${lowerAr}بق`)).toBe(0);
+    expect(tier(lo, `${upperAr}بق`)).toBeNull();
+    expect(tier(up, `${upperAr}بق`)).toBe(0);
+    expect(tier(up, `${lowerAr}بق`)).toBeNull();
+  });
+
+  it.each(['a', 'b', 'j', 'r', 'w', 'f', 'q', 'k', 'l', 'm', 'n', 'y', 'e', 'v', 'x', 'g'])(
+    '%s and its capital read the same',
+    (c) => {
+      expect(reading(`${c}b`)).toBe(reading(`${c.toUpperCase()}B`));
+    },
+  );
+
+  it('the whole query in capitals is not folded to lower case', () => {
+    expect(reading('DAD')).toBe('ضاض');
+  });
+});
+
+describe('a finds every alif and hamza; h and t find ة; y and a find ى', () => {
+  it.each([
+    ['ا', 'alif'],
+    ['أ', 'alif with hamza above'],
+    ['إ', 'alif with hamza below'],
+    ['آ', 'alif madda'],
+    ['ٱ', 'alif wasla'],
+    ['ء', 'hamza'],
+    ['ؤ', 'hamza on waw'],
+    ['ئ', 'hamza on yeh'],
+    ['ى', 'alif maqsura'],
+  ])('a finds %s (%s)', (letter) => {
+    expect(tier('bar', `ب${letter}ر`)).toBe(0);
+  });
+
+  it('a does not find an ordinary consonant', () => {
+    expect(tier('bar', 'بنر')).toBeNull();
+    expect(tier('bar', 'بهر')).toBeNull();
+  });
+
+  it('h and t both find ة, and each still finds its own letter', () => {
+    expect(tier('jmlh', 'جملة')).toBe(0);
+    expect(tier('jmlt', 'جملة')).toBe(0);
+    expect(tier('jmlh', 'جمله')).toBe(0);
+    expect(tier('jmlt', 'جملت')).toBe(0);
+    // ... and ة is only a ه or a ت: other letters do not stand for it
+    expect(tier('jmlk', 'جملة')).toBeNull();
+  });
+
+  it('y and a find ى at the end of a word (alif maqsura)', () => {
+    expect(tier('hdy', 'هدى')).toBe(0);
+    expect(tier('hda', 'هدى')).toBe(0);
+    expect(tier('mstshfy', 'مستشفى')).toBe(0);
+    expect(tier('mstshfa', 'مستشفى')).toBe(0);
+  });
+
+  it('y finds ئ and w finds ؤ, the carriers of a hamza', () => {
+    expect(tier('rays', 'رئيس')).toBe(0); // ر + a (ئ) + y (ي) + س
+    expect(tier('swal', 'سؤال')).toBe(0);
+    // without the a, the carrier is a free letter between the consonants: close, not exact
+    expect(tier('rys', 'رئيس')).toBe(4);
+  });
+
+  it('ignores tashkeel and tatweel in the label', () => {
+    expect(tier('fa3l', 'فَاعِل')).toBe(0);
+    expect(tier('fa3l', 'فــاعل')).toBe(0);
+    expect(tier('mbtda', 'مُبْتَدَأٌ')).toBe(0);
+  });
+
+  it('tashkeel does not split a word: the word tiers see the same words as without it', () => {
+    expect(tier('fa3y', 'مَفَاعِيلُ')).toBe(3); // inside one word
+    expect(tier('fa3', 'نَائِبُ فَاعِلٍ')).toBe(2); // the start of a later word
+    expect(tier('taalluq', 'جُمْلَةُ الْقَسَمِ')).toBeNull(); // still not across two
+  });
+
+  it('ignores shadda: a doubled letter counts once, in the query and in the label', () => {
+    expect(tier('jr', 'جَرّ')).toBe(0);
+    expect(tier('jrr', 'جَرّ')).toBe(0);
+    expect(tier('tb3', 'تتبع')).toBe(0); // two ت written out
+    expect(tier('ttb3', 'تتبع')).toBe(0);
+  });
+
+  it('never merges a letter across the space between two words', () => {
+    // اسم مشتق must not become اسمشتق ("ism sh")
+    expect(tier('ism sh', 'اسم مشتق')).toBeNull();
+    expect(tier('ism sh', 'اسم شرط')).toBe(1);
+  });
+});
+
+describe('vowels: what a learner who types i, o and u gets', () => {
+  it('i, o and u are short vowels: unwritten, or a long و / ي. They find either, or neither', () => {
+    expect(tier('nur', 'نور')).toBe(0);
+    expect(tier('nur', 'نر')).toBe(0);
+    expect(tier('suq', 'سوق')).toBe(0);
+    expect(tier('kitab', 'كتاب')).toBe(0);
+    expect(tier('kutub', 'كتب')).toBe(0);
+    expect(tier('sin', 'سين')).toBe(0);
+  });
+
+  it('opening a word, i o u are a hamza-alif', () => {
+    expect(tier('ibn', 'ابن')).toBe(0);
+    expect(tier('ibn', 'إبن')).toBe(0);
+    expect(tier('ism', 'اسم')).toBe(0);
+    expect(tier('umm', 'أم')).toBe(0);
+    expect(reading('ibn')).toBe('ابن');
+    // ... in a later word too
+    expect(reading('mDaf ilyh')).toBe('مضاف اليه');
+    expect(reading('mudaf_ilayh')).toBe('مداف الايه'); // d is د: the scheme wants D for ض
+  });
+
+  it('a is the scheme’s ا, written; leave it out and the consonants still find the word', () => {
+    expect(tier('mbtda', 'مبتدأ')).toBe(0);
+    expect(tier('mbtd', 'مبتدأ')).toBe(1); // the start of the word
+    expect(tier('fa3l', 'فاعل')).toBe(0);
+    expect(tier('f3l', 'فاعل')).toBe(4); // close: three consonants, ا free between them
+  });
+
+  it('close: the consonants in order, ا و ي and the hamza carriers free between them', () => {
+    expect(tier('mf3l', 'مفعول به')).toBe(4); // the و of مفعول is not typed
+    expect(tier('mf3wl', 'مفعول به')).toBe(1); // typed: the start of the label
+    expect(tier('kataba', 'كتب')).toBe(4);
+    expect(tier('maktab', 'مكتب')).toBe(4);
+    expect(tier('bayt', 'بيت')).toBe(4);
+    expect(tier('mubtada', 'مبتدأ')).toBe(4);
+    expect(tier('khabar', 'خبر')).toBe(4);
+    expect(tier('madrasa', 'مدرسة')).toBe(4);
+  });
+
+  it('close needs three consonants, and the label must open with them', () => {
+    expect(tier('bt', 'بيت')).toBeNull(); // two: too little to go on
+    expect(tier('bayt', 'ابن بيت')).toBeNull(); // not at the start of the label
+    expect(tier('ktb', 'مكتب')).toBeNull();
+  });
+});
+
+describe('what a reading may claim: the fewer letters, the stricter the tier', () => {
+  it('any length may be a whole label', () => {
+    expect(tier('hw', 'هو')).toBe(0);
+    expect(tier('hy', 'هي')).toBe(0);
+    expect(tier('hu', 'هو')).toBe(0); // u is a و that may be written
+    expect(tier('ana', 'أنا')).toBe(0);
+  });
+
+  it('two letters do not open a label or a word', () => {
+    expect(tier('al', 'الأمر')).toBeNull();
+    expect(tier('as', 'اسم كان')).toBeNull();
+    expect(tier('fa', 'فاعل')).toBeNull();
+    expect(tier('ala', 'الأمر')).toBe(1);
+    expect(tier('fa3', 'فاعل')).toBe(1);
+  });
+
+  it('three letters open a label (1) or a later word (2), but do not match inside one', () => {
+    expect(tier('fa3', 'نائب فاعل')).toBe(2);
+    expect(tier('fa3', 'مفاعيل')).toBeNull();
+    expect(tier('hal', 'جملة الطلب')).toBeNull(); // ة + ال across a join
+  });
+
+  it('four letters may match inside a word (3), and never across the space of a label', () => {
+    expect(tier('fa3y', 'مفاعيل')).toBe(3);
+    expect(tier('taalluq', 'جملة القسم')).toBeNull();
+    expect(tier('lt alq', 'جملة القسم')).toBe(3); // a query of two words may span two
+  });
+
+  it('exact beats prefix beats word-prefix beats substring beats close', () => {
+    const t = (label: string) => tier('khbr', label);
+    expect(t('خبر')).toBe(0);
+    expect(t('خبر كان')).toBe(1);
+    expect(t('اسم خبر')).toBe(2);
+    expect(latinQuery('khbra')?.letters).toBe(4);
+    expect(tier('khbra', 'مخبراء')).toBe(3);
+    expect(tier('khabr', 'خبر')).toBe(4);
+  });
+
+  it('reports the label’s length, for ranking ties', () => {
+    expect(latinQuery('khbr')?.match('خبر')?.len).toBe(3);
+    expect(latinQuery('khbr')?.match('خبر كان')?.len).toBe(6);
+  });
+});
+
+describe('what is not a transliteration', () => {
+  it.each([
+    ['English with a letter outside the scheme', 'subject'],
+    ['a letter outside the scheme, p', 'type'],
+    ['no Latin letter: Arabic', 'مبتدأ'],
+    ['nothing', ''],
+    ['spaces', '   '],
+    ['a number', '12'],
+    ['3 alone is a number, not ع', '3'],
+    ['7 alone', '7'],
+    ['a symbol alone', '$'],
+    ['a digit outside the scheme', 'fa2l'],
+    ['accented letters (the Latin search folds them)', 'ḥarf'],
+    ['a letter of another script', 'фа3л'],
+  ])('%s: %s', (_why, q) => {
+    expect(latinQuery(q)).toBeNull();
+    expect(arabicReading(q)).toBeNull();
+  });
+
+  it('too long a query is not read (a bound, not a guess)', () => {
+    expect(latinQuery('fa3l'.repeat(20))).toBeNull();
+    expect(latinQuery('a'.repeat(65))).toBeNull();
+  });
+
+  it('3 and 7 next to a letter are letters', () => {
+    expect(reading('3a')).toBe('عا');
+    expect(reading('a7')).toBe('اح');
+  });
+});
+
+describe('separators and mixed queries', () => {
+  it('apostrophes are dropped inside a word; spaces, underscores and punctuation end it', () => {
+    expect(reading("fa'l")).toBe('فال');
+    expect(reading('fa3l!')).toBe('فاعل');
+    expect(reading('mf3wl bh')).toBe('مفعول به');
+    expect(reading('mf3wl_bh')).toBe('مفعول به');
+    expect(reading('mf3wl-bh')).toBe('مفعول به');
+    expect(reading('  fa3l  ')).toBe('فاعل');
+  });
+
+  it('several words match as one, spaces ignored, like the Latin search', () => {
+    expect(tier('mf3wl bh', 'مفعول به')).toBe(0);
+    expect(tier('mf3wlbh', 'مفعول به')).toBe(0);
+    expect(tier('mDaf ilyh', 'مضاف إليه')).toBe(0);
+  });
+
+  it('Arabic and Latin in one query: each letter is read in its own script', () => {
+    expect(reading('مضاف ilyh')).toBe('مضاف اليه');
+    expect(tier('مضاف ilyh', 'مضاف إليه')).toBe(0);
+    expect(tier('fa3l مرفوع', 'فاعل مرفوع')).toBe(0);
+    expect(tier('fa3l مرفوع', 'فاعل منصوب')).toBeNull();
+    // Arabic letters keep the registry's folds: أ إ آ ٱ → ا, ة ~ ه, ى ~ ي
+    expect(tier('مبتدا khbr', 'مبتدأ خبر')).toBe(0);
+    expect(tier('مبتدأ khbr', 'مبتدأ خبر')).toBe(0);
+    expect(tier('جمله mfd', 'جملة مفيدة')).toBe(4); // the ي of مفيدة is not typed: close
+    expect(tier('مبتدأ khbr', 'مبتدأ وخبر')).toBe(4); // the و between the two words is free
+  });
+
+  it('tashkeel typed in the query is ignored', () => {
+    expect(reading('فَاعِل f3l')).toBe('فاعل فعل');
+  });
+
+  it('does not crash on odd input', () => {
+    const odd = [
+      '😀',
+      'fa3l😀',
+      '‏fa3l‏', // right-to-left marks
+      'f‍a3l', // zero-width joiner
+      '\u0000a',
+      '\ud800a', // a lone surrogate
+      'áb', // combining accent
+      '١٢٣a',
+      '((()))a',
+      '\\ [ ] ^ $ . | ? * + ( ) { } a', // everything a regular expression reads
+      "a'''b",
+      'a_-_b',
+    ];
+    for (const q of odd) {
+      expect(() => latinQuery(q)?.match('فاعل')).not.toThrow();
+      expect(() => arabicReading(q)).not.toThrow();
+    }
+  });
+
+  it('nothing typed can be read as a pattern', () => {
+    // `*` is ذ, `$` is ش: they are keys, not wildcards
+    expect(tier('a*b', 'اذب')).toBe(0);
+    expect(tier('a$b', 'اشب')).toBe(0);
+    expect(tier('a*b', 'اكب')).toBeNull();
+  });
+});
+
+describe('matchers', () => {
+  it('some(): any of the texts', () => {
+    const q = latinQuery('fa3l');
+    expect(q?.some(['خبر', 'فاعل'])).toBe(true);
+    expect(q?.some(['خبر', 'مبتدأ'])).toBe(false);
+    expect(q?.some([])).toBe(false);
+  });
+
+  it('arabicReading: the reading to show, when it is worth showing', () => {
+    expect(arabicReading('mbtda')).toBe('مبتدا');
+    expect(arabicReading('mDaf ilyh')).toBe('مضاف اليه');
+    expect(arabicReading('fa3')).toBe('فاع');
+    expect(arabicReading('b')).toBeNull(); // one letter says nothing
+    expect(arabicReading('bb')).toBeNull(); // bb is ب
+    expect(arabicReading('hw')).toBeNull(); // two letters can only be a whole label
+    expect(arabicReading('noun')).toBeNull(); // نن: u is only a vowel
+    expect(arabicReading('subject')).toBeNull();
+  });
+
+  it('is cached and stable: the same query gives the same answers', () => {
+    expect(latinQuery('fa3l')).toBe(latinQuery('fa3l'));
+    expect(latinQuery('subject')).toBeNull();
+    expect(latinQuery('subject')).toBeNull();
+    for (let i = 0; i < 40; i++) latinQuery(`fa3l${'b'.repeat(i + 1)}`);
+    expect(latinQuery('fa3l')?.match('فاعل')?.tier).toBe(0);
+  });
+
+  it('an empty label matches nothing', () => {
+    expect(latinQuery('fa3l')?.match('')).toBeNull();
+    expect(latinQuery('fa3l')?.match('  (  )  ')).toBeNull();
+  });
+});
+
+describe('robustness: matching cannot be made to hang', () => {
+  // A regular expression with a vowel gap between its letters backtracked for minutes on this
+  // (alternating w and y against a long run of و and ي). The automaton is linear.
+  it('a crafted query against a crafted label returns at once', () => {
+    const label = `${'وي'.repeat(140)}ك`;
+    const started = performance.now();
+    for (const q of [`${'wy'.repeat(19)}k`, `${'wy'.repeat(19)}z`, `${'wk'.repeat(19)}z`]) {
+      latinQuery(q)?.match(label);
+    }
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+
+  it('a long run of optional vowels is no harder', () => {
+    const started = performance.now();
+    latinQuery(`k${'iu'.repeat(19)}z`)?.match(`ك${'وي'.repeat(140)}`);
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+});
