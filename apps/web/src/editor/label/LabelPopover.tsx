@@ -18,6 +18,7 @@ import { onPressOutside } from '../../ui/outside.ts';
 import { SheetContent } from '../../ui/Sheet.tsx';
 import { focusHome } from '../vimRuntime.ts';
 import styles from './LabelPopover.module.css';
+import { LabelStep } from './LabelStep.tsx';
 import type { LabelPopoverState, Step, StepDir } from './labelFlow.ts';
 import { RoleStep } from './RoleStep.tsx';
 import { dispatch, useFlow } from './runtime.ts';
@@ -67,7 +68,9 @@ export function LabelPopover({ view: docView }: LabelPopoverProps) {
   // On a phone the sheet stays up through the advance (timeline M1): this content stays, faded,
   // holding the sheet's height, until the next part's replaces it. With nothing next, it leaves
   // with the sheet.
-  const holding = phone && !open && !!pop && !!advancing && !!nextUnlabelled(docView, advancing);
+  const both = useFlow((s) => s.both);
+  const holding =
+    phone && !open && !!pop && !!advancing && !!nextUnlabelled(docView, advancing, { both });
   // A popover set to null (undo) goes at once; one set to "exit" plays its exit (on a phone, as
   // long as the sheet takes to slide away).
   const presence = usePresence(open || holding, reduced || !pop ? 0 : phone ? DUR.brisk : DUR.fast);
@@ -138,12 +141,15 @@ export function LabelPopover({ view: docView }: LabelPopoverProps) {
   const step = shown.pop.step;
   const dir = shown.pop.dir;
   const width = step === 'type' ? G.labelPopover.type : G.labelPopover.roleIsm;
+  const stepName = step === 'label' ? 'label' : step;
   const above = placement.startsWith('top');
   const caretX = middlewareData.arrow?.x;
   const caretCentre = caretX === undefined ? '50%' : `${caretX + 9}px`;
-  const label = `Choose the ${step} of ${part.text}`;
+  const label = `Choose the ${stepName} of ${part.text}`;
   const caption = (which: Step) =>
-    which === 'type' ? (
+    which === 'label' ? (
+      'Label'
+    ) : which === 'type' ? (
       'Type of'
     ) : (
       <>
@@ -154,7 +160,9 @@ export function LabelPopover({ view: docView }: LabelPopoverProps) {
       </>
     );
   const body = (which: Step, active: boolean) =>
-    which === 'type' ? (
+    which === 'label' ? (
+      <LabelStep view={docView} part={part} active={active} />
+    ) : which === 'type' ? (
       <TypeStep view={docView} part={part} active={active} />
     ) : (
       <RoleStep
@@ -177,7 +185,7 @@ export function LabelPopover({ view: docView }: LabelPopoverProps) {
         state={state}
         kicker={caption(step)}
         title={part.text}
-        onBack={step === 'role' ? () => dispatch({ type: 'BACK' }) : undefined}
+        onBack={step === 'role' && both ? () => dispatch({ type: 'BACK' }) : undefined}
         backLabel="Back to the type"
         onClose={() => dispatch({ type: 'CLOSE' })}
       >
@@ -196,7 +204,7 @@ export function LabelPopover({ view: docView }: LabelPopoverProps) {
   const content = (which: Step, active: boolean) => (
     <>
       <div className={styles.header}>
-        {which === 'role' && (
+        {which === 'role' && both && (
           <Button
             variant="secondary"
             iconOnly

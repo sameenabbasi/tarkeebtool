@@ -859,7 +859,11 @@ export function onEditorKey(e: KeyboardEvent, ctx: KeyContext) {
   // the advance finishes at once and the key acts there (every animation is interruptible).
   if (TYPE_AHEAD.has(def.id) && flushAdvance()) {
     const pop = useFlow.getState().popover;
-    if (def.id !== 'enter' && pop?.phase === 'enter' && pop.step === 'type') {
+    if (
+      def.id !== 'enter' &&
+      pop?.phase === 'enter' &&
+      (pop.step === 'type' || pop.step === 'label')
+    ) {
       dispatch({ type: 'PICK_TYPE', wordType: def.id as WordType });
     }
     return;

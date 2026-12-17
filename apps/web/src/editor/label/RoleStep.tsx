@@ -90,7 +90,12 @@ export function roleMenu(
 ): RoleGroup[] {
   const parent = parentId ? view.doc.nodes[parentId] : undefined;
   const cx = parent?.kind === 'composition' ? parent.construction : null;
-  const fitOf = (r: Role) => roleFit(view, r, filler, parentId);
+  // A part with no class yet may still take a role (a box may say only the role, as Tasheel
+  // al-Nahw's do): fit needs the class, so before it is known every role is neutral, never
+  // "unlisted" (labelling flow v3; unknown is not wrong).
+  const unclassed = (filler.kind === 'leaf' || filler.kind === 'implicit') && !filler.wordClass;
+  const fitOf = (r: Role): FitResult =>
+    unclassed ? { fit: 'fits', failed: [] } : roleFit(view, r, filler, parentId);
   const used = (r: Role) => usage[r.id] ?? 0;
   const byFit = (a: { role: Role; fit: FitResult }, b: { role: Role; fit: FitResult }) =>
     fitRank(a.fit.fit) - fitRank(b.fit.fit) || used(b.role) - used(a.role);

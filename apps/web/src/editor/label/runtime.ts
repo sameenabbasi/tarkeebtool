@@ -26,6 +26,7 @@ export const useFlow = create<FlowStore>()(() => ({
   popover: initialFlow.popover,
   split: initialFlow.split,
   advancing: initialFlow.advancing,
+  both: initialFlow.both,
   announcement: { text: '', n: 0 },
   groupNext: null,
 }));
@@ -77,11 +78,22 @@ export function dispatch(ev: FlowEvent) {
   const f = useFlow.getState();
   const ui = useUi.getState();
   const { state, effects } = reduce(
-    { selectedId: ui.selected, popover: f.popover, split: f.split, advancing: f.advancing },
+    {
+      selectedId: ui.selected,
+      popover: f.popover,
+      split: f.split,
+      advancing: f.advancing,
+      both: f.both,
+    },
     ev,
     view,
   );
-  useFlow.setState({ popover: state.popover, split: state.split, advancing: state.advancing });
+  useFlow.setState({
+    popover: state.popover,
+    split: state.split,
+    advancing: state.advancing,
+    both: state.both,
+  });
   if (state.selectedId !== ui.selected) ui.select(state.selectedId);
   for (const e of effects) run(e);
 }
@@ -98,5 +110,5 @@ export function flushAdvance(): boolean {
 /** A fresh sentence: no popover, no pending advance. */
 export function resetFlow() {
   window.clearTimeout(timer);
-  useFlow.setState({ popover: null, split: null, advancing: null, groupNext: null });
+  useFlow.setState({ popover: null, split: null, advancing: null, groupNext: null, both: false });
 }

@@ -467,3 +467,58 @@
     min-height: var(--hit-target);
   }
 }
+
+/* ---------- the one label menu (labelling flow v3) ---------- */
+
+.labelStep {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+/* Which kind a group of options is: a word type or a role, never only by colour. */
+.kindTag {
+  padding: 0 var(--space-xs);
+  border: var(--border-control) solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  font: var(--text-caption);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* A word type is drawn as the class chip is in the diagram: paper, a plain outline, square-ish;
+   a role as its case colour (`.chip`). The shapes differ as the diagram's two rows do. */
+.chipType {
+  --role-edge: var(--border-default);
+  --role-fill: var(--surface-paper);
+  --role-text: var(--text-ink);
+  border-radius: var(--radius-control);
+}
+
+.chipEn {
+  font: var(--text-caption);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.labelFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding-top: var(--space-sm);
+  border-top: var(--border-control) solid var(--border-subtle);
+}
+
+/* Ask both: the shared Switch beside its label (the label is the row's text, the switch its
+   control); the whole row is the 44 px target. */
+.bothRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font: var(--text-small);
+  font-weight: 500;
+  color: var(--text-ink);
+}

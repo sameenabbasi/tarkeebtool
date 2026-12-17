@@ -999,6 +999,7 @@ export function whichKeys(mode: Mode, cursor: CursorKind): WhichKey[] {
 
 /** Which menu is up (a sheet on a phone, a popover elsewhere), for the hint line on touch. */
 export type MenuUp =
+  | 'label'
   | 'type'
   | 'role'
   | 'construction'
@@ -1039,6 +1040,10 @@ export interface TapHintState {
 export function tapHint(s: TapHintState): string {
   if (s.pass === 'on') return 'Tap its form, or Skip.';
   switch (s.menu) {
+    case 'label':
+      return s.canSplit
+        ? 'Tap its role or its type (or both), or split it into parts.'
+        : 'Tap its role or its type, or Leave out.';
     case 'type':
       return s.canSplit ? 'Tap its type, or split it into parts.' : 'Tap its type.';
     case 'role':

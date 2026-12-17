@@ -64,6 +64,8 @@ export interface SearchMenuProps {
   onPick: (id: string) => void;
   /** Backspace in the empty field (role → type; a group's role → its construction). */
   onBack?: () => void;
+  /** Sees each key in the field first; true when it handled the key (the menu then ignores it). */
+  onKey?: (e: KeyboardEvent<HTMLInputElement>) => boolean;
   /** The field's accessible name and placeholder. */
   label: string;
   placeholder: string;
@@ -89,6 +91,7 @@ export function SearchMenu({
   onQuery,
   onPick,
   onBack,
+  onKey,
   label,
   placeholder,
   focusKey,
@@ -150,6 +153,10 @@ export function SearchMenu({
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     const ctrl = e.ctrlKey || e.metaKey;
     if (e.altKey) return;
+    if (!ctrl && onKey?.(e)) {
+      e.preventDefault();
+      return;
+    }
     const digit = DIGITS.exec(e.code);
     if (digit && !ctrl && !e.shiftKey && !typesDigit(e.key, query)) {
       e.preventDefault();

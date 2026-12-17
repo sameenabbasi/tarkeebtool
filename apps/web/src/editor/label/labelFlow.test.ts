@@ -55,95 +55,83 @@ const kinds = (effects: { kind: string }[]) => effects.map((e) => e.kind);
 const commitAll = (a: AnalysisDoc, effects: Effect[]) =>
   effects.reduce((x, e) => (e.kind === 'commit' ? apply(x, e.op(v(x))) : x), a);
 
-describe('label flow (§3b)', () => {
-  it('1 · an untyped part opens on the type step', () => {
+// Ask both: the full analysis, type then role, as the flow always asked before v3.
+const BOTH: LabelFlowState = { ...initialFlow, both: true };
+
+describe('label flow v3: one label per part (docs/labelling-flow-v3.md §7)', () => {
+  it('a part not done opens the one label menu', () => {
     const { state } = run(A, [{ type: 'CLICK_PART', id: dhahab }]);
     expect(state.selectedId).toBe(dhahab);
-    expect(state.popover).toMatchObject({
-      partId: dhahab,
-      step: 'type',
-      dir: 'none',
-      phase: 'enter',
+    expect(state.popover).toMatchObject({ partId: dhahab, step: 'label', phase: 'enter' });
+  });
+
+  it('a role alone finishes the part and starts the advance', () => {
+    const { state, effects } = run(A, [
+      { type: 'CLICK_PART', id: tu },
+      { type: 'PICK_ROLE', roleId: 'role/fail' },
+    ]);
+    expect(state.popover?.phase).toBe('exit');
+    expect(state.advancing).toBe(tu);
+    expect(kinds(effects)).toEqual(['commit', 'announce', 'startAdvance']);
+    expect(effects[1]).toMatchObject({ text: 'تُ: فاعل. Next: مِنَ.' });
+    const after = commitAll(A, effects);
+    expect(partsInOrder(v(after)).find((p) => p.id === tu)).toMatchObject({
+      role: 'role/fail',
+      wordClass: undefined,
     });
   });
 
-  it('2 · a typed part without a role opens on the role step', () => {
-    const a = setType(A, dhahab, 'fiil');
-    expect(run(a, [{ type: 'CLICK_PART', id: dhahab }]).state.popover?.step).toBe('role');
+  it('a word type alone (picked by name) finishes the part', () => {
+    const { state, effects } = run(A, [
+      { type: 'CLICK_PART', id: min },
+      { type: 'PICK_CLASS', classId: 'class/harf_jarr' },
+    ]);
+    expect(state.advancing).toBe(min);
+    const after = commitAll(A, effects);
+    expect(partsInOrder(v(after)).find((p) => p.id === min)).toMatchObject({
+      wordClass: 'class/harf_jarr',
+      role: null,
+    });
   });
 
-  it('3 · a labelled part is only selected', () => {
-    const a = setRole(A, dhahab, 'role/fiil', 'fiil');
-    const { state } = run(a, [{ type: 'CLICK_PART', id: dhahab }]);
-    expect(state.selectedId).toBe(dhahab);
-    expect(state.popover).toBeNull();
-  });
-
-  it('4 · the role chip reopens the role step (needs a type)', () => {
-    const a = setRole(A, dhahab, 'role/fiil', 'fiil');
-    expect(run(a, [{ type: 'CLICK_ROLE_CHIP', id: dhahab }]).state.popover?.step).toBe('role');
-    expect(run(A, [{ type: 'CLICK_ROLE_CHIP', id: dhahab }]).state.popover).toBeNull();
-  });
-
-  it('5 · picking a type commits it and moves forward to the role step', () => {
+  it('1 2 3 in the menu give the type alone, and finish', () => {
     const { state, effects } = run(A, [
       { type: 'CLICK_PART', id: dhahab },
       { type: 'PICK_TYPE', wordType: 'fiil' },
     ]);
-    expect(state.popover).toMatchObject({ step: 'role', dir: 'fwd' });
+    expect(state.advancing).toBe(dhahab);
     expect(partType(commitAll(A, effects), dhahab)).toBe('fiil');
   });
 
-  it('6 · Back returns to the type step without changing data', () => {
-    const { state, effects } = run(setType(A, dhahab, 'fiil'), [
-      { type: 'CLICK_PART', id: dhahab },
-      { type: 'BACK' },
-    ]);
-    expect(state.popover).toMatchObject({ step: 'type', dir: 'back' });
-    expect(kinds(effects)).not.toContain('commit');
+  it('Leave out finishes a part with nothing recorded, and never one that has a label', () => {
+    const { state, effects } = run(A, [{ type: 'CLICK_PART', id: tu }, { type: 'LEAVE_OUT' }]);
+    expect(state.advancing).toBe(tu);
+    const after = commitAll(A, effects);
+    expect(partsInOrder(v(after)).find((p) => p.id === tu)?.node.attrs).toEqual({
+      'attr/unlabelled': 'yes',
+    });
+    const typed = setType(A, tu, 'ism');
+    const r = run(typed, [{ type: 'CLICK_ROLE_CHIP', id: tu }, { type: 'LEAVE_OUT' }]);
+    expect(kinds(r.effects)).not.toContain('commit');
   });
 
-  it('7 · picking a role commits it, closes and starts the advance', () => {
-    const a = setType(A, dhahab, 'fiil');
-    const { state, effects } = run(a, [
-      { type: 'CLICK_PART', id: dhahab },
-      { type: 'PICK_ROLE', roleId: 'role/fiil' },
-    ]);
-    expect(state.popover?.phase).toBe('exit');
-    expect(state.advancing).toBe(dhahab);
-    expect(kinds(effects)).toEqual(['commit', 'announce', 'startAdvance']);
-    expect(effects[1]).toMatchObject({ text: 'ذَهَبْ: فعل. Next: تُ, choose its type.' });
-    // Fit is advice, never a block (spec §14): a role the registry doesn't list for verbs is kept.
-    expect(
-      kinds(
-        run(a, [
-          { type: 'CLICK_PART', id: dhahab },
-          { type: 'PICK_ROLE', roleId: 'role/fail' },
-        ]).effects,
-      ),
-    ).toEqual(['commit', 'announce', 'startAdvance']);
-  });
-
-  it('8 · when the timer fires the next unlabelled part opens', () => {
-    const a = setType(A, dhahab, 'fiil');
+  it('the advance opens the next part not done, passing over finished ones', () => {
+    const a = setRole(A, tu, 'role/fail');
     const picked = run(a, [
       { type: 'CLICK_PART', id: dhahab },
-      { type: 'PICK_ROLE', roleId: 'role/fiil' },
+      { type: 'PICK_TYPE', wordType: 'fiil' },
     ]);
     const after = commitAll(a, picked.effects);
     const { state } = run(after, [{ type: 'ADVANCE' }], picked.state);
-    expect(state.selectedId).toBe(tu);
-    expect(state.popover).toMatchObject({ partId: tu, step: 'type', phase: 'enter' });
-    expect(state.advancing).toBeNull();
+    expect(state.popover).toMatchObject({ partId: min, step: 'label', phase: 'enter' });
   });
 
-  it('9 · with nothing left it closes, keeps the part and announces', () => {
+  it('with nothing left it closes, keeps the part and announces', () => {
     let a = A;
-    for (const id of ids.slice(1)) a = setRole(a, id, 'role/harf_jarr', 'harf');
-    a = setType(a, dhahab, 'fiil');
+    for (const id of ids.slice(1)) a = setType(a, id, 'harf');
     const picked = run(a, [
       { type: 'CLICK_PART', id: dhahab },
-      { type: 'PICK_ROLE', roleId: 'role/fiil' },
+      { type: 'PICK_TYPE', wordType: 'fiil' },
     ]);
     const { state, effects } = run(
       commitAll(a, picked.effects),
@@ -152,12 +140,136 @@ describe('label flow (§3b)', () => {
     );
     expect(state.popover).toBeNull();
     expect(state.selectedId).toBe(dhahab);
-    expect(effects).toContainEqual({
-      kind: 'announce',
-      text: ALL_LABELLED,
-    });
+    expect(effects).toContainEqual({ kind: 'announce', text: ALL_LABELLED });
   });
 
+  it('a finished part is only selected; a second click opens its menu (no timer to race)', () => {
+    const a = setType(A, min, 'harf');
+    const first = run(a, [{ type: 'CLICK_PART', id: min }]);
+    expect(first.state.popover).toBeNull();
+    expect(first.state.selectedId).toBe(min);
+    const second = run(a, [{ type: 'CLICK_PART', id: min }], first.state);
+    expect(second.state.popover).toMatchObject({ partId: min, step: 'label', phase: 'enter' });
+  });
+
+  it('the role chip opens the role menu, typed or not', () => {
+    expect(run(A, [{ type: 'CLICK_ROLE_CHIP', id: dhahab }]).state.popover?.step).toBe('role');
+    const a = setRole(A, dhahab, 'role/fiil', 'fiil');
+    expect(run(a, [{ type: 'CLICK_ROLE_CHIP', id: dhahab }]).state.popover?.step).toBe('role');
+  });
+
+  it('a first type keeps a role given alone; adding the other half finishes again', () => {
+    const roleOnly = commitAll(
+      A,
+      run(A, [
+        { type: 'CLICK_PART', id: tu },
+        { type: 'PICK_ROLE', roleId: 'role/fail' },
+      ]).effects,
+    );
+    const typed = commitAll(
+      roleOnly,
+      run(roleOnly, [{ type: 'TOOLBAR_TYPE', wordType: 'ism' }], { ...initialFlow, selectedId: tu })
+        .effects,
+    );
+    expect(partsInOrder(v(typed)).find((p) => p.id === tu)).toMatchObject({
+      type: 'ism',
+      role: 'role/fail',
+    });
+  });
+});
+
+describe('label flow with Ask both (the §3b rules of v2)', () => {
+  it('1 · an untyped part opens on the type step', () => {
+    const { state } = run(A, [{ type: 'CLICK_PART', id: dhahab }], BOTH);
+    expect(state.popover).toMatchObject({ partId: dhahab, step: 'type', dir: 'none' });
+  });
+
+  it('2 · a typed part without a role opens on the role step', () => {
+    const a = setType(A, dhahab, 'fiil');
+    expect(run(a, [{ type: 'CLICK_PART', id: dhahab }], BOTH).state.popover?.step).toBe('role');
+  });
+
+  it('3 · a part with both is only selected', () => {
+    const a = setRole(A, dhahab, 'role/fiil', 'fiil');
+    const { state } = run(a, [{ type: 'CLICK_PART', id: dhahab }], BOTH);
+    expect(state.selectedId).toBe(dhahab);
+    expect(state.popover).toBeNull();
+  });
+
+  it('5 · picking a type commits it and moves forward to the role step', () => {
+    const { state, effects } = run(
+      A,
+      [
+        { type: 'CLICK_PART', id: dhahab },
+        { type: 'PICK_TYPE', wordType: 'fiil' },
+      ],
+      BOTH,
+    );
+    expect(state.popover).toMatchObject({ step: 'role', dir: 'fwd' });
+    expect(partType(commitAll(A, effects), dhahab)).toBe('fiil');
+  });
+
+  it('6 · Back returns to the type step without changing data', () => {
+    const { state, effects } = run(
+      setType(A, dhahab, 'fiil'),
+      [{ type: 'CLICK_PART', id: dhahab }, { type: 'BACK' }],
+      BOTH,
+    );
+    expect(state.popover).toMatchObject({ step: 'type', dir: 'back' });
+    expect(kinds(effects)).not.toContain('commit');
+  });
+
+  it('7–8 · a role finishes the part; the next part lacking a half opens on what it lacks', () => {
+    const a = setType(A, dhahab, 'fiil');
+    const picked = run(
+      a,
+      [
+        { type: 'CLICK_PART', id: dhahab },
+        { type: 'PICK_ROLE', roleId: 'role/fiil' },
+      ],
+      BOTH,
+    );
+    expect(kinds(picked.effects)).toEqual(['commit', 'announce', 'startAdvance']);
+    expect(picked.effects[1]).toMatchObject({ text: 'ذَهَبْ: فعل. Next: تُ, its type.' });
+    const after = commitAll(a, picked.effects);
+    const { state } = run(after, [{ type: 'ADVANCE' }], picked.state);
+    expect(state.popover).toMatchObject({ partId: tu, step: 'type', phase: 'enter' });
+    expect(state.both).toBe(true);
+  });
+
+  it('a class picked by name goes on to the role', () => {
+    const { state } = run(A, [{ type: 'CLICK_PART', id: min }, { type: 'TOGGLE_BOTH' }]);
+    expect(state.both).toBe(true);
+    expect(state.popover?.step).toBe('type');
+    const r = run(A, [{ type: 'PICK_CLASS', classId: 'class/harf_jarr' }], state);
+    expect(r.state.popover?.step).toBe('role');
+  });
+
+  it('Ask both lasts for the walk: closing the menu ends it', () => {
+    const { state } = run(A, [{ type: 'CLICK_PART', id: min }, { type: 'CLOSE' }], BOTH);
+    expect(state.both).toBe(false);
+  });
+
+  it('a part left out is passed over by Ask both too', () => {
+    const left = commitAll(
+      A,
+      run(A, [{ type: 'CLICK_PART', id: tu }, { type: 'LEAVE_OUT' }]).effects,
+    );
+    const a = setType(left, dhahab, 'fiil');
+    const picked = run(
+      a,
+      [
+        { type: 'CLICK_PART', id: dhahab },
+        { type: 'PICK_ROLE', roleId: 'role/fiil' },
+      ],
+      BOTH,
+    );
+    const { state } = run(commitAll(a, picked.effects), [{ type: 'ADVANCE' }], picked.state);
+    expect(state.popover?.partId).toBe(min);
+  });
+});
+
+describe('label flow (§3b, unchanged rules)', () => {
   it('10 · Esc closes, keeps the selection and focuses the tile', () => {
     const { state, effects } = run(A, [{ type: 'CLICK_PART', id: min }, { type: 'CLOSE' }]);
     expect(state.popover?.phase).toBe('exit');
@@ -165,12 +277,17 @@ describe('label flow (§3b)', () => {
     expect(effects).toContainEqual({ kind: 'focusTile', id: min });
   });
 
-  it('11 · clicking another unlabelled part glides the open popover to it', () => {
-    const { state } = run(setType(A, min, 'harf'), [
+  it('11 · clicking another part not done glides the open popover to it', () => {
+    const { state } = run(A, [
       { type: 'CLICK_PART', id: dhahab },
       { type: 'CLICK_PART', id: min },
     ]);
-    expect(state.popover).toMatchObject({ partId: min, step: 'role', dir: 'none', phase: 'enter' });
+    expect(state.popover).toMatchObject({
+      partId: min,
+      step: 'label',
+      dir: 'none',
+      phase: 'enter',
+    });
   });
 
   it('12 · clicking a labelled part while open closes and selects it', () => {
@@ -197,7 +314,7 @@ describe('label flow (§3b)', () => {
     const { state } = run(cut, [{ type: 'SPLIT_CLOSE' }], opened.state);
     const first = partsInOrder(v(cut))[0]?.id;
     expect(state.split).toBeNull();
-    expect(state.popover).toMatchObject({ partId: first, step: 'type' });
+    expect(state.popover).toMatchObject({ partId: first, step: 'label' });
   });
 
   it('15 · Esc in the split without a cut just closes it', () => {
@@ -211,7 +328,7 @@ describe('label flow (§3b)', () => {
   });
 
   it('16 · a click while advancing cancels the timer and goes where clicked', () => {
-    const a = setType(A, dhahab, 'fiil');
+    const a = A;
     const picked = run(a, [
       { type: 'CLICK_PART', id: dhahab },
       { type: 'PICK_ROLE', roleId: 'role/fiil' },
@@ -234,7 +351,7 @@ describe('label flow (§3b)', () => {
   });
 
   it('16b · Esc while advancing only cancels the advance: the part stays selected', () => {
-    const a = setType(A, dhahab, 'fiil');
+    const a = A;
     const picked = run(a, [
       { type: 'CLICK_PART', id: dhahab },
       { type: 'PICK_ROLE', roleId: 'role/fiil' },
@@ -247,20 +364,22 @@ describe('label flow (§3b)', () => {
     expect(run(after, [{ type: 'ADVANCE' }], state).state.popover?.phase).not.toBe('enter');
   });
 
-  it('keys 1 2 3 on the cursor set the type and open the role step, even with a role', () => {
-    const a = setRole(A, min, 'role/harf_jarr', 'harf');
-    const sel = { ...initialFlow, selectedId: min };
-    const same = run(a, [{ type: 'TOOLBAR_TYPE', wordType: 'harf', open: true }], sel);
-    expect(same.state.popover).toMatchObject({ partId: min, step: 'role', phase: 'enter' });
-    expect(kinds(same.effects)).toEqual(['commit']);
-    // The toolbar's switch with the same type and a role leaves it alone.
-    expect(run(a, [{ type: 'TOOLBAR_TYPE', wordType: 'harf' }], sel).state.popover).toBeNull();
-    const changed = run(A, [{ type: 'TOOLBAR_TYPE', wordType: 'ism', open: true }], {
-      ...initialFlow,
+  it('keys 1 2 3 on the cursor label a part by its type; with Ask both the role step follows', () => {
+    const sel = { ...initialFlow, selectedId: tu };
+    const one = run(A, [{ type: 'TOOLBAR_TYPE', wordType: 'ism', open: true }], sel);
+    expect(one.state.advancing).toBe(tu);
+    expect(partType(commitAll(A, one.effects), tu)).toBe('ism');
+    const both = run(A, [{ type: 'TOOLBAR_TYPE', wordType: 'ism', open: true }], {
+      ...BOTH,
       selectedId: tu,
     });
-    expect(changed.state.popover).toMatchObject({ partId: tu, step: 'role' });
-    expect(partType(commitAll(A, changed.effects), tu)).toBe('ism');
+    expect(both.state.popover).toMatchObject({ partId: tu, step: 'role' });
+    // The toolbar's switch on a finished part with the same type leaves it alone.
+    const a = setRole(A, min, 'role/harf_jarr', 'harf');
+    expect(
+      run(a, [{ type: 'TOOLBAR_TYPE', wordType: 'harf' }], { ...initialFlow, selectedId: min })
+        .state.popover,
+    ).toBeNull();
   });
 
   it('18 · undo closes the popover at once and keeps a selection that still exists', () => {
