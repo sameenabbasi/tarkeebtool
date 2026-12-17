@@ -68,23 +68,23 @@ test('t on a verb: tense → ṣīgha → voice, each at once; Enter, undo, Spac
   // 3: #3, They (M3+): person, gender and number in one step; then the voice.
   await p.keyboard.press('3');
   await expect(cell(p, 'ذَهَبْ', 3)).toHaveAttribute('aria-selected', 'true');
-  await expect(chip(p, 'ذَهَبْ', 'المعروف')).toBeFocused();
+  await expect(chip(p, 'ذَهَبْ', 'معروف')).toBeFocused();
   // Enter chooses the focused chip; the form row is next.
   await p.keyboard.press('Enter');
-  await expect(chip(p, 'ذَهَبْ', 'المعروف')).toHaveAttribute('aria-pressed', 'true');
+  await expect(chip(p, 'ذَهَبْ', 'معروف')).toHaveAttribute('aria-pressed', 'true');
   await expect(chip(p, 'ذَهَبْ', 'نَصَرَ يَنْصُرُ')).toBeFocused();
 
   // Undo inside the pass: one pick, one step; the pass stays on its word. Redo brings it back.
   await p.keyboard.press('Control+z');
-  await expect(chip(p, 'ذَهَبْ', 'المعروف')).toHaveAttribute('aria-pressed', 'false');
+  await expect(chip(p, 'ذَهَبْ', 'معروف')).toHaveAttribute('aria-pressed', 'false');
   await expect(cell(p, 'ذَهَبْ', 3)).toHaveAttribute('aria-selected', 'true');
   await expect(card(p, 'ذَهَبْ')).toBeVisible();
   await p.keyboard.press('Control+Shift+z');
-  await expect(chip(p, 'ذَهَبْ', 'المعروف')).toHaveAttribute('aria-pressed', 'true');
+  await expect(chip(p, 'ذَهَبْ', 'معروف')).toHaveAttribute('aria-pressed', 'true');
 
   // ↑ back to the voice; Enter on its chosen chip goes on to the next word.
   await p.keyboard.press('ArrowUp');
-  await expect(chip(p, 'ذَهَبْ', 'المعروف')).toBeFocused();
+  await expect(chip(p, 'ذَهَبْ', 'معروف')).toBeFocused();
   await p.keyboard.press('Enter');
   await expect(liveRegion(p)).toHaveText('ذَهَبْ: 3 recorded. Next: تُ.');
   await expect(card(p, 'تُ')).toBeVisible();

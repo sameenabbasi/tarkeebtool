@@ -31,7 +31,7 @@ npm-debug.log*
 # (no trailing slash: worktrees have it as a symlink)
 research
 
-# workmux worktrees (see .workmux.yaml)
+# parallel worktrees (scripts/worktree-new.sh; CLAUDE.md, "Parallel worktrees")
 .worktrees/
 # a local clone of github:stdcout1/server, the NixOS server flake (docs/deployment.md); own repo
 /server

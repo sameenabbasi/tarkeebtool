@@ -205,7 +205,7 @@ test('the ṣarf pass by finger: a swipe leaves it put, a long drag on its handl
   await expect(pass).toBeVisible();
   await p.waitForTimeout(400);
   // A tap on a chip records it; a real swipe on the diagram leaves the pass where it is.
-  const voice = pass.getByRole('button', { name: /^المعروف,/ });
+  const voice = pass.getByRole('button', { name: /^معروف,/ });
   await voice.tap();
   await expect(voice).toHaveAttribute('aria-pressed', 'true');
   const other = await centre(p, 'كِتَابَ');

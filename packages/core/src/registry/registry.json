@@ -354,6 +354,16 @@
  ],
  "families": [
   {
+   "id": "fam/nawasikh",
+   "ar": "العوامل",
+   "alt": [
+    {
+     "ar": "النواسخ"
+    }
+   ],
+   "en": "governing words"
+  },
+  {
    "id": "fam/umda",
    "ar": "المرفوعات",
    "alt": [
@@ -382,16 +392,6 @@
    "id": "fam/tawabi",
    "ar": "التوابع",
    "en": "followers"
-  },
-  {
-   "id": "fam/nawasikh",
-   "ar": "العوامل",
-   "alt": [
-    {
-     "ar": "النواسخ"
-    }
-   ],
-   "en": "governing words"
   },
   {
    "id": "fam/murakkab",

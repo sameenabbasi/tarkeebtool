@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# workmux pre_remove: drop the worktree's own databases. Only ever names that start with
+# Drops the worktree's own databases (run by scripts/worktree-remove.sh, from the worktree root).
+# Only ever names that start with
 # tarkeebtool_wt_; never fails the removal (a stopped Postgres just leaves them for later).
 set -uo pipefail
-cd "${WM_WORKTREE_PATH:-$PWD}"
 for key in DATABASE_URL TEST_DATABASE_URL; do
   url=$(sed -n "s/^$key=//p" .env 2>/dev/null)
   db="${url##*/}"

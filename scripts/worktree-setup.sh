@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
-# Sets up a workmux worktree (post_create; safe to rerun from the worktree root):
+# Sets up a parallel worktree (run by scripts/worktree-new.sh; safe to rerun from the worktree
+# root, e.g. for a worktree made by hand with `git worktree add`):
 #   - a unique port slot N: API 8787+10N, web 5173+10N, e2e 8788+10N / 5174+10N
 #   - its own databases tarkeebtool_wt_<handle> and …_test on the one devenv Postgres, with
 #     DATABASE_URL / TEST_DATABASE_URL derived from devenv's own URLs (only the name changes)
 #   - its own node_modules (npm ci)
+#   - the one Postgres, started in the main checkout if it is not running
 # Everything goes into the worktree's gitignored .env, which .envrc loads after the devshell.
 set -euo pipefail
 
-root="${WM_PROJECT_ROOT:-$(git worktree list --porcelain | sed -n '1s/^worktree //p')}"
-here="${WM_WORKTREE_PATH:-$PWD}"
-handle="${WM_HANDLE:-$(basename "$here")}"
-cd "$here"
+root="$(git worktree list --porcelain | sed -n '1s/^worktree //p')"
+here="$PWD"
+handle="$(basename "$here")"
 if [ "$here" = "$root" ]; then
   echo "worktree-setup: run this in a worktree, not the main checkout" >&2
   exit 1
@@ -18,8 +19,8 @@ fi
 
 direnv allow .
 
-# 0. Source material: workmux links `research` to the worktree it was started from, so a chain of
-#    links breaks when an older worktree is removed. Point it at the main checkout instead.
+# 0. Source material (research/: papers, PDFs) is shared and read-only: a link to the main
+#    checkout's, never to another worktree's (that chain breaks when the other one is removed).
 if [ -d "$root/research" ] && { [ -L research ] || [ ! -e research ]; }; then
   ln -sfn "$root/research" research
 fi
@@ -84,11 +85,21 @@ fi
 # 5. Dependencies (its own node_modules: workspace links must point at this worktree).
 direnv exec . npm ci --no-audit --no-fund
 
-# 6. Databases on the shared devenv Postgres (started with `devenv up -D` in the main checkout).
-if ! direnv exec . pg_isready -q -h 127.0.0.1 -p 5433; then
-  echo "worktree-setup: Postgres is not running. Start it in the main checkout (devenv up -D)," >&2
-  echo "then rerun scripts/worktree-setup.sh here to create and seed $name." >&2
-  exit 0
+# 6. Databases on the one devenv Postgres, which lives in the main checkout. If it is down, start
+#    it there (only Postgres, not the dev servers) in a herdr terminal that outlives this one.
+ready() { direnv exec . pg_isready -q -h 127.0.0.1 -p 5433; }
+if ! ready; then
+  if command -v hc >/dev/null; then
+    echo "worktree-setup: Postgres is not running; starting it in the main checkout (herdr terminal tk-postgres)"
+    hc run --bg --name tk-postgres --cwd "$root" --no-parent --no-notify --label task=postgres -- \
+      direnv exec . devenv up postgres >/dev/null || true
+    for _ in $(seq 1 45); do ready && break; sleep 2; done
+  fi
+  if ! ready; then
+    echo "worktree-setup: Postgres is not running. Start it in the main checkout (devenv up postgres)," >&2
+    echo "then rerun scripts/worktree-setup.sh here to create and seed $name." >&2
+    exit 1
+  fi
 fi
 for db in "$name" "${name}_test"; do
   exists=$(direnv exec . psql -U "$USER" -h 127.0.0.1 -p 5433 -d postgres -tAc \

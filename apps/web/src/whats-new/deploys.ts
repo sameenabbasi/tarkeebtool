@@ -26,6 +26,33 @@ export interface Deploy {
 
 export const DEPLOYS: readonly Deploy[] = [
   {
+    id: '2026-12-17',
+    date: '2026-12-17',
+    title: 'One book’s terms, and search with a Latin keyboard',
+    changes: [
+      {
+        kind: 'improved',
+        text: 'The grammar terms now follow one book, Tasheel al-Nahw. You will see صفة and موصوف where نعت and منعوت were, مجرور for اسم مجرور, غير منصرف for ممنوع من الصرف, تأكيد for توكيد, and شرط and جزاء for the two halves of a condition. The old words still work in every search box.',
+      },
+      {
+        kind: 'improved',
+        text: 'The role menu is grouped as the book’s chapters: المرفوعات, المنصوبات, المجرورات, التوابع and العوامل. The Grammar map shows the same groups.',
+      },
+      {
+        kind: 'added',
+        text: 'An exception can be grouped as the book does: the مستثنى منه, its حرف الاستثناء and the مستثنى join, and the group takes the role (the فاعل in جاء القوم إلا زيدا). In نعم الرجل زيد, mark زيد as مبتدأ with مخصوص بالمدح.',
+      },
+      {
+        kind: 'added',
+        text: 'Every search box now finds Arabic from Latin letters, so you need no Arabic keyboard: fa3l finds فاعل, mbtda مبتدأ, mDaf ilyh مضاف إليه. Type the word key by key: 3 is ع, 7 is ح, th kh dh gh sh are ث خ ذ غ ش, and five pairs depend on case (d د, D ض · z ز, Z ظ · s س, S ص · t ت, T ط · h ه, H ح). Leave the vowels out (mf3l finds مفعول) or write them as you say them (kitab, huwa).',
+      },
+      {
+        kind: 'improved',
+        text: 'In the menus, 3 and 7 now type once you have started a search; in an empty field they still pick by number, so begin a search with e or H for those two letters. When nothing matches, the box says how it read what you typed.',
+      },
+    ],
+  },
+  {
     id: '2026-11-30-3',
     date: '2026-11-30',
     title: 'Word forms (ṣarf)',
@@ -40,7 +67,7 @@ export const DEPLOYS: readonly Deploy[] = [
       },
       {
         kind: 'improved',
-        text: 'The i’rab now says why a sign stands in for another, and where a hidden vowel sits: «…وعلامة جره الفتحة نيابة عن الكسرة لأنه ممنوع من الصرف للعلمية والعجمة», «…الضمة المقدرة على الألف». A new الصرف tab lists each word’s form, source verb and pattern, and the text export includes it.',
+        text: 'The i’rab now says why a sign stands in for another, and where a hidden vowel sits: «نيابة عن الكسرة», «لأنه غير منصرف», «للعلمية والعجمة», «الضمة المقدرة على الألف». A new الصرف tab lists each word’s form, source verb and pattern, and the text export includes it.',
       },
       {
         kind: 'added',

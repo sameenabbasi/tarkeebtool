@@ -38,11 +38,6 @@ in
     pkgs.git
     pkgs.pgweb
 
-    # Parallel worktrees: workmux (from numtide/llm-agents.nix) and its tmux backend.
-    inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.workmux
-    inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code
-    pkgs.tmux
-
     # PDF pages as images for the AI book pipeline (npm run books:ai): pdftoppm, pdfinfo, pdftotext
     pkgs.poppler-utils
 

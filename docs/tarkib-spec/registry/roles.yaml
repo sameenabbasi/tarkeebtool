@@ -29,11 +29,14 @@ families:
   # Tasheel al-Nahw ch. 3 (المرفوعات، المنصوبات، المجرورات، التوابع) and ch. 4 (العوامل). The ids
   # are older than the grouping and are kept (an id never changes): fam/umda holds the marfūʿāt,
   # fam/fudla the manṣūbāt, fam/nawasikh the governing words.
+  # Order is menu order (the role step lists families in this order, and Enter takes the first
+  # role): العوامل comes first, though it is the book's last chapter, so that a verb's first
+  # suggestion is فعل and not a follower (معطوف عليه).
+  - {id: fam/nawasikh, ar: العوامل, alt: [{ar: النواسخ}], en: governing words}
   - {id: fam/umda, ar: المرفوعات, alt: [{ar: العمد}], en: words that are always marfoo‘}
   - {id: fam/fudla, ar: المنصوبات, alt: [{ar: الفضلات والمكملات}], en: words that are always mansoob}
   - {id: fam/majrurat, ar: المجرورات, en: words that are always majroor}
   - {id: fam/tawabi, ar: التوابع, en: followers}
-  - {id: fam/nawasikh, ar: العوامل, alt: [{ar: النواسخ}], en: governing words}
   - {id: fam/murakkab, ar: أجزاء المركبات, en: phrase-internal parts}
   - {id: fam/asalib, ar: الأساليب, en: special constructions}
   - {id: fam/huruf, ar: وظائف الحروف, en: particle functions}
