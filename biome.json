@@ -6,7 +6,7 @@
     "includes": [
       "**",
       "!**/migrations/meta",
-      "!.claude/skills",
+      "!skills",
       "!flake.lock",
       "!**/package-lock.json",
       "!**/*.md",

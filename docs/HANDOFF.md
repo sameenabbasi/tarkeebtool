@@ -414,7 +414,11 @@ UUID primary keys (`gen_random_uuid()`), plus `created_at` / `updated_at timesta
 
 ---
 
-## 9. Skills (project-local, `.claude/skills/`)
+## 9. Skills (project-local, `skills/`)
+
+> *Moved 2026-12-17* from `.claude/skills/` to `skills/` at the repository root, so every agent
+> harness finds them: `.claude/skills` is a link to it, and `.pi/settings.json` loads it for pi.
+> The commands below are the original install and still name the old folder.
 
 Install at the pinned commits, keep the licences, and list everything in `.claude/skills/THIRD_PARTY.md` (source, commit, licence, which folders).
 

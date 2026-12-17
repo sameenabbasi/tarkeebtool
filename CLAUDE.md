@@ -135,6 +135,8 @@ log: `docs/decisions.md`.
 
 ## Which skill to load
 
+Skills live in `skills/` (`.claude/skills` links to it; pi loads it through `.pi/settings.json`).
+
 - Grammar model, tagsets, colour rule, suggestions, i'rab → `tarkeeb-domain`
 - Any screen, component, tokens, RTL, contrast, diagram geometry → `tarkeeb-ui`
   (plus `frontend-design` and the designer skills it names)

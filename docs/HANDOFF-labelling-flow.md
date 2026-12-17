@@ -50,9 +50,9 @@ The design canvas is private to the user until they share it. If you can't open 
 
 Why it works (design-skills rationale):
 
-- **Hick's law** (`.claude/skills/hicks-law`): asking for the type first cuts the role list from 23 to at most 13 (اسم) or 5 (فعل, حرف).
-- **Doherty threshold** (`.claude/skills/doherty-threshold`): the next picker is ready 380 ms after a role is picked, under the 400 ms threshold.
-- **State machine** (`.claude/skills/state-machine`): one explicit machine with guards (§3b), so no click lands in an undefined state.
+- **Hick's law** (`skills/hicks-law`): asking for the type first cuts the role list from 23 to at most 13 (اسم) or 5 (فعل, حرف).
+- **Doherty threshold** (`skills/doherty-threshold`): the next picker is ready 380 ms after a role is picked, under the 400 ms threshold.
+- **State machine** (`skills/state-machine`): one explicit machine with guards (§3b), so no click lands in an undefined state.
 
 ---
 
@@ -674,7 +674,7 @@ Do this as the **first editor milestone** (it replaces milestone 1 in `docs/HAND
 5. **Tile, chips, card motion.** Rows 6–17 of §5d. **Check:** frame C at 1440 px; timeline C measured in Playwright (§7).
 6. **Keyboard and screen reader.** §3c, §3e. **Check:** the sample sentence can be labelled with the keyboard only.
 7. **Apply motion to the existing screens.** Rows 18–32 (split, hidden word, notes, settings, info, toast, tabs, rows, buttons). **Check:** compare against the gallery frame's loops.
-8. **Skill.** Add a "Motion" section to `.claude/skills/tarkeeb-ui/SKILL.md`: the four principles, the token names, "never hard-code ms or curves", and a pointer to this file.
+8. **Skill.** Add a "Motion" section to `skills/tarkeeb-ui/SKILL.md`: the four principles, the token names, "never hard-code ms or curves", and a pointer to this file.
 
 ---
 
@@ -718,7 +718,7 @@ apps/web/src/editor/…                     tiles, chips, i'rab list, status: mo
 packages/core/src/graph/next.ts           new
 packages/core/src/tagsets/roles.json      add "types", "common"
 packages/core/src/colour/tokens.ts        none edge → #AC8218
-.claude/skills/tarkeeb-ui/SKILL.md        add a Motion section
+skills/tarkeeb-ui/SKILL.md        add a Motion section
 docs/decisions.md                         log §2b
 ```
 
@@ -751,7 +751,7 @@ These happened on the canvas after `docs/HANDOFF.md` was written. Apply them:
 ## 11. Sources
 
 - Design canvas (private to the user): https://claude.ai/artifact/1FPwZndm87cAjMB7rDmYj4, page "Labelling flow"
-- Designer skills, installed in `.claude/skills/` (Owl-Listener/designer-skills @ `9a6930cf84a822eb458624bd11c61aac5bbdf224`): `motion-system`, `animation-principles`, `micro-interaction-spec`, `state-machine`, `doherty-threshold`, `hicks-law`, `feedback-patterns`
+- Designer skills, installed in `skills/` (Owl-Listener/designer-skills @ `9a6930cf84a822eb458624bd11c61aac5bbdf224`): `motion-system`, `animation-principles`, `micro-interaction-spec`, `state-machine`, `doherty-threshold`, `hicks-law`, `feedback-patterns`
 - Floating UI — https://floating-ui.com/docs/react
 - Lucide icons — https://lucide.dev/icons/
 - MDN, `prefers-reduced-motion` — https://developer.mozilla.org/docs/Web/CSS/@media/prefers-reduced-motion
