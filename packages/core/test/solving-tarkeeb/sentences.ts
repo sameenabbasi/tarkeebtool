@@ -179,12 +179,7 @@ export const sentences: Sentence[] = [
       'فِعْلٌ (Verb) and فَاعِلٌ (Doer) join up to become a جُمْلَةٌ فِعْلِيَّةٌ (Verbal Clause), which in turn becomes the شَرْطٌ (Condition).',
       'The فِعْلٌ (Verb) along with its فَاعِلٌ (Doer) join up to become a جُمْلَةٌ فِعْلِيَّةٌ (Verbal Clause), which in turn becomes the جَزَاءٌ (Result).',
       'The شَرْطٌ (Condition) along with its جَزَاءٌ (Result) join up to become a جُمْلَةٌ شَرْطِيَّةٌ جَزَائِيَّةٌ (Conditional Clause).',
-    ],
-    gaps: [
-      {
-        cite: 'إِذَا = حَرْفُ الشَّرْطِ (Particle of Condition).',
-        why: 'The book calls the tool حرف الشرط; the role is labelled أداة شرط, with no tarkīb-school name.',
-      },
+      'إِذَا = حَرْفُ الشَّرْطِ (Particle of Condition).',
     ],
   },
   {
@@ -305,12 +300,7 @@ export const sentences: Sentence[] = [
     relations: [aid('هُوَ', 'مَنْ')],
     cites: [
       'The مَوْصُوْلٌ (which was “مَنْ”) along with its صِلَةٌ (Link) join up to become the خَبَرٌ (Predicate).',
-    ],
-    gaps: [
-      {
-        cite: 'The ضَمِيْرٌ (Pronoun) inside it, which is “هُوَ”, is the نَائِبُ الْفَاعِلِ (Substitute Doer).',
-        why: 'The book says نائب الفاعل; the role is labelled نائب فاعل.',
-      },
+      'The ضَمِيْرٌ (Pronoun) inside it, which is “هُوَ”, is the نَائِبُ الْفَاعِلِ (Substitute Doer).',
     ],
   },
   {

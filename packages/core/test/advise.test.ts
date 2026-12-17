@@ -284,7 +284,7 @@ describe('one word: attributes and values against the registry', () => {
     const [a, ...rest] = e.advise('attr/');
     expect(rest).toEqual([]);
     expect(a).toMatchObject({ rule: 'attr/voice#applies', severity: 'info', target: { node: id } });
-    expect(a?.message).toBe('البناء للمعلوم والمجهول does not apply to a اسم.');
+    expect(a?.message).toBe('المعروف والمجهول does not apply to a اسم.');
     expectOverridable(e, a as Advisory);
   });
 
@@ -311,7 +311,7 @@ describe('one word: attributes and values against the registry', () => {
     e.set(id, 'attr/sarf', 'mamnu');
     e.set(id, 'attr/mani_sarf', 'alamiyya');
     expect(e.advise('attr/mani_sarf#value')[0]?.message).toBe(
-      'سبب المنع من الصرف: العلمية مع is a heading; choose one of the values under it.',
+      'أسباب منع الصرف: العلمية مع is a heading; choose one of the values under it.',
     );
     e.set(id, 'attr/mani_sarf', 'alamiyya_adl');
     e.set(id, 'attr/gender', 'both');
@@ -359,9 +359,7 @@ describe('pred/governor_attr: the governor where the analysis shows it', () => {
     const { e, subj } = passive('maalum');
     const [a] = e.advise('role/naib_fail#requires');
     expect(a).toMatchObject({ severity: 'warn', target: { edge: e.edgeOf(subj) } });
-    expect(a?.message).toBe(
-      "نائب فاعل: expects its governor's البناء للمعلوم والمجهول to be مبني للمجهول.",
-    );
+    expect(a?.message).toBe("نائب الفاعل: expects its governor's المعروف والمجهول to be مجهول.");
     expectOverridable(e, a as Advisory);
     expect(passive('majhul').e.advise('role/naib_fail')).toEqual([]);
     expect(passive().e.advise('role/naib_fail')).toEqual([]);
@@ -435,10 +433,10 @@ describe('agreement: نعت and منعوت', () => {
       target: { edge: e.edgeOf(n) },
     });
     expect(c?.message).toBe(
-      'نعت: agrees with its منعوت in الإعراب; the منعوت is رفع, this one نصب.',
+      'صفة: agrees with its موصوف in الإعراب; the موصوف is رفع, this one نصب.',
     );
     expect(d?.message).toBe(
-      'نعت: agrees with its منعوت in التعريف والتنكير; the منعوت is معرفة, this one نكرة.',
+      'صفة: agrees with its موصوف in التعريف والتنكير; the موصوف is معرفة, this one نكرة.',
     );
     expectOverridable(e, c as Advisory);
   });
@@ -463,7 +461,7 @@ describe('agreement: نعت and منعوت', () => {
       { 'attr/number': 'mufrad', 'attr/gender': 'muannath' },
     );
     expect(one.e.advise('role/naat#agree')[0]?.message).toBe(
-      'نعت: agrees with its منعوت in الجنس; the منعوت is مذكر, this one مؤنث.',
+      'صفة: agrees with its موصوف in الجنس; the موصوف is مذكر, this one مؤنث.',
     );
     const sound = phrase(
       { 'attr/number': 'jam_mudhakkar_salim', 'attr/gender': 'mudhakkar', 'attr/aql': 'aqil' },
@@ -501,7 +499,7 @@ describe('agreement: نعت and منعوت', () => {
     ).toEqual([]);
     const masc = phrase(plural, { 'attr/number': 'mufrad', 'attr/gender': 'mudhakkar' });
     expect(masc.e.advise('role/naat#agree').map((a) => a.message)).toEqual([
-      'نعت: its منعوت is a plural غير عاقل, which takes a plural or a مفرد مؤنث; this one is مفرد مذكر.',
+      'صفة: its موصوف is a plural غير عاقل, which takes a plural or a واحد مؤنث; this one is واحد مذكر.',
     ]);
     expect(
       rules(phrase(plural, { 'attr/number': 'muthanna', 'attr/gender': 'muannath' }).e),
@@ -562,7 +560,7 @@ describe('agreement: خبر مفرد and its مبتدأ', () => {
     const [a] = e.advise('role/khabar#agree');
     expect(a).toMatchObject({ rule: 'role/khabar#agree:number', target: { edge: e.edgeOf(k) } });
     expect(a?.message).toBe(
-      'خبر: agrees with its مبتدأ in العدد; the مبتدأ is مثنى, this one مفرد.',
+      'خبر: agrees with its مبتدأ in العدد; the مبتدأ is تثنية, this one واحد.',
     );
     expectOverridable(e, a as Advisory);
   });
@@ -597,7 +595,7 @@ describe('agreement: خبر مفرد and its مبتدأ', () => {
     const k = e.word(2, 'class/ism_fail', { 'attr/number': 'mufrad' });
     e.group([v, m, k], 'cx/jumla_kana', ['role/fiil_naqis', 'role/ism_kana', 'role/khabar_kana']);
     expect(e.advise('role/khabar_kana#agree').map((a) => a.message)).toEqual([
-      'خبر كان: agrees with its اسم كان in العدد; the اسم كان is مثنى, this one مفرد.',
+      'خبر كان: agrees with its اسم كان in العدد; the اسم كان is تثنية, this one واحد.',
     ]);
   });
 });
@@ -624,7 +622,7 @@ describe('agreement: a verb before its فاعل', () => {
       target: { edge: e.edgeOf(v) },
     });
     expect(a?.message).toBe(
-      'فعل: before its فاعل it stays مفرد, even when the فاعل is جمع تكسير; this one is جمع.',
+      'فعل: before its فاعل it stays واحد, even when the فاعل is الجمع المكسر; this one is جمع.',
     );
     expectOverridable(e, a as Advisory);
   });

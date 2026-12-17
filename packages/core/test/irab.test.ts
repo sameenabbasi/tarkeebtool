@@ -77,7 +77,7 @@ describe("word-by-word i'rab (spec §10.5)", () => {
       'الطَّالِبُ: فاعل مرفوع وعلامة رفعه الواو لأنه جمع مذكر سالم.',
     );
     expect(ex01With(3, { 'attr/irab_sign': 'fatha', 'attr/niyaba': 'mamnu_min_sarf' })).toBe(
-      'النَّحْوِ: مضاف إليه مجرور وعلامة جره الفتحة الظاهرة لأنه ممنوع من الصرف.',
+      'النَّحْوِ: مضاف إليه مجرور وعلامة جره الفتحة الظاهرة لأنه غير منصرف.',
     );
   });
 
@@ -88,9 +88,7 @@ describe("word-by-word i'rab (spec §10.5)", () => {
   });
 
   it('a verb says its bināʾ or state; a passive says so; a particle says its bināʾ and that it has no place', () => {
-    expect(ex01With(0, { 'attr/voice': 'majhul' })).toBe(
-      'قَرَأَ: فعل ماض مبني للمجهول مبني على الفتح.',
-    );
+    expect(ex01With(0, { 'attr/voice': 'majhul' })).toBe('قَرَأَ: فعل ماض مجهول مبني على الفتح.');
     expect(text('ex04')).toContain('يَرْفَعُ: فعل مضارع.');
     const doc = loadExample('ex04');
     const min = Object.values(doc.nodes).find(
@@ -121,15 +119,15 @@ describe("word-by-word i'rab (spec §10.5)", () => {
     const ex08 = text('ex08');
     expect(ex08).toContain('لَمْ: حرف نفي وقلب وجزم.');
     expect(ex08).toContain('إِنْ: حرف شرط جازم.');
-    // إنّ has the same letters as إنْ but is a حرف ناسخ here: it keeps its role's label.
-    expect(ex08).toContain('إِنَّ: حرف ناسخ.');
+    // إنّ has the same letters as إنْ but is a حرف مشبه بالفعل here: it keeps its role's label.
+    expect(ex08).toContain('إِنَّ: الحرف المشبه بالفعل.');
     // An unlisted particle is named by its role.
-    expect(text('ex03')).toContain('لَوْ: أداة شرط.');
+    expect(text('ex03')).toContain('لَوْ: حرف الشرط.');
   });
 
   it('a مجرور names its حرف جر: in citation form, or by the letter’s name', () => {
-    expect(text('ex04')).toContain('الْبَيْتِ: اسم مجرور بـ«مِنْ».');
-    expect(text('ex06')).toContain('اسْمِ: اسم مجرور بالباء، وهو مضاف.');
+    expect(text('ex04')).toContain('الْبَيْتِ: مجرور بـ«مِنْ».');
+    expect(text('ex06')).toContain('اسْمِ: مجرور بالباء، وهو مضاف.');
     // A built word after a preposition keeps «في محل جر بحرف الجر».
     expect(text('ex08')).toContain('هَا: ضمير متصل، في محل جر بحرف الجر.');
   });
@@ -174,9 +172,9 @@ describe("word-by-word i'rab (spec §10.5)", () => {
   });
 
   it('a follower names what it follows; what is followed is not said of the word', () => {
-    expect(text('ex06')).toContain('الرَّحْمَنِ: نعت أول لـ«اللَّهِ».');
+    expect(text('ex06')).toContain('الرَّحْمَنِ: صفة أولى لـ«اللَّهِ».');
     expect(text('ex04')).toContain('إِسْمَاعِيلُ: معطوف على «إِبْرَاهِيمُ».');
-    expect(text('ex06').join('\n')).not.toContain('منعوت');
+    expect(text('ex06').join('\n')).not.toContain('موصوف');
     expect(text('ex07').at(-1)).toBe(
       'وجملة «(أُصَلِّي) (أَنَا) مُصَلِّيًا» لا محل لها معطوفة على جملة «(أَحْمَدُ) (أَنَا) حَامِدًا (هُ)»، وهي فعلية.',
     );
@@ -202,7 +200,7 @@ describe("word-by-word i'rab (spec §10.5)", () => {
     // The call clause heads «نداء + منادى», the مقولة of قال: it has that role's place.
     expect(ex08).toContain('وجملة «(أَدْعُو) (أَنَا) يَا بُنَيَّ» في محل نصب مقول القول.');
     expect(ex08).toContain('وجملة «ازْرَعْ (أَنْتَ) طِيبَ …» لا محل لها تفسيرية.');
-    expect(text('ex03')).toContain('وجملة «تَعْلَمُونَ» جملة الشرط.');
+    expect(text('ex03')).toContain('وجملة «تَعْلَمُونَ» شرط.');
     expect(text('ex03')).toContain(
       'وجملة «أُقْسِمُ (أنا) بِمَوَاقِعِ النُّجُومِ» لا محل لها جملة القسم، وهي فعلية.',
     );
@@ -288,7 +286,7 @@ describe("word-by-word i'rab (spec §10.5)", () => {
   });
 
   it('the evidence for an elided word is said on the elided word, whichever way it is drawn', () => {
-    expect(text('ex03')).toContain('(∅): محذوف، جواب الشرط، دلّ عليه «عَظِيمٌ».');
+    expect(text('ex03')).toContain('(∅): محذوف، جزاء، دلّ عليه «عَظِيمٌ».');
     const ex07 = loadExample('ex07');
     const now = irab(ex07).map((l) => l.text);
     expect(now[0]).toBe('(أَحْمَدُ): فعل مضارع مقدر، دلّ عليه «حَامِدًا»، وفاعله مستتر فيه وجوبا.');
@@ -404,15 +402,15 @@ describe("i'rab: what decides the sign (docs/HANDOFF-sarf.md §6)", () => {
         'attr/number': 'mufrad',
         'attr/lexgroup': 'lex/asma_khamsa',
       }),
-    ).toBe('الطَّالِبُ: فاعل مرفوع وعلامة رفعه الواو لأنه من الأسماء الخمسة.');
+    ).toBe('الطَّالِبُ: فاعل مرفوع وعلامة رفعه الواو لأنه من الأسماء الستة.');
   });
 
   it('a diptote says its recorded cause: Darwish 1:99', () => {
     expect(diptote('fatha')).toBe(
-      'النَّحْوِ: مضاف إليه مجرور وعلامة جره الفتحة الظاهرة نيابة عن الكسرة لأنه ممنوع من الصرف للعلمية والعجمة.',
+      'النَّحْوِ: مضاف إليه مجرور وعلامة جره الفتحة الظاهرة نيابة عن الكسرة لأنه غير منصرف للعلمية والعجمة.',
     );
     expect(diptote('fatha', { 'attr/mani_sarf': undefined })).toBe(
-      'النَّحْوِ: مضاف إليه مجرور وعلامة جره الفتحة الظاهرة نيابة عن الكسرة لأنه ممنوع من الصرف.',
+      'النَّحْوِ: مضاف إليه مجرور وعلامة جره الفتحة الظاهرة نيابة عن الكسرة لأنه غير منصرف.',
     );
     // With أل or as مضاف the kasra returns: the original sign needs no reason.
     expect(diptote('kasra')).toBe('النَّحْوِ: مضاف إليه مجرور وعلامة جره الكسرة الظاهرة.');
@@ -499,7 +497,7 @@ describe("i'rab: what decides the sign (docs/HANDOFF-sarf.md §6)", () => {
     expect(diptote('fatha', {}, { niyaba: 'always' })).toContain('الفتحة الظاهرة نيابة عن الكسرة');
     // al-Jadwal never says it.
     expect(diptote('fatha', {}, { niyaba: 'never' })).toBe(
-      'النَّحْوِ: مضاف إليه مجرور وعلامة جره الفتحة الظاهرة لأنه ممنوع من الصرف للعلمية والعجمة.',
+      'النَّحْوِ: مضاف إليه مجرور وعلامة جره الفتحة الظاهرة لأنه غير منصرف للعلمية والعجمة.',
     );
     // An original sign stands for nothing, whatever the style.
     expect(lineWith('ex01', 'n4', {}, { niyaba: 'always' })).not.toContain('نيابة');
@@ -509,14 +507,14 @@ describe("i'rab: what decides the sign (docs/HANDOFF-sarf.md §6)", () => {
     // Today's wording: the recorded reason, and no «نيابة عن» (the pins above).
     expect(
       lineWith('ex01', 'n4', { 'attr/irab_sign': 'fatha', 'attr/niyaba': 'mamnu_min_sarf' }),
-    ).toBe('النَّحْوِ: مضاف إليه مجرور وعلامة جره الفتحة الظاهرة لأنه ممنوع من الصرف.');
+    ).toBe('النَّحْوِ: مضاف إليه مجرور وعلامة جره الفتحة الظاهرة لأنه غير منصرف.');
     // A verb now says it too.
     expect(fiveVerbs({ 'attr/niyaba': 'af_al_khamsa', 'attr/number': 'mufrad' })).toBe(
       'يَنْبُتْ: فعل مضارع لأنه من الأفعال الخمسة.',
     );
     // Where the facts settle the class, they are said instead.
     expect(diptote('fatha', { 'attr/niyaba': 'mamnu_min_sarf' })).toBe(
-      'النَّحْوِ: مضاف إليه مجرور وعلامة جره الفتحة الظاهرة نيابة عن الكسرة لأنه ممنوع من الصرف للعلمية والعجمة.',
+      'النَّحْوِ: مضاف إليه مجرور وعلامة جره الفتحة الظاهرة نيابة عن الكسرة لأنه غير منصرف للعلمية والعجمة.',
     );
   });
 });

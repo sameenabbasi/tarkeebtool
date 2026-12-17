@@ -121,6 +121,6 @@ describe('Solving Tarkeeb, chapter one: gaps pinned until fixed', () => {
   });
 
   it('gap: the iʿrāb names a relative noun in a جار ومجرور twice', () => {
-    expect(irabOf('an-nasu-adaun', 'مَا')).toBe('مَا: اسم موصول، اسم مجرور باللام، وهو اسم موصول.');
+    expect(irabOf('an-nasu-adaun', 'مَا')).toBe('مَا: اسم موصول، مجرور باللام، وهو اسم موصول.');
   });
 });

@@ -1549,6 +1549,53 @@ the gap closes and is then turned round. How each is dealt with:
 - **The book's slips**: its roles are followed (the pronoun of the passive مُنِعَ as فاعل, p. 34);
   its ṣarf slips are not (تُعْمِيْ and يَقِيْسُ, called ماضٍ, are recorded as مضارع).
 
+## Tasheel al-Nahw is the view the app takes (user, 2026-12-17)
+
+Registry 0.4. The audit, the term table and the book's examples: `docs/tasheel-audit.md`; the
+book's 43 worked analyses, built with the editor's ops: `packages/core/test/tasheel/`.
+
+- **One book's view, not a blend.** The label shown for a term is the word of *Tasheel al-Nahw*
+  (ver. 2.2), and its chapters are the grouping; other books extend it only where it is silent.
+  *Was: the ARAB1 course's label where one had to be chosen (2026-11-25, G4), over a synthesis of
+  all sources.* Why: the user's instruction; the book is the one the course follows.
+- **A term's `ar` is the book's word; the old word moves to `alt`**, which search reads, so the
+  old word still finds the term and is never shown. `courseLabel` no longer prefers
+  `school/arab1`. About 60 labels changed (the table in the audit, section 4).
+- **صفة / موصوف**, not نعت / منعوت (user). The book uses both; نعت and منعوت are aliases.
+- **Six nouns, not five** (user): الأسماء الستة المكبرة, with هَنٌ.
+- **Number (council)**: واحد / تثنية / جمع for a word's number, nouns included (the book's section
+  3.5); المفرد / المثنى stay only as the names of declension kinds («لأنه مثنى», Table 2.11).
+  *Was: مفرد / مثنى for nouns.*
+- **النهي is not a fourth word class (council)**: the book's own example is two words (لا تضرب),
+  so the verb stays a مضارع in جزم after لاء النهي. النهي is listed under the kinds of فعل as a form
+  (its table already exists in patterns.yaml).
+- **The exception is a group (council)**: `cx/murakkab_istithnai` (مستثنى منه + حرف الاستثناء +
+  مستثنى, head `role/mustathna_minh`), taking the role of the مستثنى منه, as the book boxes it
+  (p. 92). The book gives the group no name, so it is shown by its parts. With no مستثنى منه
+  (مفرغ) there is no group: the noun takes its عامل's role and may carry `qual/mustathna_mufarragh`.
+- **مخصوص بالمدح / بالذم is a qualifier on the مبتدأ (council)**, beside مؤخر, with the praise
+  clause as خبر مقدم (p. 122). No second role on an edge: I3 stands. A خبر that is a praise or
+  blame clause is not asked for a رابط.
+- **Role families are the book's chapters**: المرفوعات (`fam/umda`), المنصوبات (`fam/fudla`),
+  المجرورات (`fam/majrurat`, new), التوابع, العوامل (`fam/nawasikh`). The ids are older than the
+  grouping and are kept. Particle classes carry `amil` (الحروف العاملة, p. 110).
+- **Retired terms are hidden, not migrated (user)**: `role/makhsus`, `rel/sahib_hal`,
+  `rel/mustathna_minh`, `rel/coref`, `qual/zarf_zaman`, `qual/zarf_makan` are `deprecated` with
+  `replacedBy`: read and drawn where old work has them, not offered in menus or search
+  (`stillOffered`). No stored analysis is rewritten.
+- **A qualifier agrees with a feminine role label**: «صفة أولى», not «صفة أول» (`fem` on the role
+  and on the ordinal).
+- **Two cited lines of other books became gaps**: Darwish's «ممنوع من الصرف» and al-Naḥw
+  al-Taṭbīqī's «اسم مجرور» are now said as «غير منصرف» and «مجرور». Two lines of *Solving Tarkeeb*
+  (حرف الشرط, نائب الفاعل) are now said and left the gaps.
+- **Not done yet** (audit sections 2a, 3.3, 3.4, 3.5): showing a particle's role and class as one
+  entry, the governing-noun and built-noun groupings on the map, and the smaller terms the book
+  has and the registry lacks (حروف الإيجاب as separate words, التنوين, ظرف محدود / مبهم, جمع قلة /
+  كثرة, المؤنث القياسي / السماعي, الاسم المنسوب, الاسم المصغر).
+- **The council** (2026-12-17): `oracle` and `reviewer`, fresh context, one pass each; they agreed
+  on all three questions, so no cross-examination was run. The forked oracle could not be
+  launched (a harness error), so both advisors read the evidence cold.
+
 ## Major versions at init (2026-11-20)
 
 Node 24 · npm 11 · TypeScript 7 · React 19 · React Router 8 · Vite 8 · @vitejs/plugin-react 6 ·

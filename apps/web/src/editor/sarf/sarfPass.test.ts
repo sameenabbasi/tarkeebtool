@@ -161,16 +161,16 @@ describe('the rows as chips (§2b)', () => {
     expect(visibleChips(number, false).map((c) => c.value)).toContain('ism_jam');
   });
 
-  it("the course's pairs: ماضي · past tense verb; the verb forms by kind", () => {
+  it("the book's pairs: فعل ماض · past tense verb; the verb forms by kind", () => {
     const [tense, , voice, form] = rowModels(v(A), verb);
     if (tense?.kind !== 'chips' || voice?.kind !== 'chips' || form?.kind !== 'chips')
       throw new Error('chips');
     expect(tense.groups[0]?.chips[0]).toEqual({
       value: 'class/fiil_madi',
-      ar: 'ماضي',
+      ar: 'فعل ماض',
       en: 'past tense verb',
     });
-    expect(voice.groups[0]?.chips.map((c) => c.ar)).toEqual(['المعروف', 'المجهول']);
+    expect(voice.groups[0]?.chips.map((c) => c.ar)).toEqual(['معروف', 'مجهول']);
     expect(form.groups.map((g) => g.id)).toEqual(['mujarrad', 'mazid']);
     expect(form.groups[0]?.chips[0]).toMatchObject({ ar: 'نَصَرَ يَنْصُرُ', en: '(ن)' });
   });

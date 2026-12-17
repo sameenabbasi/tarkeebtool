@@ -41,12 +41,16 @@ relations:
     note: "Includes hidden pronouns; may cross sentences. QurAna is a precedent corpus for Qur'anic pronoun antecedents."
 
   - id: rel/sahib_hal
+    deprecated: true
+    replacedBy: role/dhu_al_hal
     ar: صاحب الحال
     en: owner of the hal
     from: [node]
     to: [node]
 
   - id: rel/mustathna_minh
+    deprecated: true
+    replacedBy: role/mustathna_minh
     ar: المستثنى منه
     en: what the exception is taken from
     from: [node]
@@ -91,6 +95,8 @@ relations:
     sources: [src/dorar]
 
   - id: rel/coref
+    deprecated: true
+    replacedBy: rel/marji
     ar: الإحالة
     en: generic coreference
     from: [node]

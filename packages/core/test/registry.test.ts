@@ -33,7 +33,7 @@ describe('grammar registry', () => {
     ).not.toThrow();
   });
 
-  it('has the spec v0.3 counts', () => {
+  it('has the spec v0.4 counts', () => {
     expect(
       [
         registry.roles,
@@ -46,7 +46,7 @@ describe('grammar registry', () => {
         registry.qualifiers,
         registry.predicates,
       ].map((x) => x.length),
-    ).toEqual([112, 38, 8, 79, 13, 37, 7, 40, 20]);
+    ).toEqual([113, 39, 8, 81, 13, 37, 7, 43, 20]);
     expect(
       [registry.declensions, registry.abwab, registry.lexgroups, registry.attributeGroups].map(
         (x) => x.length,

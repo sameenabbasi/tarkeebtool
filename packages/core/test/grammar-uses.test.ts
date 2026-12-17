@@ -46,7 +46,7 @@ describe('what uses a term and what fills it (usesOf)', () => {
     expect(u.filledBy[0]).toMatchObject({ line: 'dashed', note: 'not a ضمير منفصل' });
     expect(graphTermOf('role/majrur')).toMatchObject({ ar: 'مجرور', usedIn: 1, takes: 4 });
     expect(focusSummary('role/majrur')).toBe(
-      'Used in 1 construction · filled by 4 kinds of filler · case jarr · family أجزاء المركبات',
+      'Used in 1 construction · filled by 4 kinds of filler · case jarr · family المجرورات',
     );
   });
 
@@ -189,10 +189,10 @@ describe('searching the map (searchGraph)', () => {
     expect(searchGraph('   ')).toEqual([]);
   });
 
-  it('counts 112 roles, 38 constructions, 7 categories and 79 word classes: 236 terms', () => {
+  it('counts 113 roles, 39 constructions, 7 categories and 81 word classes: 240 terms', () => {
     const t = graphTerms();
     const n = (k: string) => t.filter((x) => x.kind === k).length;
-    expect([n('role'), n('cx'), n('cat'), n('class'), t.length]).toEqual([112, 38, 7, 79, 236]);
+    expect([n('role'), n('cx'), n('cat'), n('class'), t.length]).toEqual([113, 39, 7, 81, 240]);
     expect(t).toBe(graphTerms()); // memoised
   });
 });

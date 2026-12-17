@@ -4,6 +4,7 @@ import {
   registry,
   roleOf,
   searchTerms,
+  stillOffered,
   surfaceText,
   type View,
 } from '@tarkeeb/core';
@@ -41,7 +42,7 @@ export function RelationPopover({
   const b = view.doc.nodes[to];
   if (!a || !b) return null;
   const expects = roleOf(view.parentOf.get(from)?.child.role)?.expects_relation;
-  const types = [...registry.relations].sort(
+  const types = stillOffered(registry.relations).sort(
     (x, y) => Number(y.id === expects) - Number(x.id === expects),
   );
   const shown = searchTerms(types, query);

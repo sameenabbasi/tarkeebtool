@@ -59,11 +59,11 @@ test('t on a verb: tense → ṣīgha → voice, each at once; Enter, undo, Spac
   await expect(p.getByText('Pick its form:')).toBeVisible();
   // Nothing is chosen for the learner; focus is on the first row's first chip.
   await expect(card(p, 'ذَهَبْ').locator('[aria-pressed="true"]')).toHaveCount(0);
-  await expect(chip(p, 'ذَهَبْ', 'ماضي')).toBeFocused();
+  await expect(chip(p, 'ذَهَبْ', 'فعل ماض')).toBeFocused();
 
   // 1: the past tense, recorded at once; the next row (the ṣīgha grid) takes focus.
   await p.keyboard.press('1');
-  await expect(chip(p, 'ذَهَبْ', 'ماضي')).toHaveAttribute('aria-pressed', 'true');
+  await expect(chip(p, 'ذَهَبْ', 'فعل ماض')).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => focusedRole(p)).toBe('gridcell');
   // 3: #3, They (M3+): person, gender and number in one step; then the voice.
   await p.keyboard.press('3');

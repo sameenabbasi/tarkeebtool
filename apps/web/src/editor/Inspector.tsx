@@ -28,6 +28,7 @@ import {
   rootClass,
   setClassOp,
   slotsOf,
+  stillOffered,
   surfaceText,
   TARKIB,
   termLabel,
@@ -469,8 +470,11 @@ function EdgeFields({ view, id }: { view: View; id: Id }) {
   if (!p) return null;
   const edge = p.child.edge;
   const role = roleOf(p.child.role);
+  // A retired qualifier shows only where it is already recorded.
   const quals = registry.qualifiers.filter(
-    (q) => q.applies_to.includes('any') || (p.child.role && q.applies_to.includes(p.child.role)),
+    (q) =>
+      (!q.deprecated || p.child.qualifiers.includes(q.id)) &&
+      (q.applies_to.includes('any') || (p.child.role && q.applies_to.includes(p.child.role))),
   );
   const derived = (() => {
     const { position: _drop, ...rest } = edge;
@@ -672,7 +676,7 @@ function AlternativeFields({ view, id }: { view: View; id: Id }) {
             <Select
               label="Same words, another role"
               value={role}
-              options={registry.roles.map((r) => ({ value: r.id, label: r.ar }))}
+              options={stillOffered(registry.roles).map((r) => ({ value: r.id, label: r.ar }))}
               onChange={setRole}
             />
             <Button variant="secondary" disabled={!role} onClick={() => add(role)}>

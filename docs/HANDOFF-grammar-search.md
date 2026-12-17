@@ -374,7 +374,7 @@ export function focusSummary(id: string): string;
 - `searchGraph('majoor')[0]` is مجرور, and `searchGraph('mafool bihi')[0]` is مفعول به.
 - The close tier never outranks a substring hit, and existing search tests still pass.
 - `focusGraph` folds past 8 and puts every node on a side.
-- The counts are 112 roles, 38 constructions, 7 categories and 79 word classes, 236 terms in
+- The counts are 113 roles, 39 constructions, 7 categories and 81 word classes, 240 terms (registry 0.4) in
   all.
 
 **Web unit:** `routes.test.ts` (the focus address and `?can`) and the open and reveal logic.

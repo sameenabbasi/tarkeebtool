@@ -108,9 +108,9 @@ attributes:
     replacedBy: [attr/number, attr/sarf, attr/lexgroup, attr/sigha]
     note: "Deprecated in registry 0.3: «لأنه …» follows from the word's own facts through declensions.yaml (number class, ṣarf and its cause, the five nouns, a verb's ṣīgha). Still read, so an analysis that recorded it keeps its wording."
     values:
-      - {id: mamnu_min_sarf, ar: ممنوع من الصرف (الفتحة عن الكسرة)}
+      - {id: mamnu_min_sarf, ar: غير منصرف (الفتحة عن الكسرة), alt: [{ar: ممنوع من الصرف}]}
       - {id: jam_muannath_salim, ar: جمع مؤنث سالم (الكسرة عن الفتحة)}
-      - {id: asma_khamsa, ar: الأسماء الخمسة}
+      - {id: asma_khamsa, ar: الأسماء الستة المكبرة, alt: [{ar: الأسماء الخمسة}]}
       - {id: muthanna, ar: المثنى}
       - {id: jam_mudhakkar_salim, ar: جمع مذكر سالم}
       - {id: af_al_khamsa, ar: الأفعال الخمسة}
@@ -175,7 +175,7 @@ attributes:
           - {id: alam, ar: علم}
           - {id: ishara, ar: اسم إشارة}
           - {id: mawsul, ar: اسم موصول}
-          - {id: bi_al, ar: معرف بأل}
+          - {id: bi_al, ar: المعرف باللام, alt: [{ar: معرف بأل}]}
           - {id: bil_idafa, ar: مضاف إلى معرفة}
           - {id: munada_maqsud, ar: منادى مقصود}
     note: "On a composition, definiteness is that of its head (idafa inherits from the mudaf ilayh)."
@@ -188,14 +188,14 @@ attributes:
     pass: {order: 20, for: [class/ism]}
     note: "A verb's or a pronoun's number is its word form's: mufrad, muthanna or jam (the ṣīgha table writes it). The sound plurals and their attached classes are a noun's number class, which decides its signs (declensions.yaml)."
     values:
-      - {id: mufrad, ar: مفرد, en: Singular, sigha: mufrad}
-      - {id: muthanna, ar: مثنى, en: Dual (2), sigha: muthanna}
+      - {id: mufrad, ar: واحد, alt: [{ar: مفرد}], en: Singular, sigha: mufrad}
+      - {id: muthanna, ar: تثنية, alt: [{ar: مثنى}], en: Dual (2), sigha: muthanna}
       - {id: jam, ar: جمع, en: Plural (3+), sigha: plural, applies_to: [class/fiil, class/damir], note: "a verb's or a pronoun's plural"}
       - {id: jam_mudhakkar_salim, ar: جمع مذكر سالم, en: sound masculine plural, sigha: plural, applies_to: [class/ism]}
       - {id: jam_muannath_salim, ar: جمع مؤنث سالم, en: sound feminine plural, sigha: plural, applies_to: [class/ism]}
-      - {id: jam_taksir, ar: جمع تكسير, en: broken plural, sigha: plural, applies_to: [class/ism]}
+      - {id: jam_taksir, ar: الجمع المكسر, alt: [{ar: جمع تكسير}], en: broken plural, sigha: plural, applies_to: [class/ism]}
       - {id: ism_jam, ar: اسم جمع, en: collective noun (قوم), sigha: plural, applies_to: [class/ism]}
-      - {id: ism_jins_jami, ar: اسم جنس جمعي, en: "collective of a kind (شجر، تمر)", sigha: plural, applies_to: [class/ism], sources: [src/shadha]}
+      - {id: ism_jins_jami, ar: اسم الجنس, alt: [{ar: اسم جنس جمعي}], en: "collective of a kind (شجر، تمر)", sigha: plural, applies_to: [class/ism], sources: [src/shadha]}
       - id: mulhaq_bil_muthanna
         ar: ملحق بالمثنى
         en: "attached to the dual (اثنان، كلا)"
@@ -218,7 +218,8 @@ attributes:
         note: "أولات, and names taken from such a plural: عرفات، أذرعات (Jāmiʿ 2:24–25)"
         sources: [src/jami_durus]
   - id: attr/sarf
-    ar: الصرف
+    ar: المنصرف وغير المنصرف
+    alt: [{ar: الصرف}]
     en: triptote or diptote
     on: leaf
     group: sarf
@@ -228,9 +229,10 @@ attributes:
     pass: {order: 30, for: [class/ism]}
     values:
       - {id: munsarif, ar: منصرف, en: Triptote}
-      - {id: mamnu, ar: ممنوع من الصرف, en: Diptote, alt: [{ar: غير منصرف, school: school/arab1}]}
+      - {id: mamnu, ar: غير منصرف, en: Diptote, alt: [{ar: ممنوع من الصرف}, {ar: غير منصرف, school: school/arab1}]}
   - id: attr/mani_sarf
-    ar: سبب المنع من الصرف
+    ar: أسباب منع الصرف
+    alt: [{ar: سبب المنع من الصرف}]
     en: why it is a diptote
     on: leaf
     group: sarf
@@ -319,17 +321,18 @@ attributes:
       - {n: 12, person: mukhatab, gender: muannath, number: jam, en: You (F3+), pronoun: أَنْتُنَّ}
       - {n: 13, person: mutakallim, number: mufrad, en: I, pronoun: أَنَا}
       - {n: 14, person: mutakallim, number: jam, en: We, pronoun: نَحْنُ}
-  - {id: attr/person, ar: الشخص, on: leaf, group: sarf, applies_to: [class/fiil, class/damir], values: [{id: mutakallim, ar: متكلم, en: 1st person}, {id: mukhatab, ar: مخاطب, en: 2nd person}, {id: ghaib, ar: غائب, en: 3rd person}]}
+  - {id: attr/person, ar: الشخص, on: leaf, group: sarf, applies_to: [class/fiil, class/damir], values: [{id: mutakallim, ar: متكلم, en: 1st person}, {id: mukhatab, ar: حاضر, alt: [{ar: مخاطب}], en: 2nd person}, {id: ghaib, ar: غائب, en: 3rd person}]}
   - id: attr/voice
-    ar: البناء للمعلوم والمجهول
+    ar: المعروف والمجهول
+    alt: [{ar: البناء للمعلوم والمجهول}]
     en: active or passive
     on: leaf
     group: sarf
     applies_to: [class/fiil]
     pass: {order: 30, for: [class/fiil]}
     values:
-      - {id: maalum, ar: مبني للمعلوم, en: active voice, alt: [{ar: معروف, school: school/tarkib}, {ar: المعروف, school: school/arab1}]}
-      - {id: majhul, ar: مبني للمجهول, en: passive voice, alt: [{ar: مجهول, school: school/tarkib}, {ar: المجهول, school: school/arab1}]}
+      - {id: maalum, ar: معروف, en: active voice, alt: [{ar: مبني للمعلوم}, {ar: معروف, school: school/tarkib}, {ar: المعروف, school: school/arab1}]}
+      - {id: majhul, ar: مجهول, en: passive voice, alt: [{ar: مبني للمجهول}, {ar: مجهول, school: school/tarkib}, {ar: المجهول, school: school/arab1}]}
   - id: attr/verb_form
     ar: وزن الفعل
     en: verb form (bāb)
@@ -402,7 +405,7 @@ attributes:
     sources: [src/jami_durus]
     values:
       - {id: haqiqi, ar: حقيقي, en: real (a living being)}
-      - {id: majazi, ar: مجازي, en: figurative (by usage)}
+      - {id: majazi, ar: لفظي, alt: [{ar: مجازي}], en: figurative (by usage)}
   - id: attr/aql
     ar: العقل
     en: human or non-human

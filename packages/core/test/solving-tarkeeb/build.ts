@@ -27,6 +27,8 @@ export interface WordSpec {
   /** The form to name it by when the written form fuses letters (لِلنَّاسِ → لِ + النَّاسِ). */
   restored?: string;
   attrs?: Record<string, string>;
+  /** Qualifiers on the part's edge (مؤخر، مخصوص بالمدح …). */
+  quals?: TermId[];
 }
 
 /** A hidden or elided word, placed beside a written part. */
@@ -50,6 +52,8 @@ export interface GroupSpec {
   role?: TermId;
   kids: Spec[];
   facets?: Record<string, string>;
+  /** Qualifiers on the group's own edge (مقدم، مؤخر …). */
+  quals?: TermId[];
 }
 
 export type Spec = WordSpec | ImplicitSpec | GroupSpec;
@@ -66,7 +70,7 @@ export const w = (
   text: string,
   c: string,
   r?: string,
-  extra: Pick<WordSpec, 'restored' | 'attrs'> = {},
+  extra: Pick<WordSpec, 'restored' | 'attrs' | 'quals'> = {},
 ): WordSpec => ({ t: 'w', text, cls: cls(c), role: role(r), ...extra });
 
 type Placement = { side?: 'before' | 'after'; ref?: string };
@@ -258,6 +262,10 @@ export function build(text: string, tree: GroupSpec, relations: RelSpec[] = []):
   walk(tree, (s) => {
     const id = ids.get(s) as Id;
     if (s.role) run(setRoleOp(view(), id, s.role), `${s.t === 'g' ? s.cx : s.text} ${s.role}`);
+    if (s.t !== 'i' && s.quals?.length) {
+      const edgeId = view().parentOf.get(id)?.child.edge.id as Id;
+      run({ op: 'qualifiers.set', edgeId, qualifiers: s.quals }, 'qualifiers');
+    }
     if (s.t === 'g')
       for (const [facet, value] of Object.entries(s.facets ?? {}))
         run({ op: 'facet.set', nodeId: id, facet, value }, facet);

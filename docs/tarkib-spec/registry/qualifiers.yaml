@@ -1,5 +1,6 @@
 # Qualifiers refine a role edge without creating a new role.
 # `applies_to` lists the roles (or role families) where the qualifier is meaningful.
+# `fem` is the form said after a role whose label is feminine (roles.yaml `fem`): «صفة أولى».
 qualifiers:
   # order
   - {id: qual/muqaddam, ar: مقدم, en: fronted, applies_to: [any], derivable: "surface order vs construction canonical order"}
@@ -7,9 +8,9 @@ qualifiers:
   - {id: qual/wujuban, ar: وجوبا, en: obligatorily, applies_to: [any]}
   - {id: qual/jawazan, ar: جوازا, en: optionally, applies_to: [any]}
   # ordinals
-  - {id: qual/awwal, ar: أول, en: first, applies_to: [role/maful_bih, role/khabar, role/naat]}
-  - {id: qual/thani, ar: ثانٍ, en: second, applies_to: [role/maful_bih, role/khabar, role/naat]}
-  - {id: qual/thalith, ar: ثالث, en: third, applies_to: [role/maful_bih, role/khabar, role/naat]}
+  - {id: qual/awwal, ar: أول, fem: أولى, en: first, applies_to: [role/maful_bih, role/khabar, role/naat]}
+  - {id: qual/thani, ar: ثانٍ, fem: ثانية, en: second, applies_to: [role/maful_bih, role/khabar, role/naat]}
+  - {id: qual/thalith, ar: ثالث, fem: ثالثة, en: third, applies_to: [role/maful_bih, role/khabar, role/naat]}
   # ordinals on na't: الصفة الأولى، الصفة الثانية (Solving Tarkeeb p. 6)
   # special statuses
   - {id: qual/sadda_masadd_khabar, ar: سد مسد الخبر, en: stands in for the khabar, applies_to: [role/fail, role/naib_fail]}
@@ -21,10 +22,10 @@ qualifiers:
   - {id: qual/ala_al_mahall, ar: على المحل, en: on the case position, applies_to: [role/matuf, role/naat, role/tawkid, role/badal]}
   - {id: qual/ala_al_tawahhum, ar: على التوهم, en: on an imagined form, applies_to: [role/matuf]}
   # badal types
-  - {id: qual/badal_mutabiq, ar: بدل مطابق (كل من كل), applies_to: [role/badal]}
-  - {id: qual/badal_bad, ar: بدل بعض من كل, applies_to: [role/badal]}
-  - {id: qual/badal_ishtimal, ar: بدل اشتمال, applies_to: [role/badal]}
-  - {id: qual/badal_mubayin, ar: بدل مباين (غلط/نسيان/إضراب), applies_to: [role/badal]}
+  - {id: qual/badal_mutabiq, ar: بدل كل من كل, alt: [{ar: بدل الكل}, {ar: بدل مطابق}], applies_to: [role/badal]}
+  - {id: qual/badal_bad, ar: بدل بعض من كل, alt: [{ar: بدل البعض}], applies_to: [role/badal]}
+  - {id: qual/badal_ishtimal, ar: بدل الاشتمال, alt: [{ar: بدل اشتمال}], applies_to: [role/badal]}
+  - {id: qual/badal_mubayin, ar: بدل الغلط, alt: [{ar: بدل مباين}, {ar: بدل النسيان}, {ar: بدل الإضراب}], applies_to: [role/badal]}
   # tawkid types
   - {id: qual/tawkid_lafzi, ar: توكيد لفظي, applies_to: [role/tawkid]}
   - {id: qual/tawkid_manawi, ar: توكيد معنوي, applies_to: [role/tawkid]}
@@ -32,8 +33,8 @@ qualifiers:
   - {id: qual/naat_haqiqi, ar: نعت حقيقي, applies_to: [role/naat]}
   - {id: qual/naat_sababi, ar: نعت سببي, applies_to: [role/naat]}
   # zarf
-  - {id: qual/zarf_zaman, ar: ظرف زمان, applies_to: [role/maful_fih]}
-  - {id: qual/zarf_makan, ar: ظرف مكان, applies_to: [role/maful_fih]}
+  - {id: qual/zarf_zaman, deprecated: true, replacedBy: class/zarf_zaman, ar: ظرف زمان, applies_to: [role/maful_fih]}
+  - {id: qual/zarf_makan, deprecated: true, replacedBy: class/zarf_makan, ar: ظرف مكان, applies_to: [role/maful_fih]}
   # hal
   - {id: qual/hal_muakkida, ar: حال مؤكدة, applies_to: [role/hal]}
   # maf'ul mutlaq
@@ -58,3 +59,7 @@ qualifiers:
   - {id: qual/naib_an_fiil, ar: نائب عن فعل محذوف, en: particle standing in for an omitted verb, applies_to: [role/harf_nida, role/harf_tafsil], note: "Qabawa ch. 4 (الحروف النائبة عن فعل محذوف); Solving Tarkeeb p. 113 (يا stands in place of أدعو). Also draw rel/dalil from the implicit verb to the particle.", origin: T}
   - {id: qual/qaim_maqam_shart, ar: قائم مقام الشرط, en: stands in for the condition, applies_to: [role/jumlat_shart], note: "after أمّا (Solving Tarkeeb p. 9: a 'substitute شرط')", origin: P}
   - {id: qual/naib_an_amma, ar: نائب عن أمّا, en: stands in for أمّا, applies_to: [role/harf_tafsil, role/harf_istinaf], note: "the و of وبعد (Solving Tarkeeb p. 9)", origin: P}
+  # Tasheel al-Nahw (registry 0.4)
+  - {id: qual/makhsus_bil_madh, ar: مخصوص بالمدح, en: the one praised, applies_to: [role/mubtada], note: "نعم الرجل زيد: زيد is مخصوص بالمدح and the مبتدأ مؤخر; نعم الرجل is the خبر مقدم (Tasheel al-Nahw pp. 121–122)", sources: [src/tasheel]}
+  - {id: qual/makhsus_bil_dhamm, ar: مخصوص بالذم, en: the one blamed, applies_to: [role/mubtada], sources: [src/tasheel]}
+  - {id: qual/mustathna_mufarragh, ar: مستثنى مفرغ, en: exception with nothing stated to except from, applies_to: [any], note: "ما جاء إلا زيد: the noun takes the role its عامل gives it, as if إلا were not there (Tasheel al-Nahw p. 93)", sources: [src/tasheel]}

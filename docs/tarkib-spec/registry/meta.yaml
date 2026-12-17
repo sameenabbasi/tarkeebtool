@@ -1,8 +1,9 @@
 # Tarkib grammar registry — metadata, schools, authorities, sources.
-# Status: DRAFT v0.3.0 (v0.3: the ṣarf layer, docs/sarf-research.md). Every entry may carry `verify: true` when it rests on
+# Status: DRAFT v0.4.0 (v0.3: the ṣarf layer, docs/sarf-research.md; v0.4: Tasheel al-Nahw's terms
+# and grouping, docs/tasheel-audit.md). Every entry may carry `verify: true` when it rests on
 # general knowledge rather than a source opened during the research pass.
 registry: tarkib-registry
-version: 0.3.0
+version: 0.4.0
 status: draft
 languages: [ar, en]
 
@@ -98,6 +99,11 @@ sources:
     title: "ARAB1 course slides: Core Rules Pt.1–4, Command Verb, Ibrahim (AS) 1.1 (research/school)"
     use: "the course's labels and tables: the fourteen conjugations by number, the six simple verb forms by letter (ن ض س ف ك ح), the enhanced forms II–X, the command verb, Flexible / Inflexible, Triptote / Diptote, Transitive / Intransitive / quasi-transitive, human / non-human"
     note: "Course material supplied by the user; quoted for its terms only."
+  - id: src/tasheel
+    title: "Tasheel al-Nahw, version 2.2 (based on ʿIlm al-Naḥw of Mawlana Mushtaq Ahmad Charthawali)"
+    edition: "Aamir Bashir; Dār al-Saʿādah Publications, 2016; ilmresources.wordpress.com"
+    use: "the book whose view the registry takes (docs/decisions.md, 2026-12-17): the label shown for a term is this book's word, its chapters are the role families, and its worked sentence analyses are built in packages/core/test/tasheel"
+    urls: [https://ilmresources.wordpress.com/wp-content/uploads/2016/11/tasheel-alnahw-ver-2-2.pdf]
   - id: src/insaf
     title: الإنصاف في مسائل الخلاف بين النحويين البصريين والكوفيين
     author: auth/ibn_al_anbari

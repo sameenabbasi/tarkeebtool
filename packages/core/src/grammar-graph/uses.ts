@@ -499,7 +499,10 @@ export function searchGraph(
   kinds?: readonly GraphTermKind[],
 ): SearchHit<GraphTerm>[] {
   if (!query.trim()) return [];
-  const all = graphTerms();
+  // A retired term is still drawn where old work uses it, but search does not offer it.
+  const all = graphTerms().filter(
+    (t) => !(roleOf(t.id) ?? constructionOf(t.id) ?? classOf(t.id))?.deprecated,
+  );
   return rankTerms(kinds ? all.filter((t) => kinds.includes(t.kind)) : all, query);
 }
 

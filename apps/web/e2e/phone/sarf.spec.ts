@@ -70,7 +70,7 @@ test('from ⋯: a tap records at once; Next › and Skip go on in the sheet; 44 
   expect(await visibleKeys(p)).toBe(0);
   expect(await smallTargets(p)).toEqual([]);
   // ex01 records the past tense: it shows as chosen; nothing else is.
-  await expect(verb.getByRole('button', { name: /^ماضي,/ })).toHaveAttribute(
+  await expect(verb.getByRole('button', { name: /^فعل ماض,/ })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
@@ -80,14 +80,14 @@ test('from ⋯: a tap records at once; Next › and Skip go on in the sheet; 44 
     'aria-selected',
     'true',
   );
-  await verb.getByRole('button', { name: /^المجهول,/ }).tap();
-  await expect(verb.getByRole('button', { name: /^المجهول,/ })).toHaveAttribute(
+  await verb.getByRole('button', { name: /^مجهول,/ }).tap();
+  await expect(verb.getByRole('button', { name: /^مجهول,/ })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
   // A second tap on the chosen chip clears it.
-  await verb.getByRole('button', { name: /^المجهول,/ }).tap();
-  await expect(verb.getByRole('button', { name: /^المجهول,/ })).toHaveAttribute(
+  await verb.getByRole('button', { name: /^مجهول,/ }).tap();
+  await expect(verb.getByRole('button', { name: /^مجهول,/ })).toHaveAttribute(
     'aria-pressed',
     'false',
   );

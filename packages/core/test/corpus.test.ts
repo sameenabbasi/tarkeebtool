@@ -76,8 +76,11 @@ describe('cited lines from the books (test/corpus)', () => {
   it('counts what is covered', () => {
     const cited = items.reduce((n, i) => n + (i.narrative?.length ?? 0) + (i.irab?.length ?? 0), 0);
     const gaps = items.reduce((n, i) => n + i.gaps.length, 0);
-    expect(cited).toBeGreaterThanOrEqual(33);
-    expect(gaps).toBeLessThanOrEqual(17);
+    // 33 until registry 0.4: the two lines below moved to gaps.
+    expect(cited).toBeGreaterThanOrEqual(31);
+    // 17 until registry 0.4; two more are other books' words for terms the app now names as
+    // Tasheel al-Nahw does (غير منصرف، مجرور).
+    expect(gaps).toBeLessThanOrEqual(19);
   });
 
   it('uses the glosses the table records', () => {

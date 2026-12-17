@@ -5,7 +5,9 @@ into parts, labels type and role, links parts to heads; the app draws a dependen
 coloured by case and writes the i'rab. It never parses automatically, only suggests.
 **The grammar model is the tarkīb spec: `docs/tarkib-spec/` (`SPEC.md`, `registry/*.yaml`,
 `schema/model.ts`, `examples/`, `tools/`), with its handoff in `docs/tarkib-spec/HANDOFF.md`.** It wins
-over everything below where they disagree. UI and look: `docs/HANDOFF.md`; the labelling flow and
+over everything below where they disagree. Since registry 0.4 the registry takes the view of one
+book, *Tasheel al-Nahw*: the label shown for a term is the book's word, older names are search
+aliases (`docs/tasheel-audit.md`; the book's examples as tests: `packages/core/test/tasheel/`). UI and look: `docs/HANDOFF.md`; the labelling flow and
 motion system: `docs/HANDOFF-labelling-flow.md` (how its v2, the cursor flow, was chosen:
 `docs/labelling-flow-v2.md`); phones and touch: `docs/mobile-plan.md` (spec:
 `docs/HANDOFF-mobile.md`); the Grammar map's search and focus view:

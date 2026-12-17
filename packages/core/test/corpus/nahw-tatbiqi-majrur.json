@@ -7,6 +7,11 @@
   "example": "ex08",
   "same_sentence": false,
   "note": "From «أَبِي: اسم مجرور باللام، وعلامة جره الكسرة المقدرة على ما قبل ياء المتكلم…» (on ﴿واغفر لأبي﴾); ex08's ابْنِ is a مجرور after the لام.",
-  "irab": ["اسم مجرور باللام"],
-  "gaps": []
+  "irab": [],
+  "gaps": [
+    {
+      "cite": "اسم مجرور باللام",
+      "why": "al-Naḥw al-Taṭbīqī says «اسم مجرور»; the app says Tasheel al-Nahw’s «مجرور» (registry 0.4, docs/decisions.md 2026-12-17): «مجرور باللام»."
+    }
+  ]
 }

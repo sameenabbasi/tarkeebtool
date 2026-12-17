@@ -22,7 +22,7 @@ import {
   facetOf,
   findValue,
   labelOf,
-  qualifierOf,
+  qualifierLabel,
   relationTypeOf,
   roleOf,
   TARKIB,
@@ -313,7 +313,7 @@ const roleText = (c: ViewChild | undefined) => {
   if (!c?.role) return '';
   const r = roleOf(c.role);
   const base = r ? labelOf(r, TARKIB) : termLabel(c.role, TARKIB);
-  const q = c.qualifiers.map((id) => qualifierOf(id)?.ar ?? termLabel(id));
+  const q = c.qualifiers.map((id) => qualifierLabel(id, c.role) ?? termLabel(id));
   return q.length ? `${base} ${q.join(' ')}` : base;
 };
 

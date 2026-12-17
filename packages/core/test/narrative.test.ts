@@ -155,7 +155,7 @@ describe('tarkīb narrative, rules', () => {
   it('qualifiers follow the role and join its gloss', () => {
     const kufan = Object.values(loadExample('ex02').readings ?? {})[1];
     expect(lines('ex02', { readingId: kufan?.id })[0]).toBe('زَيْدٌ = فاعل مقدم (Advanced Doer).');
-    expect(lines('ex06')).toContain('الرَّحْمَنِ = صفة أول (First Adjective).');
+    expect(lines('ex06')).toContain('الرَّحْمَنِ = صفة أولى (First Adjective).');
   });
 
   it('an omitted part says that it is omitted', () => {

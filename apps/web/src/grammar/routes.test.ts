@@ -86,7 +86,7 @@ describe('what the map keeps open', () => {
 
   it('Open all opens every family and every word class with subclasses', () => {
     const all = allOpen();
-    expect(all.families.size).toBe(8);
+    expect(all.families.size).toBe(9);
     expect(all.classes.has('class/ism')).toBe(true);
   });
 

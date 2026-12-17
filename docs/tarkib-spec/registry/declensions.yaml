@@ -51,8 +51,9 @@ declensions:
     signs: {rafa: damma, nasb: fatha, jazm: sukun}
     sources: [src/qatr]
   - id: decl/asma_khamsa
-    ar: الأسماء الخمسة
-    en: the five nouns
+    ar: الأسماء الستة المكبرة
+    alt: [{ar: الأسماء الخمسة}]
+    en: the six nouns
     closed: true
     when: {pred: pred/all, of: [{pred: pred/filler_lexgroup, lexgroup: lex/asma_khamsa}, {pred: pred/filler_attr, attr: attr/number, value: mufrad}]}
     signs: {rafa: waw, nasb: alif, jarr: ya}

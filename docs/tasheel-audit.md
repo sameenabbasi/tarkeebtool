@@ -1,6 +1,8 @@
 # Registry audit against *Tasheel al-Nahw* (proposal, nothing applied)
 
-Status: **proposal for review**. No registry YAML has been changed. Sources read:
+Status: **applied in part (registry 0.4, 2026-12-17)**: sections 4, 3.1, 3.2, the exception group
+and the مخصوص qualifiers are in; what was decided and what is still open is in `docs/decisions.md`
+("Tasheel al-Nahw is the view the app takes"). The text below is the proposal as reviewed. Sources read:
 *Tasheel al-Nahw* ver. 2.2 (all 169 PDF pages as English text; about 75 pages as images for the
 Arabic, because the PDF's text layer garbles Arabic) and `danyalkn/arabic-year-1-map`
 (`site/data.js`: 101 concepts, the Qisas trees). Page numbers below are the book's printed ones.

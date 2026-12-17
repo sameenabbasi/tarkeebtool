@@ -3,9 +3,9 @@ The ضمير (Pronoun) inside it, which is “أَنَا”, is the فاعل (Do
 بِ = حرف جر (Preposition).
 اسْمِ = مضاف (Possessed).
 اللَّهِ = موصوف (Described Noun).
-الرَّحْمَنِ = صفة أول (First Adjective).
-الرَّحِيمِ = صفة ثانٍ (Second Adjective).
-The موصوف (Described Noun) along with its صفة أول (First Adjective) and صفة ثانٍ (Second Adjective) join up to become the مضاف إليه (Possessor) of the مضاف (Possessed, which is “اسْمِ”).
+الرَّحْمَنِ = صفة أولى (First Adjective).
+الرَّحِيمِ = صفة ثانية (Second Adjective).
+The موصوف (Described Noun) along with its صفة أولى (First Adjective) and صفة ثانية (Second Adjective) join up to become the مضاف إليه (Possessor) of the مضاف (Possessed, which is “اسْمِ”).
 The مضاف (Possessed) along with its مضاف إليه (Possessor) join up to become the مجرور (Genitive) of the جر (Preposition, which is “بِ”).
 The جر (Preposition) along with its مجرور (Genitive) join up to become متعلِّق (Connected) with “أَشْرَعُ”, which is مقدر (Hidden).
 The فعل (Verb) along with its فاعل (Doer) and متعلِّق (Connecting Phrase) join up to become a جملة فعلية إنشائية ابتدائية (Verbal Clause).

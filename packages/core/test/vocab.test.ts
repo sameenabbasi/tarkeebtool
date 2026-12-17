@@ -155,7 +155,7 @@ describe('the bank forms', () => {
     expect(factValueLabel('attr/verb_form', 'bab/a_i')).toBe('(ض)');
     expect(factValueLabel('attr/verb_form', 'bab/form_10')).toBe('(X)');
     expect(factValueLabel('attr/gender', 'muannath')).toBe('مؤنث · Feminine');
-    expect(factValueLabel('attr/lexgroup', 'lex/kana')).toBe('كان وأخواتها');
+    expect(factValueLabel('attr/lexgroup', 'lex/kana')).toBe('الأفعال الناقصة');
     expect(factValueLabel('attr/wazn', 'فَاعِل')).toBe('فَاعِل');
     expect(
       recordedFacts(
@@ -164,7 +164,7 @@ describe('the bank forms', () => {
       ).map((f) => [f.name, f.value]),
     ).toEqual([
       ['transitivity', 'لازم · Intransitive'],
-      ['lexical group', 'كان وأخواتها'],
+      ['lexical group', 'الأفعال الناقصة'],
     ]);
     // Arabic alone where room is short (the table), the English apart for setting it as such.
     expect(recordedFacts({ 'attr/sarf_cause_test': 'x', 'attr/aql': 'aqil' })).toEqual([

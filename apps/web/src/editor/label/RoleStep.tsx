@@ -12,6 +12,7 @@ import {
   roleFit,
   rolesOfferedBy,
   searchTerms,
+  stillOffered,
   TARKIB,
   type View,
 } from '@tarkeeb/core';
@@ -95,7 +96,7 @@ export function roleMenu(
     fitRank(a.fit.fit) - fitRank(b.fit.fit) || used(b.role) - used(a.role);
 
   if (query.trim()) {
-    const ordered = registry.roles
+    const ordered = stillOffered(registry.roles)
       .map((role) => ({ role, fit: fitOf(role) }))
       .sort(byFit)
       .map((x) => x.role);
@@ -106,7 +107,7 @@ export function roleMenu(
     .map((role) => ({ role, fit: fitOf(role) }))
     .filter((x) => x.fit.fit !== 'unlisted');
   const here = new Set(offered.map((x) => x.role.id));
-  const rest = registry.roles
+  const rest = stillOffered(registry.roles)
     .filter((r) => r.status === 'core' && !here.has(r.id))
     .map((role) => ({ role, fit: fitOf(role) }))
     .filter((x) => x.fit.fit !== 'unlisted');

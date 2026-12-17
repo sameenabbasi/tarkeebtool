@@ -29,6 +29,7 @@ import {
   findValue,
   particleOf,
   proseLabel,
+  qualifierLabel,
   qualifierOf,
   registry,
   relationTypeOf,
@@ -145,7 +146,7 @@ export function irab(
 
   const quals = (c: ViewChild | undefined) =>
     c?.qualifiers.length
-      ? ` ${c.qualifiers.map((q) => proseLabel(qualifierOf(q)?.ar ?? termLabel(q))).join(' ')}`
+      ? ` ${c.qualifiers.map((q) => proseLabel(qualifierLabel(q, c.role) ?? termLabel(q))).join(' ')}`
       : '';
 
   /** A word in its own form, for quoting inside another line. */

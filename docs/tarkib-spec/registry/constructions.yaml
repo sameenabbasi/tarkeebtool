@@ -105,7 +105,8 @@ constructions:
     sources: [src/mughni]
 
   - id: cx/jumla_la_nafiya_lil_jins
-    ar: جملة لا النافية للجنس
+    ar: جملة لا التي لنفي الجنس
+    alt: [{ar: جملة لا النافية للجنس}]
     en: clause with generic negation
     derived_from: {cx: cx/jumla_ismiyya, map: {mubtada: ism_la, khabar: khabar_la}}  # النواسخ "enter upon" a nominal sentence
     kind: clause
@@ -117,7 +118,8 @@ constructions:
     origin: T
 
   - id: cx/jumla_ma_hijaziyya
-    ar: جملة ما الحجازية وأخواتها
+    ar: جملة ما ولا المشبهتين بليس
+    alt: [{ar: جملة ما الحجازية وأخواتها}]
     en: clause with ma/la/lata/in resembling laysa
     derived_from: {cx: cx/jumla_ismiyya, map: {mubtada: ism_ma, khabar: khabar_ma}}  # النواسخ "enter upon" a nominal sentence
     kind: clause
@@ -253,8 +255,8 @@ constructions:
     origin: T
 
   - id: cx/murakkab_tawsifi
-    ar: مركب وصفي (نعتي)
-    alt: [{ar: مركب توصيفي, note: tarkib usage}]
+    ar: مركب توصيفي
+    alt: [{ar: مركب وصفي}, {ar: مركب نعتي}, {ar: مركب توصيفي, note: tarkib usage}]
     en: noun-adjective phrase
     kind: phrase
     category: cat/ism
@@ -325,8 +327,8 @@ constructions:
     sources: [src/solving_tarkeeb]
 
   - id: cx/murakkab_adadi
-    ar: مركب عددي (بنائي)
-    alt: [{ar: مركب بنائي, note: tarkib usage}]
+    ar: مركب بنائي
+    alt: [{ar: مركب عددي}, {ar: مركب بنائي, note: tarkib usage}]
     en: compound numeral (11–19)
     kind: compound
     category: cat/ism
@@ -338,7 +340,8 @@ constructions:
     origin: T
 
   - id: cx/murakkab_mazji
-    ar: مركب مزجي
+    ar: مركب منع الصرف
+    alt: [{ar: مركب مزجي}]
     en: blended compound name
     kind: compound
     category: cat/ism
@@ -441,9 +444,22 @@ constructions:
     note: "The hal joins its owner and the group takes the owner's role (pp. 7-8, 41-42, 128). The owner is often a pronoun inside the verb and the hal follows the object or the quoted speech, so the group is discontinuous. Arab i'rab keeps the hal as a clause child with rel/sahib_hal."
     origin: P
     sources: [src/solving_tarkeeb]
+  - id: cx/murakkab_istithnai
+    ar: المستثنى منه والمستثنى
+    alt: [{ar: مركب استثنائي, note: "coined on the pattern of the other groups; the book gives the group no name"}]
+    en: exception group (tarkib)
+    kind: phrase
+    category: cat/ism
+    head: role/mustathna_minh
+    content: "mustathna_minh , adat_istithna , mustathna"
+    order: fixed
+    discontinuous: allowed
+    note: "جاء القوم إلا زيدا: the three join and the group takes the role of the مستثنى منه (Tasheel al-Nahw p. 92). With no مستثنى منه (مفرغ, p. 93) there is no group: the noun takes the role its عامل gives it, as if إلا were not there, and carries qual/mustathna_mufarragh."
+    origin: P
+    sources: [src/tasheel]
   - id: cx/murakkab_ishari
-    ar: اسم الإشارة والمشار إليه
-    alt: [{ar: مركب إشاري, verify: true}]
+    ar: مركب إشاري
+    alt: [{ar: اسم الإشارة والمشار إليه}, {ar: مركب إشاري, verify: true}]
     en: demonstrative group (tarkib)
     kind: phrase
     category: cat/ism

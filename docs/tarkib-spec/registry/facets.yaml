@@ -61,7 +61,7 @@ facets:
               - {id: istifham, ar: استفهام}
               - {id: tamanni, ar: تمنٍّ}
               - {id: nida, ar: نداء}
-              - {id: ard_tahdid, ar: عرض وتحضيض}
+              - {id: ard_tahdid, ar: عرض, alt: [{ar: عرض وتحضيض}]}
               - {id: tarajji, ar: ترجٍّ, note: "classified as talabi by some, non-talabi by others"}
           - id: ghayr_talabiyya
             ar: غير طلبية
@@ -69,7 +69,7 @@ facets:
               - {id: taajjub, ar: تعجب}
               - {id: madh_dhamm, ar: مدح وذم}
               - {id: qasam, ar: قسم}
-              - {id: uqud, ar: صيغ العقود}
+              - {id: uqud, ar: عقود, alt: [{ar: صيغ العقود}]}
     verify: true
 
   - id: facet/polarity

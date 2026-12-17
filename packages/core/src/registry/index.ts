@@ -68,6 +68,8 @@ export interface Role extends TermBase {
   of?: TermId[];
   governor?: Record<string, string>;
   qac?: string | null;
+  /** The label is a feminine word (صفة): a qualifier after it takes its `fem` form. */
+  fem?: boolean;
 }
 
 export interface Construction extends TermBase {
@@ -105,6 +107,8 @@ export interface WordClass extends TermBase {
   derivation?: 'jamid' | 'masdar' | 'mushtaqq';
   /** Governs like its verb (Qaṭr pp. 255–256). */
   acts?: boolean;
+  /** A governing particle (الحروف العاملة, Tasheel al-Nahw p. 110); without it, غير العامل. */
+  amil?: boolean;
 }
 
 export interface Value {
@@ -251,6 +255,8 @@ export interface RelationType extends TermBase {
 
 export interface Qualifier extends TermBase {
   applies_to: TermId[];
+  /** The form said after a role whose label is feminine: «صفة أولى». */
+  fem?: string;
 }
 
 export interface Family {
@@ -364,6 +370,12 @@ export const facetOf = (id: TermId) => facetMap.get(id);
 export const attributeOf = (id: TermId) => attrMap.get(id);
 export const relationTypeOf = (id: TermId | null | undefined) => (id ? relMap.get(id) : undefined);
 export const qualifierOf = (id: TermId) => qualMap.get(id);
+/** A qualifier as said after `role`: its feminine form after a feminine label (صفة أولى). */
+export function qualifierLabel(id: TermId, role?: TermId | null): string | undefined {
+  const q = qualMap.get(id);
+  if (!q) return undefined;
+  return (role && roleMap.get(role)?.fem && q.fem) || q.ar;
+}
 export const presetOf = (id: TermId) => presetMap.get(id);
 export const familyOf = (id: TermId) => familyMap.get(id);
 export const abstractGovernorOf = (id: TermId) => abstractMap.get(id);
@@ -436,8 +448,18 @@ export function labelOf(
   return alt?.ar ?? term.ar;
 }
 
+/**
+ * The terms still offered for new work: a deprecated one is read (an id never leaves the
+ * registry) but no menu or search lists it.
+ */
+export const stillOffered = <T extends { deprecated?: boolean }>(terms: readonly T[]): T[] =>
+  terms.filter((t) => !t.deprecated);
+
 export const TARKIB = 'school/tarkib';
-/** The ARAB1 course's labels: preferred on screen where one label must be chosen. */
+/**
+ * The ARAB1 course's labels. No longer preferred on screen: since registry 0.4 a term's own `ar`
+ * is the word of Tasheel al-Nahw, and that is what is shown (docs/decisions.md, 2026-12-17).
+ */
 export const ARAB1 = 'school/arab1';
 
 /** Label for any term ID (role, construction, class, relation, qualifier…). */

@@ -308,7 +308,7 @@ export function roleUsage(
 /** Roles the registry offers as slots of a construction (its parents list or its content model). */
 export function rolesOfferedBy(construction: string | null | undefined): Role[] {
   if (!construction) return [];
-  return registry.roles.filter((r) => r.parents.includes(construction));
+  return registry.roles.filter((r) => !r.deprecated && r.parents.includes(construction));
 }
 
 export { roleOf };

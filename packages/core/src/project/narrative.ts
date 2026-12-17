@@ -24,7 +24,7 @@ import {
   classAncestry,
   facetOf,
   proseLabel,
-  qualifierOf,
+  qualifierLabel,
   roleOf,
   rootClass,
   valuePath,
@@ -122,8 +122,8 @@ export function narrative(doc: AnalysisDoc, spec: ViewSpec | View = {}): Narrati
     const base = (form ? s.form(k.role, form) : undefined) ?? s.label(k.role);
     if (!base) return '';
     const quals = k.qualifiers.flatMap((id) => {
-      const q = qualifierOf(id);
-      return q ? [{ ar: proseLabel(q.ar), en: s.gloss(id) }] : [];
+      const ar = qualifierLabel(id, k.role);
+      return ar ? [{ ar: proseLabel(ar), en: s.gloss(id) }] : [];
     });
     const gloss = s.gloss(k.role);
     return term(

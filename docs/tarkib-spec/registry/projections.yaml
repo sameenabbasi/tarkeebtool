@@ -165,9 +165,10 @@ projections:
       role/mufassar: {ar: null}
       role/muallal: {ar: null}
       role/dhu_al_hal: {ar: null}
+      role/mustathna_minh: {ar: null}
       role/amil_wasf: {ar: null}
       # The deprecated attr/niyaba, still read: an analysis that recorded it keeps its wording.
-      attr/niyaba:asma_khamsa: {ar: من الأسماء الخمسة}
+      attr/niyaba:asma_khamsa: {ar: من الأسماء الستة}
       attr/niyaba:af_al_khamsa: {ar: من الأفعال الخمسة}
       attr/niyaba:muthanna: {ar: مثنى}
       # «لأنه …»: the declension class as the books say it after a substitute sign. al-Jadwal 1:29
@@ -181,8 +182,8 @@ projections:
       decl/mulhaq_bil_muthanna: {ar: ملحق بالمثنى}
       decl/mulhaq_bi_jam_mudhakkar: {ar: ملحق بجمع المذكر السالم}
       decl/mulhaq_bi_jam_muannath: {ar: ملحق بجمع المؤنث السالم}
-      decl/mamnu_min_sarf: {ar: ممنوع من الصرف}
-      decl/asma_khamsa: {ar: من الأسماء الخمسة}
+      decl/mamnu_min_sarf: {ar: غير منصرف}
+      decl/asma_khamsa: {ar: من الأسماء الستة}
       decl/af_al_khamsa: {ar: من الأفعال الخمسة}
       decl/mudari_mutall: {ar: null}
       decl/mudari_sahih: {ar: null}
@@ -394,6 +395,7 @@ projections:
       role/jumla_mutarida: {en: Parenthetical Clause}
       role/jumla_tafsiriyya: {en: Explanatory Clause}
       role/dhu_al_hal: {en: Owner of the State}
+      role/mustathna_minh: {en: Noun Excepted From}
       role/ism_ishara: {en: Demonstrative Pronoun}
       role/mushar_ilayh: {en: Object Pointed Out}
       role/qawl: {en: Saying}
@@ -409,6 +411,8 @@ projections:
       qual/awwal: {en: First}
       qual/thani: {en: Second}
       qual/thalith: {en: Third}
+      qual/makhsus_bil_madh: {en: Praised}
+      qual/makhsus_bil_dhamm: {en: Blamed}
       class/ism: {en: Noun}
       class/damir: {en: Pronoun}
       class/damir_muttasil: {en: Attached Pronoun}

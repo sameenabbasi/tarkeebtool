@@ -1,6 +1,6 @@
 {
  "name": "tarkib-registry",
- "version": "0.3.0",
+ "version": "0.4.0",
  "status": "draft",
  "defaults": {
   "school": "school/mutaakhkhirun",
@@ -214,6 +214,15 @@
    "note": "Course material supplied by the user; quoted for its terms only."
   },
   {
+   "id": "src/tasheel",
+   "title": "Tasheel al-Nahw, version 2.2 (based on ʿIlm al-Naḥw of Mawlana Mushtaq Ahmad Charthawali)",
+   "edition": "Aamir Bashir; Dār al-Saʿādah Publications, 2016; ilmresources.wordpress.com",
+   "use": "the book whose view the registry takes (docs/decisions.md, 2026-12-17): the label shown for a term is this book's word, its chapters are the role families, and its worked sentence analyses are built in packages/core/test/tasheel",
+   "urls": [
+    "https://ilmresources.wordpress.com/wp-content/uploads/2016/11/tasheel-alnahw-ver-2-2.pdf"
+   ]
+  },
+  {
    "id": "src/insaf",
    "title": "الإنصاف في مسائل الخلاف بين النحويين البصريين والكوفيين",
    "author": "auth/ibn_al_anbari",
@@ -346,23 +355,43 @@
  "families": [
   {
    "id": "fam/umda",
-   "ar": "العمد (ركنا الإسناد)",
-   "en": "core predication"
-  },
-  {
-   "id": "fam/nawasikh",
-   "ar": "النواسخ",
-   "en": "abrogators"
+   "ar": "المرفوعات",
+   "alt": [
+    {
+     "ar": "العمد"
+    }
+   ],
+   "en": "words that are always marfoo‘"
   },
   {
    "id": "fam/fudla",
-   "ar": "الفضلات والمكملات",
-   "en": "complements and adjuncts"
+   "ar": "المنصوبات",
+   "alt": [
+    {
+     "ar": "الفضلات والمكملات"
+    }
+   ],
+   "en": "words that are always mansoob"
+  },
+  {
+   "id": "fam/majrurat",
+   "ar": "المجرورات",
+   "en": "words that are always majroor"
   },
   {
    "id": "fam/tawabi",
    "ar": "التوابع",
    "en": "followers"
+  },
+  {
+   "id": "fam/nawasikh",
+   "ar": "العوامل",
+   "alt": [
+    {
+     "ar": "النواسخ"
+    }
+   ],
+   "en": "governing words"
   },
   {
    "id": "fam/murakkab",
@@ -492,10 +521,21 @@
      "cat": "cat/jumla",
      "requires": [
       {
-       "pred": "pred/filler_contains_relation",
-       "rel": "rel/raabit",
-       "to": "sibling:role/mubtada",
-       "note": "unless the clause is the mubtada' itself in meaning"
+       "pred": "pred/any",
+       "of": [
+        {
+         "pred": "pred/filler_contains_relation",
+         "rel": "rel/raabit",
+         "to": "sibling:role/mubtada"
+        },
+        {
+         "pred": "pred/filler_cx",
+         "cx": [
+          "cx/jumla_madh_dhamm"
+         ]
+        }
+       ],
+       "note": "unless the clause is the mubtada' itself in meaning; a praise or blame clause (نعم الرجل) needs none"
       },
       {
        "pred": "pred/not",
@@ -543,7 +583,7 @@
     }
    ],
    "en": "verb (predicate of a verbal sentence)",
-   "family": "fam/umda",
+   "family": "fam/nawasikh",
    "defn": "The verb slot of a verbal sentence. Its label coincides with the word class, as in tarkib diagrams.",
    "case": "by_construction",
    "parents": [
@@ -632,8 +672,11 @@
    "of": [
     "role/fiil"
    ],
-   "ar": "نائب فاعل",
+   "ar": "نائب الفاعل",
    "alt": [
+    {
+     "ar": "نائب فاعل"
+    },
     {
      "ar": "المفعول الذي لم يسم فاعله",
      "note": "older term",
@@ -724,7 +767,7 @@
     }
    ],
    "en": "subject of kana and sisters",
-   "family": "fam/nawasikh",
+   "family": "fam/umda",
    "case": "rafa",
    "parents": [
     "cx/jumla_kana"
@@ -754,7 +797,7 @@
    "id": "role/khabar_kana",
    "ar": "خبر كان",
    "en": "predicate of kana and sisters",
-   "family": "fam/nawasikh",
+   "family": "fam/fudla",
    "case": "nasb",
    "parents": [
     "cx/jumla_kana"
@@ -792,7 +835,7 @@
    "id": "role/ism_kada",
    "ar": "اسم كاد",
    "en": "subject of kada and sisters",
-   "family": "fam/nawasikh",
+   "family": "fam/umda",
    "case": "rafa",
    "parents": [
     "cx/jumla_kada"
@@ -815,7 +858,7 @@
    "id": "role/khabar_kada",
    "ar": "خبر كاد",
    "en": "predicate of kada and sisters",
-   "family": "fam/nawasikh",
+   "family": "fam/fudla",
    "case": "nasb",
    "parents": [
     "cx/jumla_kada"
@@ -851,8 +894,11 @@
   },
   {
    "id": "role/harf_nasikh",
-   "ar": "حرف ناسخ",
+   "ar": "الحرف المشبه بالفعل",
    "alt": [
+    {
+     "ar": "حرف ناسخ"
+    },
     {
      "ar": "حرف مشبه بالفعل"
     }
@@ -879,7 +925,7 @@
    "id": "role/ism_inna",
    "ar": "اسم إن",
    "en": "subject of inna and sisters",
-   "family": "fam/nawasikh",
+   "family": "fam/fudla",
    "case": "nasb",
    "parents": [
     "cx/jumla_inna"
@@ -918,7 +964,7 @@
    "id": "role/khabar_inna",
    "ar": "خبر إن",
    "en": "predicate of inna and sisters",
-   "family": "fam/nawasikh",
+   "family": "fam/umda",
    "case": "rafa",
    "parents": [
     "cx/jumla_inna"
@@ -952,9 +998,14 @@
   },
   {
    "id": "role/ism_la",
-   "ar": "اسم لا النافية للجنس",
+   "ar": "اسم لا التي لنفي الجنس",
+   "alt": [
+    {
+     "ar": "اسم لا النافية للجنس"
+    }
+   ],
    "en": "noun negated generically",
-   "family": "fam/nawasikh",
+   "family": "fam/fudla",
    "case": "nasb",
    "parents": [
     "cx/jumla_la_nafiya_lil_jins"
@@ -976,8 +1027,13 @@
   },
   {
    "id": "role/khabar_la",
-   "ar": "خبر لا النافية للجنس",
-   "family": "fam/nawasikh",
+   "ar": "خبر لا التي لنفي الجنس",
+   "alt": [
+    {
+     "ar": "خبر لا النافية للجنس"
+    }
+   ],
+   "family": "fam/umda",
    "case": "rafa",
    "parents": [
     "cx/jumla_la_nafiya_lil_jins"
@@ -1001,9 +1057,14 @@
   },
   {
    "id": "role/ism_ma",
-   "ar": "اسم ما الحجازية وأخواتها",
+   "ar": "اسم ما ولا المشبهتين بليس",
+   "alt": [
+    {
+     "ar": "اسم ما الحجازية وأخواتها"
+    }
+   ],
    "en": "subject of ma/la/lata/in resembling laysa",
-   "family": "fam/nawasikh",
+   "family": "fam/umda",
    "case": "rafa",
    "parents": [
     "cx/jumla_ma_hijaziyya"
@@ -1017,8 +1078,13 @@
   },
   {
    "id": "role/khabar_ma",
-   "ar": "خبر ما الحجازية وأخواتها",
-   "family": "fam/nawasikh",
+   "ar": "خبر ما ولا المشبهتين بليس",
+   "alt": [
+    {
+     "ar": "خبر ما الحجازية وأخواتها"
+    }
+   ],
+   "family": "fam/fudla",
    "case": "nasb",
    "parents": [
     "cx/jumla_ma_hijaziyya"
@@ -1159,10 +1225,10 @@
    "of": [
     "role/fiil"
    ],
-   "ar": "مفعول لأجله",
+   "ar": "مفعول له",
    "alt": [
     {
-     "ar": "مفعول له"
+     "ar": "مفعول لأجله"
     }
    ],
    "en": "object of purpose",
@@ -1271,7 +1337,6 @@
    "cardinality": {
     "default": "0..*"
    },
-   "expects_relation": "rel/sahib_hal",
    "clause_function": "haliyya",
    "note": "Tarkib groups the hal with its owner instead (cx/murakkab_hali; Solving Tarkeeb pp. 7-8, 41-42, 128). Both analyses are supported.",
    "qac": "circ",
@@ -1325,6 +1390,7 @@
    "family": "fam/fudla",
    "case": "by_construction",
    "parents": [
+    "cx/murakkab_istithnai",
     "cx/jumla_fiiliyya",
     "cx/jumla_ismiyya"
    ],
@@ -1344,7 +1410,6 @@
      "note": "a clause as mustathna, with a position (Qabawa, ch. 3)"
     }
    ],
-   "expects_relation": "rel/mustathna_minh",
    "clause_function": "mustathna",
    "note": "With illa in a complete affirmative sentence it is mansub; in a complete negative one it may follow the excepted-from as badal; in an incomplete (mufarragh) sentence there is no mustathna: the noun takes the missing role and illa is adat hasr (QAC tag RES). With ghayr/siwa the excepted element is ghayr itself; with khala/'ada/hasha the noun is maf'ul bih (verb reading) or majrur (particle reading), both attested analyses.\n",
    "qac": "exp",
@@ -1365,7 +1430,7 @@
     }
    ],
    "en": "attached prepositional phrase or zarf",
-   "family": "fam/fudla",
+   "family": "fam/murakkab",
    "case": "none",
    "parents": [
     "cx/jumla_fiiliyya",
@@ -1392,7 +1457,7 @@
    "id": "role/jumla_talab",
    "ar": "جملة الطلب",
    "en": "command or request clause",
-   "family": "fam/fudla",
+   "family": "fam/asalib",
    "case": "none",
    "parents": [
     "cx/jumla_talab_wa_jawab"
@@ -1409,7 +1474,7 @@
    "id": "role/jawab_talab",
    "ar": "جواب الطلب",
    "en": "jussive result of a command",
-   "family": "fam/fudla",
+   "family": "fam/asalib",
    "case": "jazm",
    "parents": [
     "cx/jumla_talab_wa_jawab"
@@ -1426,8 +1491,11 @@
   },
   {
    "id": "role/manut",
-   "ar": "منعوت",
+   "ar": "موصوف",
    "alt": [
+    {
+     "ar": "منعوت"
+    },
     {
      "ar": "موصوف",
      "school": "school/tarkib"
@@ -1460,7 +1528,8 @@
   },
   {
    "id": "role/naat",
-   "ar": "نعت",
+   "ar": "صفة",
+   "fem": true,
    "alt": [
     {
      "ar": "صفة",
@@ -1711,7 +1780,12 @@
   },
   {
    "id": "role/tawkid",
-   "ar": "توكيد",
+   "ar": "تأكيد",
+   "alt": [
+    {
+     "ar": "توكيد"
+    }
+   ],
    "en": "emphasis",
    "family": "fam/tawabi",
    "case": "follows",
@@ -1827,7 +1901,7 @@
    "id": "role/mudaf_ilayh",
    "ar": "مضاف إليه",
    "en": "annexed noun (genitive complement)",
-   "family": "fam/murakkab",
+   "family": "fam/majrurat",
    "case": "jarr",
    "parents": [
     "cx/murakkab_idafi"
@@ -1894,15 +1968,18 @@
    "of": [
     "role/harf_jarr"
    ],
-   "ar": "اسم مجرور",
+   "ar": "مجرور",
    "alt": [
+    {
+     "ar": "اسم مجرور"
+    },
     {
      "ar": "مجرور",
      "school": "school/tarkib"
     }
    ],
    "en": "object of a preposition",
-   "family": "fam/murakkab",
+   "family": "fam/majrurat",
    "case": "jarr",
    "parents": [
     "cx/jar_majrur"
@@ -2039,7 +2116,12 @@
   },
   {
    "id": "role/sila",
-   "ar": "صلة الموصول",
+   "ar": "صلة",
+   "alt": [
+    {
+     "ar": "صلة الموصول"
+    }
+   ],
    "en": "relative clause",
    "family": "fam/murakkab",
    "case": "none",
@@ -2177,7 +2259,12 @@
   },
   {
    "id": "role/adat_shart",
-   "ar": "أداة شرط",
+   "ar": "حرف الشرط",
+   "alt": [
+    {
+     "ar": "أداة شرط"
+    }
+   ],
    "en": "conditional particle",
    "family": "fam/asalib",
    "case": "none",
@@ -2194,8 +2281,14 @@
   },
   {
    "id": "role/jumlat_shart",
-   "ar": "فعل الشرط / جملة الشرط",
+   "ar": "شرط",
    "alt": [
+    {
+     "ar": "فعل الشرط"
+    },
+    {
+     "ar": "جملة الشرط"
+    },
     {
      "ar": "شرط",
      "school": "school/tarkib"
@@ -2259,8 +2352,11 @@
   },
   {
    "id": "role/jawab_shart",
-   "ar": "جواب الشرط",
+   "ar": "جزاء",
    "alt": [
+    {
+     "ar": "جواب الشرط"
+    },
     {
      "ar": "جزاء",
      "school": "school/tarkib",
@@ -2463,11 +2559,17 @@
   },
   {
    "id": "role/adat_istithna",
-   "ar": "أداة استثناء",
+   "ar": "حرف الاستثناء",
+   "alt": [
+    {
+     "ar": "أداة استثناء"
+    }
+   ],
    "en": "exceptive particle",
    "family": "fam/asalib",
    "case": "none",
    "parents": [
+    "cx/murakkab_istithnai",
     "cx/jumla_fiiliyya",
     "cx/jumla_ismiyya"
    ],
@@ -2505,6 +2607,11 @@
   },
   {
    "id": "role/makhsus",
+   "deprecated": true,
+   "replacedBy": [
+    "qual/makhsus_bil_madh",
+    "qual/makhsus_bil_dhamm"
+   ],
    "ar": "المخصوص بالمدح أو الذم",
    "en": "specified object of praise or blame",
    "family": "fam/asalib",
@@ -2606,7 +2713,12 @@
   },
   {
    "id": "role/harf_nahy",
-   "ar": "لا الناهية",
+   "ar": "لاء النهي",
+   "alt": [
+    {
+     "ar": "لا الناهية"
+    }
+   ],
    "family": "fam/huruf",
    "case": "none",
    "parents": [
@@ -2721,7 +2833,12 @@
   },
   {
    "id": "role/harf_tahqiq",
-   "ar": "حرف تحقيق",
+   "ar": "حرف التوقع",
+   "alt": [
+    {
+     "ar": "حرف تحقيق"
+    }
+   ],
    "family": "fam/huruf",
    "case": "none",
    "parents": [
@@ -2790,7 +2907,12 @@
   },
   {
    "id": "role/harf_jawab",
-   "ar": "حرف جواب",
+   "ar": "حرف الإيجاب",
+   "alt": [
+    {
+     "ar": "حرف جواب"
+    }
+   ],
    "family": "fam/huruf",
    "case": "none",
    "parents": [
@@ -2973,7 +3095,12 @@
   },
   {
    "id": "role/harf_hal",
-   "ar": "واو الحال",
+   "ar": "واو حالية",
+   "alt": [
+    {
+     "ar": "واو الحال"
+    }
+   ],
    "family": "fam/huruf",
    "case": "none",
    "parents": [
@@ -3072,6 +3199,28 @@
    "clause_function": "tafsiriyya",
    "expects_relation": "rel/tafsir",
    "status": "core"
+  },
+  {
+   "id": "role/mustathna_minh",
+   "ar": "مستثنى منه",
+   "en": "what the exception is taken from, inside an exception group",
+   "family": "fam/murakkab",
+   "defn": "The noun an exception is taken from, when it is grouped with the particle and the excepted noun; the group then fills that noun's role (for example fa'il).",
+   "case": "by_construction",
+   "parents": [
+    "cx/murakkab_istithnai"
+   ],
+   "accepts": [
+    {
+     "cat": "cat/ism"
+    }
+   ],
+   "note": "Tasheel al-Nahw p. 92: «مستثنى منه + حرف الاستثناء + مستثنى» is one box, and the box is the فاعل.",
+   "origin": "P",
+   "status": "extended",
+   "sources": [
+    "src/tasheel"
+   ]
   },
   {
    "id": "role/dhu_al_hal",
@@ -3466,7 +3615,12 @@
   },
   {
    "id": "cx/jumla_la_nafiya_lil_jins",
-   "ar": "جملة لا النافية للجنس",
+   "ar": "جملة لا التي لنفي الجنس",
+   "alt": [
+    {
+     "ar": "جملة لا النافية للجنس"
+    }
+   ],
    "en": "clause with generic negation",
    "derived_from": {
     "cx": "cx/jumla_ismiyya",
@@ -3488,7 +3642,12 @@
   },
   {
    "id": "cx/jumla_ma_hijaziyya",
-   "ar": "جملة ما الحجازية وأخواتها",
+   "ar": "جملة ما ولا المشبهتين بليس",
+   "alt": [
+    {
+     "ar": "جملة ما الحجازية وأخواتها"
+    }
+   ],
    "en": "clause with ma/la/lata/in resembling laysa",
    "derived_from": {
     "cx": "cx/jumla_ismiyya",
@@ -3650,8 +3809,14 @@
   },
   {
    "id": "cx/murakkab_tawsifi",
-   "ar": "مركب وصفي (نعتي)",
+   "ar": "مركب توصيفي",
    "alt": [
+    {
+     "ar": "مركب وصفي"
+    },
+    {
+     "ar": "مركب نعتي"
+    },
     {
      "ar": "مركب توصيفي",
      "note": "tarkib usage"
@@ -3741,8 +3906,11 @@
   },
   {
    "id": "cx/murakkab_adadi",
-   "ar": "مركب عددي (بنائي)",
+   "ar": "مركب بنائي",
    "alt": [
+    {
+     "ar": "مركب عددي"
+    },
     {
      "ar": "مركب بنائي",
      "note": "tarkib usage"
@@ -3760,7 +3928,12 @@
   },
   {
    "id": "cx/murakkab_mazji",
-   "ar": "مركب مزجي",
+   "ar": "مركب منع الصرف",
+   "alt": [
+    {
+     "ar": "مركب مزجي"
+    }
+   ],
    "en": "blended compound name",
    "kind": "compound",
    "category": "cat/ism",
@@ -3878,9 +4051,34 @@
    ]
   },
   {
-   "id": "cx/murakkab_ishari",
-   "ar": "اسم الإشارة والمشار إليه",
+   "id": "cx/murakkab_istithnai",
+   "ar": "المستثنى منه والمستثنى",
    "alt": [
+    {
+     "ar": "مركب استثنائي",
+     "note": "coined on the pattern of the other groups; the book gives the group no name"
+    }
+   ],
+   "en": "exception group (tarkib)",
+   "kind": "phrase",
+   "category": "cat/ism",
+   "head": "role/mustathna_minh",
+   "content": "mustathna_minh , adat_istithna , mustathna",
+   "order": "fixed",
+   "discontinuous": "allowed",
+   "note": "جاء القوم إلا زيدا: the three join and the group takes the role of the مستثنى منه (Tasheel al-Nahw p. 92). With no مستثنى منه (مفرغ, p. 93) there is no group: the noun takes the role its عامل gives it, as if إلا were not there, and carries qual/mustathna_mufarragh.",
+   "origin": "P",
+   "sources": [
+    "src/tasheel"
+   ]
+  },
+  {
+   "id": "cx/murakkab_ishari",
+   "ar": "مركب إشاري",
+   "alt": [
+    {
+     "ar": "اسم الإشارة والمشار إليه"
+    },
     {
      "ar": "مركب إشاري",
      "verify": true
@@ -4151,13 +4349,26 @@
   {
    "id": "class/damir_shan",
    "parent": "class/damir",
-   "ar": "ضمير الشأن والقصة",
+   "ar": "ضمير الشأن",
+   "alt": [
+    {
+     "ar": "ضمير القصة"
+    },
+    {
+     "ar": "ضمير الشأن والقصة"
+    }
+   ],
    "en": "pronoun of the matter"
   },
   {
    "id": "class/damir_fasl",
    "parent": "class/damir",
-   "ar": "ضمير الفصل (العماد)",
+   "ar": "ضمير الفصل",
+   "alt": [
+    {
+     "ar": "العماد"
+    }
+   ],
    "en": "separating pronoun",
    "note": "Basrans treat it as having no case position; Kufans call it 'imad; status as ism or harf disputed",
    "verify": true
@@ -4203,6 +4414,17 @@
    "en": "verbal noun-interjection",
    "qac": "IMPN",
    "acts": true
+  },
+  {
+   "id": "class/ism_sawt",
+   "parent": "class/ism",
+   "ar": "اسم صوت",
+   "en": "noun that denotes a sound",
+   "mabni": true,
+   "note": "أسماء الأصوات: أُحْ أُحْ، أُفْ، بَخٍ، نَخْ، غَاقْ (Tasheel al-Nahw p. 46)",
+   "sources": [
+    "src/tasheel"
+   ]
   },
   {
    "id": "class/zarf",
@@ -4272,7 +4494,12 @@
   {
    "id": "class/sighat_mubalagha",
    "parent": "class/ism",
-   "ar": "صيغة مبالغة",
+   "ar": "اسم المبالغة",
+   "alt": [
+    {
+     "ar": "صيغة مبالغة"
+    }
+   ],
    "en": "intensive form",
    "derivation": "mushtaqq",
    "acts": true
@@ -4370,6 +4597,7 @@
   },
   {
    "id": "class/harf_jarr",
+   "amil": true,
    "parent": "class/harf",
    "ar": "حرف جر",
    "en": "preposition",
@@ -4384,6 +4612,7 @@
   },
   {
    "id": "class/harf_nida",
+   "amil": true,
    "parent": "class/harf",
    "ar": "حرف نداء",
    "en": "vocative particle",
@@ -4391,6 +4620,7 @@
   },
   {
    "id": "class/harf_nasib",
+   "amil": true,
    "parent": "class/harf",
    "ar": "حرف نصب",
    "en": "subjunctive particle (أن، لن، كي، إذن)",
@@ -4398,14 +4628,24 @@
   },
   {
    "id": "class/harf_jazim",
+   "amil": true,
    "parent": "class/harf",
    "ar": "حرف جزم",
    "en": "jussive particle"
   },
   {
    "id": "class/harf_nasikh",
+   "amil": true,
    "parent": "class/harf",
-   "ar": "حرف ناسخ (مشبه بالفعل)",
+   "ar": "الحرف المشبه بالفعل",
+   "alt": [
+    {
+     "ar": "حرف ناسخ"
+    },
+    {
+     "ar": "حرف مشبه بالفعل"
+    }
+   ],
    "en": "inna-type particle",
    "qac": "ACC",
    "lexgroup": "lex/inna"
@@ -4426,13 +4666,20 @@
   },
   {
    "id": "class/harf_nahy",
+   "amil": true,
    "parent": "class/harf",
-   "ar": "لا الناهية",
+   "ar": "لاء النهي",
+   "alt": [
+    {
+     "ar": "لا الناهية"
+    }
+   ],
    "en": "prohibition particle",
    "qac": "PRO"
   },
   {
    "id": "class/harf_amr",
+   "amil": true,
    "parent": "class/harf",
    "ar": "لام الأمر",
    "en": "imperative lam",
@@ -4469,7 +4716,12 @@
   {
    "id": "class/harf_tahqiq",
    "parent": "class/harf",
-   "ar": "حرف تحقيق",
+   "ar": "حرف التوقع",
+   "alt": [
+    {
+     "ar": "حرف تحقيق"
+    }
+   ],
    "en": "particle of certainty",
    "qac": "CERT"
   },
@@ -4483,14 +4735,25 @@
   {
    "id": "class/harf_jawab",
    "parent": "class/harf",
-   "ar": "حرف جواب",
+   "ar": "حرف الإيجاب",
+   "alt": [
+    {
+     "ar": "حرف جواب"
+    }
+   ],
    "en": "answer particle",
    "qac": "ANS"
   },
   {
    "id": "class/adat_istithna",
+   "amil": true,
    "parent": "class/harf",
-   "ar": "أداة استثناء",
+   "ar": "حرف الاستثناء",
+   "alt": [
+    {
+     "ar": "أداة استثناء"
+    }
+   ],
    "en": "exceptive particle",
    "qac": "EXP"
   },
@@ -4545,7 +4808,12 @@
   {
    "id": "class/harf_tahdid",
    "parent": "class/harf",
-   "ar": "حرف تحضيض وعرض",
+   "ar": "حرف التحضيض",
+   "alt": [
+    {
+     "ar": "حرف تحضيض وعرض"
+    }
+   ],
    "en": "exhortation particle",
    "qac": "EXH"
   },
@@ -4594,12 +4862,18 @@
   {
    "id": "class/harf_hal",
    "parent": "class/harf",
-   "ar": "واو الحال",
+   "ar": "واو حالية",
+   "alt": [
+    {
+     "ar": "واو الحال"
+    }
+   ],
    "en": "circumstantial particle",
    "qac": "CIRC"
   },
   {
    "id": "class/harf_maiyya",
+   "amil": true,
    "parent": "class/harf",
    "ar": "واو المعية",
    "en": "comitative particle",
@@ -4653,6 +4927,16 @@
    "note": "a particle with no case position"
   },
   {
+   "id": "class/nun_takid",
+   "parent": "class/harf",
+   "ar": "نون التأكيد",
+   "en": "emphatic nun (ثقيلة، خفيفة)",
+   "note": "لَيَضْرِبَنَّ، اُنْصُرَنْ (Tasheel al-Nahw p. 140)",
+   "sources": [
+    "src/tasheel"
+   ]
+  },
+  {
    "id": "class/huruf_muqatta_a",
    "parent": "class/harf",
    "ar": "حروف مقطعة",
@@ -4663,7 +4947,12 @@
  "lexgroups": [
   {
    "id": "lex/kana",
-   "ar": "كان وأخواتها",
+   "ar": "الأفعال الناقصة",
+   "alt": [
+    {
+     "ar": "كان وأخواتها"
+    }
+   ],
    "members": [
     "كان",
     "أصبح",
@@ -4682,7 +4971,12 @@
   },
   {
    "id": "lex/kada",
-   "ar": "كاد وأخواتها (أفعال المقاربة والرجاء والشروع)",
+   "ar": "أفعال المقاربة والرجاء والشروع",
+   "alt": [
+    {
+     "ar": "كاد وأخواتها"
+    }
+   ],
    "members": [
     "كاد",
     "أوشك",
@@ -4734,7 +5028,12 @@
   },
   {
    "id": "lex/nima_bisa",
-   "ar": "نعم وبئس وما جرى مجراهما",
+   "ar": "أفعال المدح والذم",
+   "alt": [
+    {
+     "ar": "نعم وبئس وما جرى مجراهما"
+    }
+   ],
    "members": [
     "نعم",
     "بئس",
@@ -4745,7 +5044,12 @@
   },
   {
    "id": "lex/taajjub",
-   "ar": "صيغتا التعجب",
+   "ar": "أفعال التعجب",
+   "alt": [
+    {
+     "ar": "صيغتا التعجب"
+    }
+   ],
    "members": [
     "ما أفعله",
     "أفعل به"
@@ -4753,7 +5057,12 @@
   },
   {
    "id": "lex/inna",
-   "ar": "إن وأخواتها",
+   "ar": "الحروف المشبهة بالفعل",
+   "alt": [
+    {
+     "ar": "إن وأخواتها"
+    }
+   ],
    "members": [
     "إن",
     "أن",
@@ -4765,14 +5074,24 @@
   },
   {
    "id": "lex/la_nafiya_lil_jins",
-   "ar": "لا النافية للجنس",
+   "ar": "لا التي لنفي الجنس",
+   "alt": [
+    {
+     "ar": "لا النافية للجنس"
+    }
+   ],
    "members": [
     "لا"
    ]
   },
   {
    "id": "lex/mushabbaha_bi_laysa",
-   "ar": "الحروف المشبهة بليس",
+   "ar": "ما ولا المشبهتان بليس",
+   "alt": [
+    {
+     "ar": "الحروف المشبهة بليس"
+    }
+   ],
    "members": [
     "ما",
     "لا",
@@ -4782,16 +5101,22 @@
   },
   {
    "id": "lex/asma_khamsa",
-   "ar": "الأسماء الخمسة",
-   "en": "the five nouns",
+   "ar": "الأسماء الستة المكبرة",
+   "alt": [
+    {
+     "ar": "الأسماء الخمسة"
+    }
+   ],
+   "en": "the six nouns",
    "members": [
     "أب",
     "أخ",
     "حم",
-    "فو",
+    "فم",
+    "هن",
     "ذو"
    ],
-   "note": "هن for those who count six (Qaṭr p. 46). They take و / ا / ي only when singular, not diminutive, and مضاف to something other than ياء المتكلم (Qaṭr pp. 46–47).",
+   "note": "Six in Tasheel (p. 58); five for those who leave هن out (Qaṭr p. 46). They take و / ا / ي only when singular, not diminutive, and مضاف to something other than ياء المتكلم (Qaṭr pp. 46–47).",
    "sources": [
     "src/qatr"
    ]
@@ -5064,7 +5389,12 @@
    "values": [
     {
      "id": "mamnu_min_sarf",
-     "ar": "ممنوع من الصرف (الفتحة عن الكسرة)"
+     "ar": "غير منصرف (الفتحة عن الكسرة)",
+     "alt": [
+      {
+       "ar": "ممنوع من الصرف"
+      }
+     ]
     },
     {
      "id": "jam_muannath_salim",
@@ -5072,7 +5402,12 @@
     },
     {
      "id": "asma_khamsa",
-     "ar": "الأسماء الخمسة"
+     "ar": "الأسماء الستة المكبرة",
+     "alt": [
+      {
+       "ar": "الأسماء الخمسة"
+      }
+     ]
     },
     {
      "id": "muthanna",
@@ -5266,7 +5601,12 @@
       },
       {
        "id": "bi_al",
-       "ar": "معرف بأل"
+       "ar": "المعرف باللام",
+       "alt": [
+        {
+         "ar": "معرف بأل"
+        }
+       ]
       },
       {
        "id": "bil_idafa",
@@ -5296,13 +5636,23 @@
    "values": [
     {
      "id": "mufrad",
-     "ar": "مفرد",
+     "ar": "واحد",
+     "alt": [
+      {
+       "ar": "مفرد"
+      }
+     ],
      "en": "Singular",
      "sigha": "mufrad"
     },
     {
      "id": "muthanna",
-     "ar": "مثنى",
+     "ar": "تثنية",
+     "alt": [
+      {
+       "ar": "مثنى"
+      }
+     ],
      "en": "Dual (2)",
      "sigha": "muthanna"
     },
@@ -5337,7 +5687,12 @@
     },
     {
      "id": "jam_taksir",
-     "ar": "جمع تكسير",
+     "ar": "الجمع المكسر",
+     "alt": [
+      {
+       "ar": "جمع تكسير"
+      }
+     ],
      "en": "broken plural",
      "sigha": "plural",
      "applies_to": [
@@ -5355,7 +5710,12 @@
     },
     {
      "id": "ism_jins_jami",
-     "ar": "اسم جنس جمعي",
+     "ar": "اسم الجنس",
+     "alt": [
+      {
+       "ar": "اسم جنس جمعي"
+      }
+     ],
      "en": "collective of a kind (شجر، تمر)",
      "sigha": "plural",
      "applies_to": [
@@ -5409,7 +5769,12 @@
   },
   {
    "id": "attr/sarf",
-   "ar": "الصرف",
+   "ar": "المنصرف وغير المنصرف",
+   "alt": [
+    {
+     "ar": "الصرف"
+    }
+   ],
    "en": "triptote or diptote",
    "on": "leaf",
    "group": "sarf",
@@ -5432,9 +5797,12 @@
     },
     {
      "id": "mamnu",
-     "ar": "ممنوع من الصرف",
+     "ar": "غير منصرف",
      "en": "Diptote",
      "alt": [
+      {
+       "ar": "ممنوع من الصرف"
+      },
       {
        "ar": "غير منصرف",
        "school": "school/arab1"
@@ -5445,7 +5813,12 @@
   },
   {
    "id": "attr/mani_sarf",
-   "ar": "سبب المنع من الصرف",
+   "ar": "أسباب منع الصرف",
+   "alt": [
+    {
+     "ar": "سبب المنع من الصرف"
+    }
+   ],
    "en": "why it is a diptote",
    "on": "leaf",
    "group": "sarf",
@@ -5809,7 +6182,12 @@
     },
     {
      "id": "mukhatab",
-     "ar": "مخاطب",
+     "ar": "حاضر",
+     "alt": [
+      {
+       "ar": "مخاطب"
+      }
+     ],
      "en": "2nd person"
     },
     {
@@ -5821,7 +6199,12 @@
   },
   {
    "id": "attr/voice",
-   "ar": "البناء للمعلوم والمجهول",
+   "ar": "المعروف والمجهول",
+   "alt": [
+    {
+     "ar": "البناء للمعلوم والمجهول"
+    }
+   ],
    "en": "active or passive",
    "on": "leaf",
    "group": "sarf",
@@ -5837,9 +6220,12 @@
    "values": [
     {
      "id": "maalum",
-     "ar": "مبني للمعلوم",
+     "ar": "معروف",
      "en": "active voice",
      "alt": [
+      {
+       "ar": "مبني للمعلوم"
+      },
       {
        "ar": "معروف",
        "school": "school/tarkib"
@@ -5852,9 +6238,12 @@
     },
     {
      "id": "majhul",
-     "ar": "مبني للمجهول",
+     "ar": "مجهول",
      "en": "passive voice",
      "alt": [
+      {
+       "ar": "مبني للمجهول"
+      },
       {
        "ar": "مجهول",
        "school": "school/tarkib"
@@ -6027,7 +6416,12 @@
     },
     {
      "id": "majazi",
-     "ar": "مجازي",
+     "ar": "لفظي",
+     "alt": [
+      {
+       "ar": "مجازي"
+      }
+     ],
      "en": "figurative (by usage)"
     }
    ]
@@ -6375,6 +6769,8 @@
   },
   {
    "id": "rel/sahib_hal",
+   "deprecated": true,
+   "replacedBy": "role/dhu_al_hal",
    "ar": "صاحب الحال",
    "en": "owner of the hal",
    "from": [
@@ -6386,6 +6782,8 @@
   },
   {
    "id": "rel/mustathna_minh",
+   "deprecated": true,
+   "replacedBy": "role/mustathna_minh",
    "ar": "المستثنى منه",
    "en": "what the exception is taken from",
    "from": [
@@ -6468,6 +6866,8 @@
   },
   {
    "id": "rel/coref",
+   "deprecated": true,
+   "replacedBy": "rel/marji",
    "ar": "الإحالة",
    "en": "generic coreference",
    "from": [
@@ -6652,7 +7052,12 @@
         },
         {
          "id": "ard_tahdid",
-         "ar": "عرض وتحضيض"
+         "ar": "عرض",
+         "alt": [
+          {
+           "ar": "عرض وتحضيض"
+          }
+         ]
         },
         {
          "id": "tarajji",
@@ -6679,7 +7084,12 @@
         },
         {
          "id": "uqud",
-         "ar": "صيغ العقود"
+         "ar": "عقود",
+         "alt": [
+          {
+           "ar": "صيغ العقود"
+          }
+         ]
         }
        ]
       }
@@ -6918,6 +7328,7 @@
   {
    "id": "qual/awwal",
    "ar": "أول",
+   "fem": "أولى",
    "en": "first",
    "applies_to": [
     "role/maful_bih",
@@ -6928,6 +7339,7 @@
   {
    "id": "qual/thani",
    "ar": "ثانٍ",
+   "fem": "ثانية",
    "en": "second",
    "applies_to": [
     "role/maful_bih",
@@ -6938,6 +7350,7 @@
   {
    "id": "qual/thalith",
    "ar": "ثالث",
+   "fem": "ثالثة",
    "en": "third",
    "applies_to": [
     "role/maful_bih",
@@ -7009,7 +7422,15 @@
   },
   {
    "id": "qual/badal_mutabiq",
-   "ar": "بدل مطابق (كل من كل)",
+   "ar": "بدل كل من كل",
+   "alt": [
+    {
+     "ar": "بدل الكل"
+    },
+    {
+     "ar": "بدل مطابق"
+    }
+   ],
    "applies_to": [
     "role/badal"
    ]
@@ -7017,20 +7438,41 @@
   {
    "id": "qual/badal_bad",
    "ar": "بدل بعض من كل",
+   "alt": [
+    {
+     "ar": "بدل البعض"
+    }
+   ],
    "applies_to": [
     "role/badal"
    ]
   },
   {
    "id": "qual/badal_ishtimal",
-   "ar": "بدل اشتمال",
+   "ar": "بدل الاشتمال",
+   "alt": [
+    {
+     "ar": "بدل اشتمال"
+    }
+   ],
    "applies_to": [
     "role/badal"
    ]
   },
   {
    "id": "qual/badal_mubayin",
-   "ar": "بدل مباين (غلط/نسيان/إضراب)",
+   "ar": "بدل الغلط",
+   "alt": [
+    {
+     "ar": "بدل مباين"
+    },
+    {
+     "ar": "بدل النسيان"
+    },
+    {
+     "ar": "بدل الإضراب"
+    }
+   ],
    "applies_to": [
     "role/badal"
    ]
@@ -7065,6 +7507,8 @@
   },
   {
    "id": "qual/zarf_zaman",
+   "deprecated": true,
+   "replacedBy": "class/zarf_zaman",
    "ar": "ظرف زمان",
    "applies_to": [
     "role/maful_fih"
@@ -7072,6 +7516,8 @@
   },
   {
    "id": "qual/zarf_makan",
+   "deprecated": true,
+   "replacedBy": "class/zarf_makan",
    "ar": "ظرف مكان",
    "applies_to": [
     "role/maful_fih"
@@ -7202,6 +7648,41 @@
    ],
    "note": "the و of وبعد (Solving Tarkeeb p. 9)",
    "origin": "P"
+  },
+  {
+   "id": "qual/makhsus_bil_madh",
+   "ar": "مخصوص بالمدح",
+   "en": "the one praised",
+   "applies_to": [
+    "role/mubtada"
+   ],
+   "note": "نعم الرجل زيد: زيد is مخصوص بالمدح and the مبتدأ مؤخر; نعم الرجل is the خبر مقدم (Tasheel al-Nahw pp. 121–122)",
+   "sources": [
+    "src/tasheel"
+   ]
+  },
+  {
+   "id": "qual/makhsus_bil_dhamm",
+   "ar": "مخصوص بالذم",
+   "en": "the one blamed",
+   "applies_to": [
+    "role/mubtada"
+   ],
+   "sources": [
+    "src/tasheel"
+   ]
+  },
+  {
+   "id": "qual/mustathna_mufarragh",
+   "ar": "مستثنى مفرغ",
+   "en": "exception with nothing stated to except from",
+   "applies_to": [
+    "any"
+   ],
+   "note": "ما جاء إلا زيد: the noun takes the role its عامل gives it, as if إلا were not there (Tasheel al-Nahw p. 93)",
+   "sources": [
+    "src/tasheel"
+   ]
   }
  ],
  "predicates": [
@@ -7600,11 +8081,14 @@
     "role/dhu_al_hal": {
      "ar": null
     },
+    "role/mustathna_minh": {
+     "ar": null
+    },
     "role/amil_wasf": {
      "ar": null
     },
     "attr/niyaba:asma_khamsa": {
-     "ar": "من الأسماء الخمسة"
+     "ar": "من الأسماء الستة"
     },
     "attr/niyaba:af_al_khamsa": {
      "ar": "من الأفعال الخمسة"
@@ -7631,10 +8115,10 @@
      "ar": "ملحق بجمع المؤنث السالم"
     },
     "decl/mamnu_min_sarf": {
-     "ar": "ممنوع من الصرف"
+     "ar": "غير منصرف"
     },
     "decl/asma_khamsa": {
-     "ar": "من الأسماء الخمسة"
+     "ar": "من الأسماء الستة"
     },
     "decl/af_al_khamsa": {
      "ar": "من الأفعال الخمسة"
@@ -8032,6 +8516,9 @@
     "role/dhu_al_hal": {
      "en": "Owner of the State"
     },
+    "role/mustathna_minh": {
+     "en": "Noun Excepted From"
+    },
     "role/ism_ishara": {
      "en": "Demonstrative Pronoun"
     },
@@ -8076,6 +8563,12 @@
     },
     "qual/thalith": {
      "en": "Third"
+    },
+    "qual/makhsus_bil_madh": {
+     "en": "Praised"
+    },
+    "qual/makhsus_bil_dhamm": {
+     "en": "Blamed"
     },
     "class/ism": {
      "en": "Noun"
@@ -8387,8 +8880,13 @@
   },
   {
    "id": "decl/asma_khamsa",
-   "ar": "الأسماء الخمسة",
-   "en": "the five nouns",
+   "ar": "الأسماء الستة المكبرة",
+   "alt": [
+    {
+     "ar": "الأسماء الخمسة"
+    }
+   ],
+   "en": "the six nouns",
    "closed": true,
    "when": {
     "pred": "pred/all",

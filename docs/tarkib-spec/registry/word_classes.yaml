@@ -4,7 +4,8 @@
 # `lexgroup` marks lexically governed groups ("kana and her sisters", ...).
 # Registry 0.3 (ṣarf): `derivation` says which of the course's three kinds of noun a class is
 # (jamid / masdar / mushtaqq: ARAB1 Pt.1 p. 35); `acts` marks the classes that govern like their
-# verb (Qaṭr pp. 255–256: «باب يعمل عمل فعله سبعة»).
+# verb (Qaṭr pp. 255–256: «باب يعمل عمل فعله سبعة»). Registry 0.4: `amil` marks a governing
+# particle (الحروف العاملة, Tasheel al-Nahw p. 110); a particle without it is غير العامل (p. 137).
 classes:
   # ---------------- ism ----------------
   - {id: class/ism, ar: اسم, en: noun / nominal, qac: N}
@@ -15,14 +16,15 @@ classes:
   - {id: class/damir_munfasil, parent: class/damir, ar: ضمير منفصل, en: independent pronoun}
   - {id: class/damir_muttasil, parent: class/damir, ar: ضمير متصل, en: attached pronoun}
   - {id: class/damir_mustatir, parent: class/damir, ar: ضمير مستتر, en: hidden pronoun, implicit_only: true}
-  - {id: class/damir_shan, parent: class/damir, ar: ضمير الشأن والقصة, en: pronoun of the matter}
-  - {id: class/damir_fasl, parent: class/damir, ar: ضمير الفصل (العماد), en: separating pronoun, note: "Basrans treat it as having no case position; Kufans call it 'imad; status as ism or harf disputed", verify: true}
+  - {id: class/damir_shan, parent: class/damir, ar: ضمير الشأن, alt: [{ar: ضمير القصة}, {ar: ضمير الشأن والقصة}], en: pronoun of the matter}
+  - {id: class/damir_fasl, parent: class/damir, ar: ضمير الفصل, alt: [{ar: العماد}], en: separating pronoun, note: "Basrans treat it as having no case position; Kufans call it 'imad; status as ism or harf disputed", verify: true}
   - {id: class/ism_ishara, parent: class/ism, ar: اسم إشارة, en: demonstrative, qac: DEM}
   - {id: class/ism_mawsul, parent: class/ism, ar: اسم موصول, en: relative noun, qac: REL}
   - {id: class/al_mawsula, parent: class/ism_mawsul, ar: أل الموصولة, en: "al- read as a relative (e.g. in الضارب)", note: "disputed: relative noun vs definite article", verify: true}
   - {id: class/ism_istifham, parent: class/ism, ar: اسم استفهام, en: interrogative noun}
   - {id: class/ism_shart, parent: class/ism, ar: اسم شرط, en: conditional noun}
   - {id: class/ism_fiil, parent: class/ism, ar: اسم فعل, en: verbal noun-interjection, qac: IMPN, acts: true}
+  - {id: class/ism_sawt, parent: class/ism, ar: اسم صوت, en: noun that denotes a sound, mabni: true, note: "أسماء الأصوات: أُحْ أُحْ، أُفْ، بَخٍ، نَخْ، غَاقْ (Tasheel al-Nahw p. 46)", sources: [src/tasheel]}
   - {id: class/zarf, parent: class/ism, ar: ظرف, en: adverbial noun}
   - {id: class/zarf_zaman, parent: class/zarf, ar: ظرف زمان, en: time adverb, qac: T}
   - {id: class/zarf_makan, parent: class/zarf, ar: ظرف مكان, en: location adverb, qac: LOC}
@@ -32,7 +34,7 @@ classes:
   - {id: class/ism_fail, parent: class/ism, ar: اسم فاعل, en: active participle, derivation: mushtaqq, acts: true}
   - {id: class/ism_maful, parent: class/ism, ar: اسم مفعول, en: passive participle, derivation: mushtaqq, acts: true}
   - {id: class/sifa_mushabbaha, parent: class/ism, ar: صفة مشبهة, en: assimilated adjective, derivation: mushtaqq, acts: true}
-  - {id: class/sighat_mubalagha, parent: class/ism, ar: صيغة مبالغة, en: intensive form, derivation: mushtaqq, acts: true}
+  - {id: class/sighat_mubalagha, parent: class/ism, ar: اسم المبالغة, alt: [{ar: صيغة مبالغة}], en: intensive form, derivation: mushtaqq, acts: true}
   - {id: class/ism_tafdil, parent: class/ism, ar: اسم تفضيل, en: elative, derivation: mushtaqq, acts: true}
   - {id: class/ism_zaman_makan, parent: class/ism, ar: اسم زمان أو مكان, en: noun of time or place, derivation: mushtaqq}
   - {id: class/ism_ala, parent: class/ism, ar: اسم آلة, en: noun of instrument, derivation: mushtaqq}
@@ -48,24 +50,24 @@ classes:
 
   # ---------------- harf ----------------
   - {id: class/harf, ar: حرف, en: particle, mabni: true}
-  - {id: class/harf_jarr, parent: class/harf, ar: حرف جر, en: preposition, qac: P}
+  - {id: class/harf_jarr, amil: true, parent: class/harf, ar: حرف جر, en: preposition, qac: P}
   - {id: class/harf_atf, parent: class/harf, ar: حرف عطف, en: coordinating conjunction, qac: CONJ}
-  - {id: class/harf_nida, parent: class/harf, ar: حرف نداء, en: vocative particle, qac: VOC}
-  - {id: class/harf_nasib, parent: class/harf, ar: حرف نصب, en: subjunctive particle (أن، لن، كي، إذن), note: "No QAC tag of its own: QAC tags لن NEG and أن SUB, and keeps ACC (حرف نصب) for إنّ and its sisters (class/harf_nasikh)."}
-  - {id: class/harf_jazim, parent: class/harf, ar: حرف جزم, en: jussive particle}
-  - {id: class/harf_nasikh, parent: class/harf, ar: حرف ناسخ (مشبه بالفعل), en: inna-type particle, qac: ACC, lexgroup: lex/inna}
+  - {id: class/harf_nida, amil: true, parent: class/harf, ar: حرف نداء, en: vocative particle, qac: VOC}
+  - {id: class/harf_nasib, amil: true, parent: class/harf, ar: حرف نصب, en: subjunctive particle (أن، لن، كي، إذن), note: "No QAC tag of its own: QAC tags لن NEG and أن SUB, and keeps ACC (حرف نصب) for إنّ and its sisters (class/harf_nasikh)."}
+  - {id: class/harf_jazim, amil: true, parent: class/harf, ar: حرف جزم, en: jussive particle}
+  - {id: class/harf_nasikh, amil: true, parent: class/harf, ar: الحرف المشبه بالفعل, alt: [{ar: حرف ناسخ}, {ar: حرف مشبه بالفعل}], en: inna-type particle, qac: ACC, lexgroup: lex/inna}
   - {id: class/harf_masdari, parent: class/harf, ar: حرف مصدري, en: subordinating particle, qac: SUB}
   - {id: class/harf_nafy, parent: class/harf, ar: حرف نفي, en: negative particle, qac: NEG}
-  - {id: class/harf_nahy, parent: class/harf, ar: لا الناهية, en: prohibition particle, qac: PRO}
-  - {id: class/harf_amr, parent: class/harf, ar: لام الأمر, en: imperative lam, qac: IMPV}
+  - {id: class/harf_nahy, amil: true, parent: class/harf, ar: لاء النهي, alt: [{ar: لا الناهية}], en: prohibition particle, qac: PRO}
+  - {id: class/harf_amr, amil: true, parent: class/harf, ar: لام الأمر, en: imperative lam, qac: IMPV}
   - {id: class/harf_istifham, parent: class/harf, ar: حرف استفهام, en: interrogative particle, qac: INTG}
   - {id: class/harf_shart, parent: class/harf, ar: حرف شرط, en: conditional particle, qac: COND}
   - {id: class/harf_tawkid, parent: class/harf, ar: حرف توكيد (لام التوكيد، نون التوكيد), en: emphatic particle, qac: EMPH}
   - {id: class/harf_istiqbal, parent: class/harf, ar: حرف استقبال, en: future particle, qac: FUT}
-  - {id: class/harf_tahqiq, parent: class/harf, ar: حرف تحقيق, en: particle of certainty, qac: CERT}
+  - {id: class/harf_tahqiq, parent: class/harf, ar: حرف التوقع, alt: [{ar: حرف تحقيق}], en: particle of certainty, qac: CERT}
   - {id: class/harf_tafsil, parent: class/harf, ar: حرف تفصيل (أما), en: explanation particle, qac: EXL}
-  - {id: class/harf_jawab, parent: class/harf, ar: حرف جواب, en: answer particle, qac: ANS}
-  - {id: class/adat_istithna, parent: class/harf, ar: أداة استثناء, en: exceptive particle, qac: EXP}
+  - {id: class/harf_jawab, parent: class/harf, ar: حرف الإيجاب, alt: [{ar: حرف جواب}], en: answer particle, qac: ANS}
+  - {id: class/adat_istithna, amil: true, parent: class/harf, ar: حرف الاستثناء, alt: [{ar: أداة استثناء}], en: exceptive particle, qac: EXP}
   - {id: class/adat_hasr, parent: class/harf, ar: أداة حصر, en: restriction particle, qac: RES}
   - {id: class/harf_zaid, parent: class/harf, ar: حرف زائد, en: supplemental particle, qac: SUP}
   - {id: class/harf_kaff, parent: class/harf, ar: حرف كاف (ما الكافة), en: preventive particle, qac: PREV}
@@ -73,15 +75,15 @@ classes:
   - {id: class/harf_istidrak, parent: class/harf, ar: حرف استدراك, en: amendment particle, qac: AMD}
   - {id: class/harf_idrab, parent: class/harf, ar: حرف إضراب, en: retraction particle, qac: RET}
   - {id: class/harf_rada, parent: class/harf, ar: حرف ردع, en: aversion particle, qac: AVR}
-  - {id: class/harf_tahdid, parent: class/harf, ar: حرف تحضيض وعرض, en: exhortation particle, qac: EXH}
+  - {id: class/harf_tahdid, parent: class/harf, ar: حرف التحضيض, alt: [{ar: حرف تحضيض وعرض}], en: exhortation particle, qac: EXH}
   - {id: class/harf_ibtida, parent: class/harf, ar: حرف ابتداء (لام الابتداء، حتى الابتدائية), en: inceptive particle, qac: INC}
   - {id: class/harf_istinaf, parent: class/harf, ar: حرف استئناف, en: resumption particle, qac: REM}
   - {id: class/harf_mufajaa, parent: class/harf, ar: حرف فجاءة, en: surprise particle, qac: SUR}
   - {id: class/harf_tafsir, parent: class/harf, ar: حرف تفسير, en: interpretation particle, qac: INT}
   - {id: class/harf_tasawiya, parent: class/harf, ar: حرف تسوية, en: equalization particle, qac: EQ}
   - {id: class/harf_sababiyya, parent: class/harf, ar: حرف سببية, en: particle of cause, qac: CAUS}
-  - {id: class/harf_hal, parent: class/harf, ar: واو الحال, en: circumstantial particle, qac: CIRC}
-  - {id: class/harf_maiyya, parent: class/harf, ar: واو المعية, en: comitative particle, qac: COM}
+  - {id: class/harf_hal, parent: class/harf, ar: واو حالية, alt: [{ar: واو الحال}], en: circumstantial particle, qac: CIRC}
+  - {id: class/harf_maiyya, amil: true, parent: class/harf, ar: واو المعية, en: comitative particle, qac: COM}
   - {id: class/harf_rabit, parent: class/harf, ar: حرف رابط لجواب الشرط, en: result particle, qac: RSLT}
   - {id: class/harf_qasam, parent: class/harf, ar: حرف قسم, en: oath particle}
   - {id: class/harf_tarif, parent: class/harf, ar: أل التعريف, en: definite article, note: "QAC does not make al- a separate node"}
@@ -89,19 +91,20 @@ classes:
   - {id: class/harf_talil, parent: class/harf, ar: حرف تعليل, en: "particle of reason (فاء التعليل، لام التعليل)"}
   - {id: class/ta_tanith, parent: class/harf, ar: تاء التأنيث الساكنة, en: "feminine marker on a perfect verb (قالتْ)", note: "a particle with no case position"}
   - {id: class/nun_wiqaya, parent: class/harf, ar: نون الوقاية, en: "protective nun before the ي of the speaker (ضربني)", note: "a particle with no case position"}
+  - {id: class/nun_takid, parent: class/harf, ar: نون التأكيد, en: "emphatic nun (ثقيلة، خفيفة)", note: "لَيَضْرِبَنَّ، اُنْصُرَنْ (Tasheel al-Nahw p. 140)", sources: [src/tasheel]}
   - {id: class/huruf_muqatta_a, parent: class/harf, ar: حروف مقطعة, en: disconnected letters, qac: INL}
 
 lexgroups:
   # Lexically governed verb and particle groups. Membership lists are illustrative,
   # not exhaustive; the user can tag any verb with a lexgroup in the verb bank, and a word
   # with one through attr/lexgroup (pred/filler_lexgroup reads both).
-  - {id: lex/kana, ar: كان وأخواتها, members: [كان, أصبح, أضحى, ظل, أمسى, بات, صار, ليس, ما زال, ما برح, ما فتئ, ما انفك, ما دام]}
-  - {id: lex/kada, ar: كاد وأخواتها (أفعال المقاربة والرجاء والشروع), members: [كاد, أوشك, كرب, عسى, حرى, اخلولق, شرع, أنشأ, طفق, أخذ, جعل, هب, بدأ]}
+  - {id: lex/kana, ar: الأفعال الناقصة, alt: [{ar: كان وأخواتها}], members: [كان, أصبح, أضحى, ظل, أمسى, بات, صار, ليس, ما زال, ما برح, ما فتئ, ما انفك, ما دام]}
+  - {id: lex/kada, ar: أفعال المقاربة والرجاء والشروع, alt: [{ar: كاد وأخواتها}], members: [كاد, أوشك, كرب, عسى, حرى, اخلولق, شرع, أنشأ, طفق, أخذ, جعل, هب, بدأ]}
   - {id: lex/zanna, ar: ظن وأخواتها (أفعال القلوب والتحويل), members: [ظن, حسب, خال, زعم, رأى, علم, وجد, درى, ألفى, جعل, صير, اتخذ, ترك, رد]}
   - {id: lex/alama_ara, ar: أعلم وأرى (ما ينصب ثلاثة مفاعيل), members: [أعلم, أرى, أنبأ, نبأ, أخبر, خبر, حدث]}
-  - {id: lex/nima_bisa, ar: نعم وبئس وما جرى مجراهما, members: [نعم, بئس, ساء, حبذا, لا حبذا]}
-  - {id: lex/taajjub, ar: صيغتا التعجب, members: [ما أفعله, أفعل به]}
-  - {id: lex/inna, ar: إن وأخواتها, members: [إن, أن, كأن, لكن, ليت, لعل]}
-  - {id: lex/la_nafiya_lil_jins, ar: لا النافية للجنس, members: [لا]}
-  - {id: lex/mushabbaha_bi_laysa, ar: الحروف المشبهة بليس, members: [ما, لا, لات, إن]}
-  - {id: lex/asma_khamsa, ar: الأسماء الخمسة, en: the five nouns, members: [أب, أخ, حم, فو, ذو], note: "هن for those who count six (Qaṭr p. 46). They take و / ا / ي only when singular, not diminutive, and مضاف to something other than ياء المتكلم (Qaṭr pp. 46–47).", sources: [src/qatr]}
+  - {id: lex/nima_bisa, ar: أفعال المدح والذم, alt: [{ar: نعم وبئس وما جرى مجراهما}], members: [نعم, بئس, ساء, حبذا, لا حبذا]}
+  - {id: lex/taajjub, ar: أفعال التعجب, alt: [{ar: صيغتا التعجب}], members: [ما أفعله, أفعل به]}
+  - {id: lex/inna, ar: الحروف المشبهة بالفعل, alt: [{ar: إن وأخواتها}], members: [إن, أن, كأن, لكن, ليت, لعل]}
+  - {id: lex/la_nafiya_lil_jins, ar: لا التي لنفي الجنس, alt: [{ar: لا النافية للجنس}], members: [لا]}
+  - {id: lex/mushabbaha_bi_laysa, ar: ما ولا المشبهتان بليس, alt: [{ar: الحروف المشبهة بليس}], members: [ما, لا, لات, إن]}
+  - {id: lex/asma_khamsa, ar: الأسماء الستة المكبرة, alt: [{ar: الأسماء الخمسة}], en: the six nouns, members: [أب, أخ, حم, فم, هن, ذو], note: "Six in Tasheel (p. 58); five for those who leave هن out (Qaṭr p. 46). They take و / ا / ي only when singular, not diminutive, and مضاف to something other than ياء المتكلم (Qaṭr pp. 46–47).", sources: [src/qatr]}

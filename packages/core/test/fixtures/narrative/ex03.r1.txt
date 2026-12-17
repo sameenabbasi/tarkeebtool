@@ -9,25 +9,25 @@ The مضاف (Possessed) along with its مضاف إليه (Possessor) join up to
 The جر (Preposition) along with its مجرور (Genitive) join up to become متعلِّق (Connected) with “أُقْسِمُ”.
 The فعل (Verb) along with its فاعل (Doer) and متعلِّق (Connecting Phrase) join up to become a جملة فعلية إنشائية (Verbal Clause), which in turn becomes the جملة القسم (Oath).
 وَ = حرف استئناف (Commencing Particle).
-إِنَّ = حرف ناسخ (Particle Resembling a Verb).
+إِنَّ = الحرف المشبه بالفعل (Particle Resembling a Verb).
 هُ = ضمير متصل (Attached Pronoun) and the اسم إن (Noun of إنّ).
 لَ = حرف توكيد (Particle of Emphasis).
 قَسَمٌ = موصوف (Described Noun).
 عَظِيمٌ = صفة (Adjective).
 The موصوف (Described Noun) along with its صفة (Adjective) join up to become the خبر إن (Predicate of إنّ).
-لَوْ = أداة شرط (Particle of Condition).
+لَوْ = حرف الشرط (Particle of Condition).
 تَعْلَمُ = فعل مضارع (Present-tense verb).
 ونَ = ضمير متصل (Attached Pronoun) and the فاعل (Doer).
 The فعل (Verb) along with its فاعل (Doer) join up to become the شرط (Condition).
 The جزاء (Result) is محذوف (Omitted).
 The شرط (Condition) along with its جزاء (Result) join up to become a جملة شرطية جزائية (Conditional Clause), which in turn becomes the جملة اعتراضية (Parenthetical Clause).
-The حرف ناسخ (Particle Resembling a Verb) along with its اسم إن (Noun of إنّ) and خبر إن (Predicate of إنّ) and جملة اعتراضية (Parenthetical Clause) join up to become a جملة اسمية خبرية (Nominal Clause), which in turn becomes the جملة استئنافية (Commencing Clause).
-إِنَّ = حرف ناسخ (Particle Resembling a Verb).
+The الحرف المشبه بالفعل (Particle Resembling a Verb) along with its اسم إن (Noun of إنّ) and خبر إن (Predicate of إنّ) and جملة اعتراضية (Parenthetical Clause) join up to become a جملة اسمية خبرية (Nominal Clause), which in turn becomes the جملة استئنافية (Commencing Clause).
+إِنَّ = الحرف المشبه بالفعل (Particle Resembling a Verb).
 هُ = ضمير متصل (Attached Pronoun) and the اسم إن (Noun of إنّ).
 لَ = حرف توكيد (Particle of Emphasis).
 قُرْآنٌ = موصوف (Described Noun).
 كَرِيمٌ = صفة (Adjective).
 The موصوف (Described Noun) along with its صفة (Adjective) join up to become the خبر إن (Predicate of إنّ).
-The حرف ناسخ (Particle Resembling a Verb) along with its اسم إن (Noun of إنّ) and خبر إن (Predicate of إنّ) join up to become a جملة اسمية خبرية (Nominal Clause), which in turn becomes the جواب القسم (Answer to the Oath).
+The الحرف المشبه بالفعل (Particle Resembling a Verb) along with its اسم إن (Noun of إنّ) and خبر إن (Predicate of إنّ) join up to become a جملة اسمية خبرية (Nominal Clause), which in turn becomes the جواب القسم (Answer to the Oath).
 The جملة القسم (Oath) along with its جملة استئنافية (Commencing Clause) and جواب القسم (Answer to the Oath) join up to become a جملة القسم (Oath Sentence).
 There is another way to do the tarkeeb of «وَإِنَّهُ لَقَسَمٌ عَظِيمٌ لَوْ تَعْلَمُونَ (∅)»: اعتراض بين القسم وجوابه.

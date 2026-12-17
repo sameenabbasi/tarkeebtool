@@ -19,6 +19,7 @@ it('every worked analysis of Tasheel al-Nahw builds and is complete', () => {
         `OK   ${s.id} p.${s.pages} ops=${ops} status=${docStatus(doc)} ${JSON.stringify(p)}`,
       );
       out.push(...adv);
+      if (adv.length) out.push(`FAIL ${s.id}: advisories`);
       if (process.env.TEXT) {
         out.push(...narrative(doc).map((l) => `    N ${l.text}`));
         out.push(...irab(doc).map((l) => `    I ${'text' in l ? l.text : JSON.stringify(l)}`));

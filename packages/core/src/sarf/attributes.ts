@@ -7,13 +7,11 @@
 
 import type { AttrValue, TermId } from '../model/doc.ts';
 import {
-  ARAB1,
   type Attribute,
   abwab,
   attributeOf,
   classAncestry,
   classOf,
-  labelOf,
   registry,
   rootClass,
   type Value,
@@ -133,5 +131,9 @@ export function staleAttrs(n: { wordClass?: TermId; attrs?: AttrMap }): TermId[]
   });
 }
 
-/** The course's label for a value where it gives one (`school/arab1`), else the registry's. */
-export const courseLabel = (v: { ar: string; alt?: Value['alt'] }) => labelOf(v, ARAB1);
+/**
+ * The label shown for an attribute, a value or a class: the registry's own, which is the word of
+ * Tasheel al-Nahw (registry 0.4). Other names, the ARAB1 course's among them, are `alt`: search
+ * finds them, the screen does not show them.
+ */
+export const courseLabel = (v: { ar: string; alt?: Value['alt'] }) => v.ar;

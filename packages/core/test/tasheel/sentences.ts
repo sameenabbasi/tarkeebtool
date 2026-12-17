@@ -670,14 +670,17 @@ export const sentences: TasheelSentence[] = [
       undefined,
       kh,
       w('جَاءَ', 'fiil_madi', 'fiil'),
-      w('الْقَوْمُ', 'ism', 'fail'),
-      w('إِلَّا', 'adat_istithna', 'adat_istithna'),
-      w('زَيْدًا', 'alam', 'mustathna'),
+      g(
+        'murakkab_istithnai',
+        'fail',
+        w('الْقَوْمُ', 'ism', 'mustathna_minh'),
+        w('إِلَّا', 'adat_istithna', 'adat_istithna'),
+        w('زَيْدًا', 'alam', 'mustathna'),
+      ),
     ),
-    relations: [['rel/mustathna_minh', 'زَيْدًا', 'الْقَوْمُ']],
     book: ['مستثنى منه + حرف الاستثناء + مستثنى', 'فعل + فاعل = جملة فعلية خبرية'],
     notes: [
-      'The book groups مستثنى منه + حرف الاستثناء + مستثنى into one box that is the فاعل. The spec has no such group.',
+      'The book gives the group no name; the registry calls it by its parts (cx/murakkab_istithnai, registry 0.4).',
     ],
   },
   {
@@ -894,12 +897,20 @@ export const sentences: TasheelSentence[] = [
       'jumla_ismiyya',
       undefined,
       kh,
-      g('jumla_madh_dhamm', 'khabar', w('نِعْمَ', 'fiil_madi', 'fiil'), w('الرَّجُلُ', 'ism', 'fail')),
-      w('زَيْدٌ', 'alam', 'mubtada'),
+      {
+        ...g(
+          'jumla_madh_dhamm',
+          'khabar',
+          w('نِعْمَ', 'fiil_madi', 'fiil'),
+          w('الرَّجُلُ', 'ism', 'fail'),
+        ),
+        quals: ['qual/muqaddam'],
+      },
+      w('زَيْدٌ', 'alam', 'mubtada', { quals: ['qual/makhsus_bil_madh', 'qual/muakhkhar'] }),
     ),
     book: ['فعل المدح + فاعل', 'خبر مقدم + مخصوص بالمدح / مبتدأ مؤخر'],
     notes: [
-      'The book labels زَيْدٌ both مخصوص بالمدح and مبتدأ مؤخر; one edge holds one role, so مبتدأ is recorded.',
+      'زَيْدٌ is the مبتدأ, qualified مخصوص بالمدح and مؤخر; the خبر is qualified مقدم (registry 0.4).',
     ],
   },
   {

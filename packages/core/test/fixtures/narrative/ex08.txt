@@ -13,10 +13,10 @@ The ضمير (Pronoun) inside it, which is “أَنَا”, is the فاعل (Do
 يَ = ضمير متصل (Attached Pronoun) and the مضاف إليه (Possessor).
 The مضاف (Possessed) along with its مضاف إليه (Possessor) join up to become the مفعول به (Object) of the فعل (Verb, which is “أَدْعُو”).
 The فعل (Verb) along with its فاعل (Doer) and مفعول به (Object) join up to become the نداء (Call).
-إِنَّ = حرف ناسخ (Particle Resembling a Verb).
+إِنَّ = الحرف المشبه بالفعل (Particle Resembling a Verb).
 الْقُلُوبَ = اسم إن (Noun of إنّ).
 مَزَارِعُ = خبر إن (Predicate of إنّ).
-The حرف ناسخ (Particle Resembling a Verb) along with its اسم إن (Noun of إنّ) and خبر إن (Predicate of إنّ) join up to become the مفسَّر (Explained Matter).
+The الحرف المشبه بالفعل (Particle Resembling a Verb) along with its اسم إن (Noun of إنّ) and خبر إن (Predicate of إنّ) join up to become the مفسَّر (Explained Matter).
 فَ = حرف تفسير (Particle of Explanation).
 ازْرَعْ = فعل أمر (Command verb).
 The ضمير (Pronoun) inside it, which is “أَنْتَ”, is the فاعل (Doer).
@@ -28,7 +28,7 @@ The مضاف (Possessed) along with its مضاف إليه (Possessor) join up to
 The جر (Preposition) along with its مجرور (Genitive) join up to become متعلِّق (Connected) with “ازْرَعْ”.
 The فعل (Verb) along with its فاعل (Doer) and مفعول به (Object) and متعلِّق (Connecting Phrase) join up to become the مفسَّر (Explained Matter).
 فَ = حرف تفسير (Particle of Explanation).
-إِنْ = أداة شرط (Particle of Condition).
+إِنْ = حرف الشرط (Particle of Condition).
 لَمْ = حرف جزم (Jussive Particle).
 يَنْبُتْ = فعل مضارع (Present-tense verb).
 «لَمْ يَنْبُتْ» = فعل (Verb).

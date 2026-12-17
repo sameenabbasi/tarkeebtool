@@ -60,7 +60,9 @@ describe('Inspector sections: which fields a part shows', () => {
     expect(selects(section(IRAB))).toEqual(
       expect.arrayContaining(['الحالة الإعرابية الظاهرة أو المقدرة', 'علامة الإعراب']),
     );
-    expect(selects(section(SARF))).toEqual(expect.arrayContaining(['العدد', 'الصرف', 'نوع الآخر']));
+    expect(selects(section(SARF))).toEqual(
+      expect.arrayContaining(['العدد', 'المنصرف وغير المنصرف', 'نوع الآخر']),
+    );
     expect(within(inspector()).queryByRole('grid')).toBeNull();
     // Nothing recorded in it: المعجم is shut until opened.
     expect(section(MUJAM)).toBeNull();
@@ -112,7 +114,7 @@ describe('Inspector sections: which fields a part shows', () => {
     ]);
     const sarf = section(SARF) as HTMLElement;
     expect(within(sarf).queryByRole('grid')).toBeNull();
-    expect(selects(sarf)).not.toContain('الصرف');
+    expect(selects(sarf)).not.toContain('المنصرف وغير المنصرف');
     expect(selects(sarf)).not.toContain('نوع الآخر');
   });
 
@@ -132,18 +134,18 @@ describe('Inspector sections: which fields a part shows', () => {
 
   it('a field offered only while its condition holds (why a diptote) appears with it', () => {
     const id = word('class/alam', {}, 'إِبْرَاهِيمَ');
-    expect(selects(section(SARF))).not.toContain('سبب المنع من الصرف');
+    expect(selects(section(SARF))).not.toContain('أسباب منع الصرف');
     const sarf = within(section(SARF) as HTMLElement)
       .getAllByRole('combobox')
-      .find((c) => accessibleText(c) === 'الصرف') as HTMLSelectElement;
+      .find((c) => accessibleText(c) === 'المنصرف وغير المنصرف') as HTMLSelectElement;
     act(() => {
       fireEvent.change(sarf, { target: { value: 'mamnu' } });
     });
     expect(attrs(id)['attr/sarf']).toBe('mamnu');
-    expect(selects(section(SARF))).toContain('سبب المنع من الصرف');
+    expect(selects(section(SARF))).toContain('أسباب منع الصرف');
     const why = within(section(SARF) as HTMLElement)
       .getAllByRole('combobox')
-      .find((c) => accessibleText(c) === 'سبب المنع من الصرف') as HTMLSelectElement;
+      .find((c) => accessibleText(c) === 'أسباب منع الصرف') as HTMLSelectElement;
     // The causes come under their headings; a heading is not a choice.
     expect([...why.querySelectorAll('optgroup')].map((g) => g.label)).toHaveLength(3);
     expect(sarf.querySelector('option[value="mamnu"]')?.textContent).toBe('غير منصرف · Diptote');
@@ -169,8 +171,8 @@ describe('Inspector sections: deprecated and stale facts', () => {
     const id = word('class/ism', { 'attr/voice': 'majhul' });
     const sarf = section(SARF) as HTMLElement;
     const list = within(sarf).getByRole('list', { name: 'Not for this class' });
-    // The course's own label: «المجهول · passive voice».
-    expect(within(list).getByText(/^المجهول · passive voice$/)).toBeTruthy();
+    // The book's label (Tasheel al-Nahw p. 116): «مجهول · passive voice».
+    expect(within(list).getByText(/^مجهول · passive voice$/)).toBeTruthy();
     act(() => {
       fireEvent.click(within(list).getByRole('button', { name: /^Clear/ }));
     });
@@ -246,7 +248,7 @@ describe('Inspector sections: motion', () => {
     const sarfSelect = () =>
       within(section(SARF) as HTMLElement)
         .getAllByRole('combobox')
-        .find((c) => accessibleText(c) === 'الصرف') as HTMLSelectElement;
+        .find((c) => accessibleText(c) === 'المنصرف وغير المنصرف') as HTMLSelectElement;
     // Shown with the word: nothing rises.
     expect((section(SARF) as HTMLElement).querySelector('.m-rise')).toBeNull();
     act(() => {
@@ -254,7 +256,7 @@ describe('Inspector sections: motion', () => {
     });
     const why = within(section(SARF) as HTMLElement)
       .getAllByRole('combobox')
-      .find((c) => accessibleText(c) === 'سبب المنع من الصرف') as HTMLElement;
+      .find((c) => accessibleText(c) === 'أسباب منع الصرف') as HTMLElement;
     expect(why.closest('.m-rise')).not.toBeNull();
     // Shut, then open again: its fields are just there.
     fireEvent.click(toggle(SARF));
