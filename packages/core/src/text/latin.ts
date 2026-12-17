@@ -212,10 +212,12 @@ const LABELS = new Map<string, Label>();
 const LABELS_MAX = 4000;
 const MAX_LABEL = 300;
 
-function labelOf(text: string): Label {
+function labelOf(whole: string): Label {
+  // Only the first MAX_LABEL letters count, so only they are kept: a long text is not held in memory.
+  const text = whole.length > MAX_LABEL ? whole.slice(0, MAX_LABEL) : whole;
   let k = LABELS.get(text);
   if (!k) {
-    const words = stripMarks(text.slice(0, MAX_LABEL))
+    const words = stripMarks(text)
       .replace(/ـ/g, '')
       .replace(/[أإآٱ]/g, 'ا')
       .split(/[^\p{L}\p{N}]+/u)
@@ -383,6 +385,7 @@ const QUERIES_MAX = 16;
  * letter outside the scheme). Cached: a menu asks again for the same query on every render.
  */
 export function latinQuery(query: string): LatinQuery | null {
+  if (query.length > MAX_QUERY) return null; // not worth a cache entry
   const cached = QUERIES.get(query);
   if (cached !== undefined) return cached;
   const q = compile(query);

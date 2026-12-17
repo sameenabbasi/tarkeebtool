@@ -513,6 +513,15 @@ describe('robustness: matching cannot be made to hang', () => {
     expect(performance.now() - started).toBeLessThan(500);
   });
 
+  it('a huge label or query is bounded: only the start of a label counts, a long query has no reading', () => {
+    const started = performance.now();
+    const huge = `فاعل ${'خ'.repeat(1_000_000)}`;
+    expect(latinQuery('fa3l')?.match(huge)?.tier).toBe(1); // the start of the label
+    expect(latinQuery('fa3l')?.match(huge)?.len).toBeLessThanOrEqual(300);
+    expect(latinQuery('fa3l'.repeat(1_000_000))).toBeNull();
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
   it('a long run of optional vowels is no harder', () => {
     const started = performance.now();
     latinQuery(`k${'iu'.repeat(19)}z`)?.match(`ك${'وي'.repeat(140)}`);
