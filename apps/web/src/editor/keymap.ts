@@ -753,7 +753,7 @@ export const KEYMAP: readonly KeyDef[] = [
     keys: ['1–9'],
     chords: ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(digit),
     label: 'Pick that result',
-    when: 'In a search field with results',
+    when: 'In a search field with results (3 and 7 type once a query has begun)',
     section: 'Grammar map',
     modes: ['grammarField'],
   },
