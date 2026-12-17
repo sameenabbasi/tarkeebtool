@@ -21,6 +21,8 @@ import { Icon } from '../../ui/Icon.tsx';
 import { Kbd } from '../../ui/Kbd.tsx';
 import { type SearchGroup, SearchMenu } from '../../ui/SearchMenu.tsx';
 import { Switch } from '../../ui/Switch.tsx';
+import { visits } from '../sarf/passModel.ts';
+import { togglePass } from '../sarf/passRuntime.ts';
 import { partLabelled } from '../vimRuntime.ts';
 import styles from './LabelPopover.module.css';
 import { chipVars, roleMenu } from './RoleStep.tsx';
@@ -249,7 +251,7 @@ export function LabelStep({ view, part, active }: { view: View; part: Part; acti
   );
 }
 
-/** Split, Ask both and Leave out, under the menu (in a phone's sheet: its pinned footer). */
+/** Split, Ask both, Form and Leave out, under the menu (in a phone's sheet: its pinned footer). */
 export function LabelFooter({ view, part }: { view: View; part: Part }) {
   const both = useFlow((s) => s.both);
   const touch = useTouch();
@@ -266,6 +268,9 @@ export function LabelFooter({ view, part }: { view: View; part: Part }) {
         )
       : '';
   const canSplit = [...graphemes.segment(word)].length >= 2;
+  // Its word form (the ṣarf pass's rows, from this part), never asked by itself: only a part
+  // whose type is known and has a form (a declinable noun, a conjugated verb).
+  const formable = visits(view, part.id);
   return (
     <div className={`${styles.labelFooter} ${phone ? styles.labelFooterSheet : ''}`}>
       {canSplit && (
@@ -275,7 +280,7 @@ export function LabelFooter({ view, part }: { view: View; part: Part }) {
           onClick={() => dispatch({ type: 'SPLIT' })}
         >
           <Icon name="split" size={16} />
-          {phone ? 'Split' : 'Split into parts'}
+          Split
         </button>
       )}
       <div className={styles.bothRow}>
@@ -291,6 +296,16 @@ export function LabelFooter({ view, part }: { view: View; part: Part }) {
         </span>
         {!touch && <Kbd>+</Kbd>}
       </div>
+      {formable && (
+        <button
+          type="button"
+          className={`${styles.textButton} m-state m-press`}
+          onClick={() => togglePass()}
+        >
+          <Icon name="forms" size={16} />
+          Form
+        </button>
+      )}
       <button
         type="button"
         className={`${styles.textButton} m-state m-press`}
