@@ -12,21 +12,17 @@ const TYPE = { اسم: 'اسم noun', فعل: 'فعل verb', حرف: 'حرف par
 const live = (p: Page) => p.locator('[role="dialog"]:not([inert])');
 
 async function label(p: Page, word: string, type: keyof typeof TYPE, role: string) {
-  await tile(p, word).click();
-  const d = live(p);
-  // isVisible() does not wait: let the popover open first, then see which step it is on.
-  await expect(d).toBeVisible();
-  if (await d.getByRole('button', { name: TYPE[type], exact: true }).isVisible()) {
-    await d.getByRole('button', { name: TYPE[type], exact: true }).click();
-  }
-  await live(p).getByRole('option', { name: role, exact: true }).click();
-  await expect(live(p))
-    .toHaveCount(0, { timeout: 2000 })
-    .catch(() => {});
-  await p.keyboard.press('Escape');
+  await p
+    .getByRole('dialog', { name: `Choose the type of ${word}`, exact: true })
+    .getByRole('button', { name: TYPE[type], exact: true })
+    .click();
+  await p
+    .getByRole('dialog', { name: `Choose the role of ${word}`, exact: true })
+    .getByRole('option', { name: role, exact: true })
+    .click();
 }
 
-/** v selects from the first word, l / h extend to the second (whichever side it is), g groups. */
+/** v selects the first word, Shift-click adds the second, g groups them. */
 async function group(p: Page, words: [string, string], construction: string, role: string | null) {
   await tile(p, words[0]).click(); // a labelled part: the cursor moves there, nothing opens
   await p.keyboard.press('v');
@@ -50,14 +46,17 @@ test('split, label, group, relate and imply, then read the tarkīb', async ({ pa
   await p.goto('/preview/blank');
   await expect(p.getByText('Not started')).toBeVisible();
 
-  // Split ذَهَبْتُ: S on its type step (the last letter is preselected; Enter cuts it off).
+  // Ask both for the full analysis. S on the type step splits ذَهَبْتُ: the last letter is
+  // preselected, so Enter cuts it off.
   await tile(p, 'ذَهَبْتُ').click();
+  await live(p).getByRole('switch', { name: 'Ask both' }).click();
+  await expect(live(p)).toHaveAccessibleName('Choose the type of ذَهَبْتُ');
   await p.keyboard.press('s');
   await p.keyboard.press('Enter');
   await p.keyboard.press('Escape');
   await expect(tile(p, 'ذَهَبْ')).toBeVisible();
-  await p.keyboard.press('Escape');
 
+  // Closing Split takes us to the first part. Each role opens the next part's type step.
   await label(p, 'ذَهَبْ', 'فعل', 'فعل');
   await label(p, 'تُ', 'اسم', 'فاعل');
   await label(p, 'مِنَ', 'حرف', 'حرف جر');

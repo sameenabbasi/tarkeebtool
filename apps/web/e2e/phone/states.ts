@@ -68,10 +68,38 @@ export const STATES: State[] = [
     },
   })),
   {
+    name: 'label sheet',
+    go: async (p) => {
+      await open(p, '/preview/blank');
+      await tile(p, 'ذَهَبْتُ').tap();
+      await expect(sheetContent(p, /^Choose the label of ذَهَبْتُ$/)).toBeVisible();
+      await settle(p);
+    },
+  },
+  {
+    // A finished verb gets a fourth control in the footer: Form. The first tap only selects it.
+    name: 'label sheet with Form',
+    go: async (p) => {
+      await open(p, '/preview/examples/ex01');
+      const verb = tile(p, 'قَرَأَ');
+      const label = sheetContent(p, /^Choose the label of قَرَأَ$/);
+      await verb.tap();
+      await expect(verb).toHaveAttribute('aria-pressed', 'true');
+      await expect(label).toHaveCount(0);
+      await verb.tap();
+      await expect(label.getByRole('button', { name: 'Form', exact: true })).toBeVisible();
+      await expect(label.getByRole('button', { name: 'Leave out' })).toBeDisabled();
+      await settle(p);
+    },
+  },
+  {
     name: 'type sheet',
     go: async (p) => {
       await open(p, '/preview/blank');
       await tile(p, 'ذَهَبْتُ').tap();
+      await sheetContent(p, /^Choose the label of ذَهَبْتُ$/)
+        .getByRole('switch', { name: 'Ask both' })
+        .tap();
       await expect(sheetContent(p, /^Choose the type of ذَهَبْتُ$/)).toBeVisible();
       await settle(p);
     },
@@ -81,6 +109,9 @@ export const STATES: State[] = [
     go: async (p) => {
       await open(p, '/preview/blank');
       await tile(p, 'مِنَ').tap();
+      await sheetContent(p, /^Choose the label of مِنَ$/)
+        .getByRole('switch', { name: 'Ask both' })
+        .tap();
       await sheetContent(p, /^Choose the type of مِنَ$/)
         .getByRole('button', { name: 'حرف particle', exact: true })
         .tap();
@@ -93,9 +124,10 @@ export const STATES: State[] = [
     go: async (p) => {
       await open(p, '/preview/blank');
       await tile(p, 'ذَهَبْتُ').tap();
-      await sheetContent(p, /^Choose the type of ذَهَبْتُ$/)
-        .getByRole('button', { name: /^Split/ })
+      await sheetContent(p, /^Choose the label of ذَهَبْتُ$/)
+        .getByRole('button', { name: 'Split', exact: true })
         .tap();
+      await expect(sheetContent(p, /^Split ذَهَبْتُ into parts$/)).toBeVisible();
       await settle(p);
     },
   },

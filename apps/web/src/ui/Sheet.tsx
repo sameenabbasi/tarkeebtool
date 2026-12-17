@@ -160,6 +160,9 @@ export function Sheet({
   const clear = useCallback(() => {
     const el = ref.current;
     if (!el) return;
+    // Once dragged it has arrived: `data-dragged` keeps its entrance keyframes from playing again
+    // when `data-drag` goes (CSS animations restart when they are re-applied).
+    el.setAttribute('data-dragged', '');
     el.removeAttribute('data-drag');
     el.style.transition = '';
     el.style.transform = '';

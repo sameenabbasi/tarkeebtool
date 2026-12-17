@@ -1,13 +1,13 @@
 import { expect, type Page, test } from '@playwright/test';
 
 /**
- * The labelling-flow benchmark (identical for every variant): build the practice sentence
+ * The labelling-flow benchmark: build the practice sentence
  * ذَهَبْتُ مِنَ البَيْتِ إِلَى المَسْجِدِ from bare to "Complete", as building.spec.ts does: split
  * ذَهَبْتُ into ذَهَبْ + تُ; label the six parts; group مِنَ + البَيْتِ and إِلَى + المَسْجِدِ as جار ومجرور
  * with the role متعلِّق; give the root group جملة فعلية and جملة ابتدائية.
  *
- * Variant A · Vim (cursor + verbs). Waiting for the screen (expect) is not counted; every key
- * press, and every character typed, is; in the pointer test, every click.
+ * Full analysis with Ask both: 51 keys or 32 clicks. Count every key press and every character
+ * typed, or every click in the pointer test. Waiting for the screen (expect) doesn't count.
  */
 const host = (p: Page) => p.getByTestId('diagram-host');
 const tile = (p: Page, t: string) =>
@@ -69,16 +69,18 @@ test('keyboard only: the practice sentence to Complete', async ({ page: p }) => 
   await expect(tile(p, 'ذَهَبْتُ')).toBeVisible();
 
   // n: the cursor lands on the first word that needs a label. s splits it (the last letter is
-  // preselected), Enter cuts, Esc closes, and the type step opens on ذَهَبْ.
+  // preselected), Enter cuts, Esc closes, and the label menu opens on ذَهَبْ.
   await press('n');
   await expect(tile(p, 'ذَهَبْتُ')).toBeFocused();
   await press('s');
   await expect(p.getByRole('dialog', { name: 'Split ذَهَبْتُ into parts' })).toBeVisible();
   await press('Enter', 'Escape');
-  await expect(typeStep('ذَهَبْ')).toBeVisible();
+  await expect(open(p, /^Choose the label of ذَهَبْ$/).getByRole('combobox')).toBeFocused();
   await shot(p, 'lf-first-question');
 
-  // Type by digit, role by search (the top result is the one), Enter; the next part opens.
+  // + asks both: a digit for the type, a search and Enter for the role. The next part opens.
+  await press('+');
+  await expect(typeStep('ذَهَبْ')).toBeVisible();
   await press('2');
   await expect(role('ذَهَبْ')).toBeVisible();
   await press('Enter'); // فعل is the top role for a verb here
@@ -99,9 +101,9 @@ test('keyboard only: the practice sentence to Complete', async ({ page: p }) => 
   await expect(role('البَيْتِ').getByRole('combobox')).toBeFocused();
   await type('maj');
   await press('Enter');
-  // المَسْجِدِ is labelled like البَيْتِ: Esc closes إِلَى's menu, w moves on, . repeats the last
-  // labelling there and moves to the next part that needs it (إِلَى, wrapping round), where 3
-  // sets حرف and opens its role menu.
+  // المَسْجِدِ is labelled like البَيْتِ: Esc closes إِلَى's menu and ends Ask both. w moves on,
+  // . repeats the last labelling there and wraps back to إِلَى. Now 3 alone finishes the part;
+  // r opens its role menu.
   await expect(typeStep('إِلَى')).toBeVisible();
   await press('Escape');
   await expect(tile(p, 'إِلَى')).toBeFocused();
@@ -109,6 +111,9 @@ test('keyboard only: the practice sentence to Complete', async ({ page: p }) => 
   await expect(tile(p, 'المَسْجِدِ')).toHaveAttribute('aria-label', 'المَسْجِدِ, اسم, مجرور');
   await expect(tile(p, 'إِلَى')).toBeFocused();
   await press('3');
+  await expect(tile(p, 'إِلَى')).toHaveAttribute('aria-label', 'إِلَى, حرف');
+  await expect(p.getByText('6 of 6 parts labelled')).toBeVisible();
+  await press('r');
   await expect(role('إِلَى').getByRole('combobox')).toBeFocused();
   await type('jar');
   await press('Enter');
@@ -199,12 +204,15 @@ test('pointer only: the practice sentence to Complete', async ({ page: p }) => {
   await p.goto('/preview/blank');
   await expect(p.getByText('Not started')).toBeVisible();
 
-  // Split: the word's type step offers "Split into parts"; Make part cuts the preselected last
-  // letter; closing the split opens the type step on the first new part.
+  // Split from the label menu. Make part cuts the preselected last letter; closing the split
+  // opens the first new part's menu, where Ask both starts the full analysis.
   await click(tile(p, 'ذَهَبْتُ'));
-  await click(d().getByRole('button', { name: /Split into parts/ }));
+  await click(
+    open(p, /^Choose the label of ذَهَبْتُ$/).getByRole('button', { name: 'Split', exact: true }),
+  );
   await click(p.getByRole('button', { name: /Make part/ }));
   await click(p.getByRole('button', { name: 'Close split' }));
+  await click(open(p, /^Choose the label of ذَهَبْ$/).getByRole('switch', { name: 'Ask both' }));
 
   await label('ذَهَبْ', 'فعل', 'فعل');
   await label('تُ', 'اسم', 'فاعل');

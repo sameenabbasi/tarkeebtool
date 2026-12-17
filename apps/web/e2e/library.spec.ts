@@ -63,10 +63,12 @@ test('Library → Qiṣaṣ → contents → another book → Library → vocab 
   await expect(p).toHaveURL(/\/books\/qisas\/39$/);
   await expect(contentsButton(p)).toHaveAccessibleName(/Sentence 4 of 17$/);
 
-  // Work on a sentence shows on its square: started, and where you are.
+  // Giving إبراهيم a word type is enough to mark the current sentence as started.
   await tile(p, 'إبراهيم').click();
-  await p.getByRole('dialog').getByRole('button', { name: 'اسم noun', exact: true }).click();
-  await p.getByRole('dialog').getByRole('option', { name: 'مجرور', exact: true }).click();
+  await p
+    .getByRole('dialog', { name: 'Choose the label of إبراهيم' })
+    .getByRole('option', { name: 'اسم, word type', exact: true })
+    .click();
   await p.keyboard.press('Escape');
   await expect(p.getByText('Saved', { exact: true })).toBeVisible();
   await contentsButton(p).click();

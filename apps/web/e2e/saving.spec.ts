@@ -12,10 +12,14 @@ const tile = (p: Page, t: string) =>
 const TYPE = { اسم: 'اسم noun', فعل: 'فعل verb', حرف: 'حرف particle' } as const;
 
 async function label(p: Page, word: string, type: keyof typeof TYPE, role: string) {
-  await tile(p, word).click();
-  await p.getByRole('dialog').getByRole('button', { name: TYPE[type], exact: true }).click();
-  await p.getByRole('dialog').getByRole('option', { name: role, exact: true }).click();
-  await p.keyboard.press('Escape');
+  await p
+    .getByRole('dialog', { name: `Choose the type of ${word}`, exact: true })
+    .getByRole('button', { name: TYPE[type], exact: true })
+    .click();
+  await p
+    .getByRole('dialog', { name: `Choose the role of ${word}`, exact: true })
+    .getByRole('option', { name: role, exact: true })
+    .click();
 }
 
 async function saveNote(p: Page, word: string, fields: Record<string, string>) {
@@ -35,9 +39,14 @@ test('edits are saved, notes reach all three banks, and Remove can be undone', a
   await p.goto('/books/practice-sentences/1');
   await expect(p.getByText('Not started')).toBeVisible();
 
+  // Ask both records a type and a role for each word we want to save to a bank.
+  await tile(p, 'ذَهَبْتُ').click();
+  await p.getByRole('switch', { name: 'Ask both' }).click();
   await label(p, 'ذَهَبْتُ', 'فعل', 'فعل');
+  await tile(p, 'إِلَى').click();
   await label(p, 'إِلَى', 'حرف', 'حرف جر');
   await label(p, 'المَسْجِدِ', 'اسم', 'مجرور');
+  await p.keyboard.press('Escape');
   await expect(p.getByText('Saved', { exact: true })).toBeVisible();
 
   // Reload: the labels came back from the database.
@@ -45,12 +54,19 @@ test('edits are saved, notes reach all three banks, and Remove can be undone', a
   await expect(p.getByText('3 of 5 parts labelled')).toBeVisible();
   await expect(host(p).getByRole('button', { name: 'Role for المَسْجِدِ: مجرور' })).toBeVisible();
 
-  // The edit history was saved too (spec §13.1): undo and redo still work after the reload.
+  // The edit history was saved too (spec §13.1). Undo the role: the type still counts as a
+  // label. Undo the type as well and the part no longer counts. Redo restores each in turn.
   await expect(p.getByRole('button', { name: 'Undo' })).toBeEnabled();
+  await p.keyboard.press('Control+z');
+  await expect(tile(p, 'المَسْجِدِ')).toHaveAccessibleName('المَسْجِدِ, اسم');
+  await expect(p.getByText('3 of 5 parts labelled')).toBeVisible();
   await p.keyboard.press('Control+z');
   await expect(p.getByText('2 of 5 parts labelled')).toBeVisible();
   await p.keyboard.press('Control+Shift+z');
   await expect(p.getByText('3 of 5 parts labelled')).toBeVisible();
+  await expect(tile(p, 'المَسْجِدِ')).toHaveAccessibleName('المَسْجِدِ, اسم');
+  await p.keyboard.press('Control+Shift+z');
+  await expect(tile(p, 'المَسْجِدِ')).toHaveAccessibleName('المَسْجِدِ, اسم, مجرور');
   await expect(p.getByText('Saved', { exact: true })).toBeVisible();
   await p.reload();
   await expect(p.getByText('3 of 5 parts labelled')).toBeVisible();

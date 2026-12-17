@@ -20,10 +20,10 @@ test('drag a part onto a group to move it there; Undo puts it back', async ({ pa
   await expect(talib).toHaveAccessibleName(/فاعل/);
 
   await dragTo(p, talib, idafa, process.env.SHOTS && `${process.env.SHOTS}/drag.png`);
-  // Now inside the iḍāfa, with its old role cleared; no popover opened by the drop.
-  await expect(talib).not.toHaveAccessibleName(/فاعل/);
+  // Inside the iḍāfa it keeps its type but loses its role. No empty chip or popover appears.
+  await expect(talib).toHaveAccessibleName('الطَّالِبُ, اسم');
   await expect(p.getByRole('dialog')).toHaveCount(0);
-  await expect(host.getByRole('button', { name: 'Role for الطَّالِبُ: not set' })).toBeVisible();
+  await expect(host.getByRole('button', { name: /^Role for الطَّالِبُ:/ })).toHaveCount(0);
 
   await p.keyboard.press('Control+z');
   await expect(talib).toHaveAccessibleName(/فاعل/);

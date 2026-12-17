@@ -15,6 +15,10 @@ const tile = (p: Page, t: string) =>
     .filter({ hasText: new RegExp(`^${t}$`) });
 const content = (p: Page, name: RegExp) =>
   p.locator('[data-sheet-content]:not([inert])').and(p.getByRole('dialog', { name }));
+const askBoth = (p: Page, word: string) =>
+  content(p, new RegExp(`^Choose the label of ${word}$`))
+    .getByRole('switch', { name: 'Ask both' })
+    .tap();
 const frame = (p: Page) => p.locator('[data-sheet]:not([data-modal])');
 const actionBar = (p: Page) => p.locator('[data-action-bar]');
 const TYPE = { اسم: 'اسم noun', فعل: 'فعل verb', حرف: 'حرف particle' } as const;
@@ -67,11 +71,11 @@ test('the screen is a touch screen (the touch rules apply)', async ({ page }) =>
 
 test('a tap opens the sheet; ×, a drag down and Back close it', async ({ page: p }) => {
   await open(p, '/preview/blank');
-  const typeStep = content(p, /^Choose the type of ذَهَبْتُ$/);
+  const labelStep = content(p, /^Choose the label of ذَهَبْتُ$/);
 
   // A tap: the sheet rises over the action bar, which slides away (§2a.7).
   await tile(p, 'ذَهَبْتُ').tap();
-  await expect(typeStep).toBeVisible();
+  await expect(labelStep).toBeVisible();
   await expect(actionBar(p)).toHaveAttribute('data-hidden', 'true');
   // At the bottom of the screen, full width, once it has slid up.
   await settle(p);
@@ -80,13 +84,13 @@ test('a tap opens the sheet; ×, a drag down and Back close it', async ({ page: 
   expect(Math.round((box?.y ?? 0) + (box?.height ?? 0))).toBe(vp.height);
   expect(Math.round(box?.width ?? 0)).toBe(vp.width);
   // ×
-  await typeStep.getByRole('button', { name: 'Close' }).tap();
+  await labelStep.getByRole('button', { name: 'Close' }).tap();
   await expect(frame(p)).toHaveCount(0);
   await expect(actionBar(p)).not.toHaveAttribute('data-hidden');
 
   // A short drag snaps back; past a third of its height it closes.
   await tile(p, 'ذَهَبْتُ').tap();
-  await expect(typeStep).toBeVisible();
+  await expect(labelStep).toBeVisible();
   await settle(p);
   const grip = frame(p).locator('[data-sheet-drag]').first();
   const g = await grip.boundingBox();
@@ -104,7 +108,7 @@ test('a tap opens the sheet; ×, a drag down and Back close it', async ({ page: 
   await p.waitForTimeout(40);
   await p.mouse.up();
   await settle(p);
-  await expect(typeStep).toBeVisible();
+  await expect(labelStep).toBeVisible();
   expect(Math.round((await frame(p).boundingBox())?.height ?? 0)).toBe(Math.round(h));
   await p.mouse.move(x, y);
   await p.mouse.down();
@@ -114,7 +118,7 @@ test('a tap opens the sheet; ×, a drag down and Back close it', async ({ page: 
 
   // The phone's Back closes it like Esc, and the page stays.
   await tile(p, 'ذَهَبْتُ').tap();
-  await expect(typeStep).toBeVisible();
+  await expect(labelStep).toBeVisible();
   const url = p.url();
   await p.goBack();
   await expect(frame(p)).toHaveCount(0);
@@ -122,8 +126,8 @@ test('a tap opens the sheet; ×, a drag down and Back close it', async ({ page: 
   await expect(host(p)).toBeVisible();
   // Closing it with × leaves no extra page in history: Back now leaves the page as it should.
   await tile(p, 'ذَهَبْتُ').tap();
-  await expect(typeStep).toBeVisible();
-  await typeStep.getByRole('button', { name: 'Close' }).tap();
+  await expect(labelStep).toBeVisible();
+  await labelStep.getByRole('button', { name: 'Close' }).tap();
   await expect(frame(p)).toHaveCount(0);
   await p.waitForTimeout(200);
   expect(
@@ -137,8 +141,27 @@ test('touch: no key chips, the search waits for a tap, every control is 44 × 44
   await open(p, '/preview/blank');
   expect(await visibleKeys(p)).toBe(0);
 
-  // The type step (frame B): three buttons and Split, no key chips.
+  // The label menu waits for a tap before bringing up the keyboard. Its footer stays in reach
+  // even at the bottom of the list of roles.
   await tile(p, 'ذَهَبْتُ').tap();
+  const labelStep = content(p, /^Choose the label of ذَهَبْتُ$/);
+  await expect(labelStep).toBeVisible();
+  await settle(p);
+  expect(await visibleKeys(p)).toBe(0);
+  expect(await smallTargets(p)).toEqual([]);
+  const search = labelStep.getByRole('combobox', { name: 'Search roles and word types' });
+  await expect(search).not.toBeFocused();
+  const both = labelStep.getByRole('switch', { name: 'Ask both' });
+  await expect(both).toBeInViewport();
+  await search.tap();
+  await expect(search).toBeFocused();
+  await labelStep.getByRole('option').last().scrollIntoViewIfNeeded();
+  await expect(labelStep.getByRole('button', { name: 'Split', exact: true })).toBeInViewport();
+  await expect(both).toBeInViewport();
+  await expect(labelStep.getByRole('button', { name: 'Leave out' })).toBeInViewport();
+
+  // Ask both opens the type step (frame B): three buttons and Split, no key chips.
+  await both.tap();
   const typeStep = content(p, /^Choose the type of ذَهَبْتُ$/);
   await expect(typeStep).toBeVisible();
   await settle(p);
@@ -180,8 +203,8 @@ test('split by taps: the first letter, then the last; Make part goes straight on
 }) => {
   await open(p, '/preview/blank');
   await tile(p, 'ذَهَبْتُ').tap();
-  await content(p, /^Choose the type of ذَهَبْتُ$/)
-    .getByRole('button', { name: 'Split the word into parts' })
+  await content(p, /^Choose the label of ذَهَبْتُ$/)
+    .getByRole('button', { name: 'Split', exact: true })
     .tap();
   const split = content(p, /^Split ذَهَبْتُ into parts$/);
   const keys = split.locator('button[aria-pressed]');
@@ -203,16 +226,38 @@ test('split by taps: the first letter, then the last; Make part goes straight on
   await keys.nth(2).tap();
   await expect(split).toContainText('3 letters');
   await split.getByRole('button', { name: 'Make part' }).tap();
-  // No Done: the type step of the word's first part, in the same sheet.
+  // No Done: the label menu of the word's first part, in the same sheet.
+  const first = content(p, /^Choose the label of ذَهَبْ$/);
+  await expect(first.getByRole('button', { name: 'Split', exact: true })).toBeVisible();
+  await expect(tile(p, 'تُ')).toBeVisible();
+  // In the type step, Split is offered on the three letters of ذَهَبْ but not on the single تُ.
+  await askBoth(p, 'ذَهَبْ');
   const typeStep = content(p, /^Choose the type of ذَهَبْ$/);
   await expect(typeStep).toBeVisible();
-  await expect(tile(p, 'تُ')).toBeVisible();
-  // ذَهَبْ has three letters: Split is still offered (a third part costs one more tap); تُ has one.
   await expect(typeStep.getByRole('button', { name: 'Split the word into parts' })).toBeVisible();
   await tile(p, 'تُ').tap();
   const second = content(p, /^Choose the type of تُ$/);
   await expect(second).toBeVisible();
   await expect(second.getByRole('button', { name: 'Split the word into parts' })).toHaveCount(0);
+});
+
+test('a word type, a role and Leave out each finish a part in one tap', async ({ page: p }) => {
+  await open(p, '/preview/split');
+  await tile(p, 'ذَهَبْ').tap();
+  await content(p, /^Choose the label of ذَهَبْ$/)
+    .getByRole('option', { name: 'فعل, word type', exact: true })
+    .tap();
+  await expect(tile(p, 'ذَهَبْ')).toHaveAttribute('aria-label', 'ذَهَبْ, فعل');
+  await content(p, /^Choose the label of تُ$/)
+    .getByRole('option', { name: 'فاعل, role', exact: true })
+    .tap();
+  await expect(tile(p, 'تُ')).toHaveAttribute('aria-label', 'تُ, فاعل');
+  await content(p, /^Choose the label of مِنَ$/)
+    .getByRole('button', { name: 'Leave out' })
+    .tap();
+  await expect(tile(p, 'مِنَ')).toHaveAttribute('aria-label', 'مِنَ, left out');
+  await expect(content(p, /^Choose the label of البَيْتِ$/)).toBeVisible();
+  await expect(p.getByText('3 of 6 parts', { exact: true })).toBeVisible();
 });
 
 test('the advance swaps the sheet in place; the cursor stays above it', async ({ page: p }) => {
@@ -227,6 +272,7 @@ test('the advance swaps the sheet in place; the cursor stays above it', async ({
   ];
   await tile(p, 'ذَهَبْ').tap();
   const sheetEl = await frame(p).elementHandle();
+  await askBoth(p, 'ذَهَبْ');
   for (const [i, [w, t, r]] of words.entries()) {
     const typeStep = content(p, new RegExp(`^Choose the type of ${w}$`));
     await expect(typeStep).toBeVisible();
@@ -255,6 +301,7 @@ test('the advance: the next content in 180 ms, faded in by 380 (timeline M1)', a
 }, info) => {
   await open(p, '/preview/split');
   await tile(p, 'ذَهَبْ').tap();
+  await askBoth(p, 'ذَهَبْ');
   await content(p, /^Choose the type of ذَهَبْ$/)
     .getByRole('button', { name: TYPE.فعل, exact: true })
     .tap();
@@ -369,6 +416,7 @@ test.describe('reduced motion', () => {
       requestAnimationFrame(look);
     });
     await tile(p, 'ذَهَبْ').tap();
+    await askBoth(p, 'ذَهَبْ');
     for (const [w, t, r] of [
       ['ذَهَبْ', 'فعل', 'فعل'],
       ['تُ', 'اسم', 'فاعل'],

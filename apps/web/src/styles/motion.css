@@ -194,7 +194,8 @@
   animation: m-sheet-side-out var(--dur-brisk) var(--ease-exit) both;
 }
 /* Dragged: the finger (then a transition from where it let go) moves it, not the keyframes. */
-[data-motion^="sheet"][data-drag] {
+[data-motion^="sheet"][data-drag],
+[data-motion^="sheet"][data-dragged][data-state="enter"] {
   animation: none;
 }
 /* The sheet's content while it is up: the advance swaps it in place (row 45, timeline M1): the

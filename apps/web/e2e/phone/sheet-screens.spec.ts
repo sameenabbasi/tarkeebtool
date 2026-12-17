@@ -23,6 +23,17 @@ async function shot(p: Page, name: string) {
   await p.screenshot({ path: `${process.env.SHOTS}/sheet-${name}.png` });
 }
 
+/** The first tap opens the label menu. Ask both takes it to the type step (frame B). */
+async function start(p: Page, word: string, width: number) {
+  await tile(p, word).tap();
+  const labelStep = menu(p, new RegExp(`^Choose the label of ${word}$`));
+  await expect(labelStep).toBeVisible();
+  await shot(p, `label-${width}`);
+  await labelStep.getByRole('switch', { name: 'Ask both' }).tap();
+  await expect(menu(p, new RegExp(`^Choose the type of ${word}$`))).toBeVisible();
+  await shot(p, `type-${width}`);
+}
+
 async function label(p: Page, word: string, t: keyof typeof TYPE, role: string) {
   await menu(p, new RegExp(`^Choose the type of ${word}$`))
     .getByRole('button', { name: TYPE[t], exact: true })
@@ -39,9 +50,7 @@ test('sheet screenshots', async ({ page: p }, info) => {
   // ---- a phone, upright
   await p.setViewportSize({ width: 390, height: 844 });
   await open(p, '/preview/blank');
-  await tile(p, 'ذَهَبْتُ').tap();
-  await expect(menu(p, /^Choose the type of ذَهَبْتُ$/)).toBeVisible();
-  await shot(p, 'type-390');
+  await start(p, 'ذَهَبْتُ', 390);
   await menu(p, /^Choose the type of ذَهَبْتُ$/)
     .getByRole('button', { name: 'Split the word into parts' })
     .tap();
@@ -115,9 +124,7 @@ test('sheet screenshots', async ({ page: p }, info) => {
   // ---- an iPad: the wide layout's popovers, by touch (no key chips)
   await p.setViewportSize({ width: 820, height: 1180 });
   await open(p, '/preview/split');
-  await tile(p, 'ذَهَبْ').tap();
-  await expect(menu(p, /^Choose the type of ذَهَبْ$/)).toBeVisible();
-  await shot(p, 'type-820');
+  await start(p, 'ذَهَبْ', 820);
   await menu(p, /^Choose the type of ذَهَبْ$/)
     .getByRole('button', { name: TYPE.فعل, exact: true })
     .tap();
@@ -126,9 +133,7 @@ test('sheet screenshots', async ({ page: p }, info) => {
   // ---- on its side: the side sheet beside the rail (frame M)
   await p.setViewportSize({ width: 844, height: 390 });
   await open(p, '/preview/split');
-  await tile(p, 'ذَهَبْ').tap();
-  await expect(menu(p, /^Choose the type of ذَهَبْ$/)).toBeVisible();
-  await shot(p, 'type-844');
+  await start(p, 'ذَهَبْ', 844);
   await menu(p, /^Choose the type of ذَهَبْ$/)
     .getByRole('button', { name: TYPE.فعل, exact: true })
     .tap();

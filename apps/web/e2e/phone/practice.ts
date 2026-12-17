@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 /**
  * The practice sentence ذَهَبْتُ مِنَ البَيْتِ إِلَى المَسْجِدِ from /preview/blank to Complete by taps
- * only, as the prototype on the canvas does it (docs/HANDOFF-mobile.md §1): split ذَهَبْتُ by the
+ * only (docs/HANDOFF-mobile.md §1): turn on Ask both for the full analysis, split ذَهَبْتُ by the
  * type sheet's Split (the last letter is marked, Make part goes straight on); each part's type,
  * then its role, the next part's sheet coming up by itself; Group in the action bar, two words,
  * Group them, جار ومجرور, متعلِّق (twice); then the sentence's label, جملة فعلية, جملة ابتدائية.
@@ -58,9 +58,10 @@ export async function practice(p: Page, tap: (l: Locator) => Promise<void>) {
 
   await expect(p.getByText('Not started')).toBeVisible();
 
-  // Split: the type sheet offers it; the last letter is marked, so Make part cuts تُ off and goes
-  // straight on to ذَهَبْ's type.
+  // Ask both stays on through the split: Make part cuts the marked تُ off and goes straight on
+  // to ذَهَبْ's type.
   await tap(tile(p, 'ذَهَبْتُ'));
+  await tap(sheet(p, /^Choose the label of ذَهَبْتُ$/).getByRole('switch', { name: 'Ask both' }));
   await tap(
     sheet(p, /^Choose the type of ذَهَبْتُ$/).getByRole('button', {
       name: 'Split the word into parts',

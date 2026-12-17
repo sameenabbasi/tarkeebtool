@@ -38,8 +38,10 @@ test('create an account, sign out and sign back in; a new learner starts with no
   await p.goto('/books/practice-sentences/1');
   await expect(p.getByText('Not started')).toBeVisible();
   await tile(p, 'المَسْجِدِ').click();
-  await p.getByRole('dialog').getByRole('button', { name: 'اسم noun', exact: true }).click();
-  await p.getByRole('dialog').getByRole('option', { name: 'مجرور', exact: true }).click();
+  await p
+    .getByRole('dialog', { name: 'Choose the label of المَسْجِدِ' })
+    .getByRole('option', { name: 'مجرور, role', exact: true })
+    .click();
   await p.keyboard.press('Escape');
   await p.getByRole('button', { name: 'Settings' }).click();
   const settings = p.getByRole('dialog', { name: 'Settings' });
@@ -58,4 +60,5 @@ test('create an account, sign out and sign back in; a new learner starts with no
   await signIn.getByRole('button', { name: 'Sign in' }).click();
   await expect(p).toHaveURL(/\/books\/practice-sentences\/1$/);
   await expect(p.getByText('1 of 5 parts labelled')).toBeVisible();
+  await expect(tile(p, 'المَسْجِدِ')).toHaveAccessibleName('المَسْجِدِ, مجرور');
 });

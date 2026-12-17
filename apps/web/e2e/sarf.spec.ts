@@ -25,9 +25,10 @@ const pill = (p: Page) => p.getByRole('status').filter({ hasText: 'WORD FORMS' }
 const focusedRole = (p: Page) =>
   p.evaluate(() => document.activeElement?.getAttribute('role') ?? document.activeElement?.tagName);
 
-/** ذَهَبْ as a plain فعل (no tense yet) and تُ as اسم فاعل, by the labelling flow's clicks. */
+/** Ask both: ذَهَبْ gets فعل for both labels (no tense yet), and تُ gets اسم and فاعل. */
 async function labelTwo(p: Page) {
   await tile(p, 'ذَهَبْ').click();
+  await live(p).getByRole('switch', { name: 'Ask both' }).click();
   await live(p).getByRole('button', { name: 'فعل verb', exact: true }).click();
   await live(p).getByRole('option', { name: 'فعل', exact: true }).click();
   await expect(live(p).and(p.getByRole('dialog', { name: 'Choose the type of تُ' }))).toBeVisible();
@@ -135,14 +136,14 @@ test('Esc stops the advance first, then the pass; the toggle; t never over the l
   await expect(anyCard(p)).toHaveCount(0);
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
 
-  // t does nothing while the label popover is open; the labelling flow is untouched.
+  // In the label menu, t goes into the search field instead of starting the pass.
   await tile(p, 'مِنَ').click();
-  const typeStep = live(p).and(p.getByRole('dialog', { name: 'Choose the type of مِنَ' }));
-  await expect(typeStep).toBeVisible();
+  const label = live(p).and(p.getByRole('dialog', { name: 'Choose the label of مِنَ' }));
+  await expect(label).toBeVisible();
   await p.keyboard.press('t');
-  await p.waitForTimeout(300);
+  await expect(label.getByRole('combobox')).toHaveValue('t');
   await expect(anyCard(p)).toHaveCount(0);
-  await expect(typeStep).toBeVisible();
+  await expect(label).toBeVisible();
 });
 
 test("a noun's rows: More… numbers, Diptote brings its Cause, Other kinds… searches", async ({

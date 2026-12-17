@@ -66,10 +66,18 @@ test('a label menu is a non-modal dialog named for its step; the diagram stays r
 }) => {
   await open(p, '/preview/blank');
   await tile(p, 'ذَهَبْتُ').tap();
+  const labelStep = sheetContent(p, /^Choose the label of ذَهَبْتُ$/);
+  await expect(labelStep).toBeVisible();
+  await expect(labelStep).toHaveAttribute('aria-modal', 'false');
+  // The same Arabic word can be either kind: a screen reader has to tell them apart.
+  await expect(
+    labelStep.getByRole('option', { name: 'فعل, word type', exact: true }),
+  ).toBeVisible();
+  await expect(labelStep.getByRole('option', { name: 'فعل, role', exact: true })).toBeVisible();
+  await labelStep.getByRole('switch', { name: 'Ask both' }).tap();
   const typeStep = sheetContent(p, /^Choose the type of ذَهَبْتُ$/);
   await expect(typeStep).toBeVisible();
-  const dialog = p.getByRole('dialog', { name: 'Choose the type of ذَهَبْتُ' });
-  await expect(dialog).not.toHaveAttribute('aria-modal', 'true');
+  await expect(typeStep).toHaveAttribute('aria-modal', 'false');
   // Rule 11 of the label flow: the diagram is still there for a screen reader too.
   await expect(tile(p, 'مِنَ')).toBeVisible();
   const tree = await p.locator('body').ariaSnapshot();

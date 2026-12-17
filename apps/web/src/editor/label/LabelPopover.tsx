@@ -5,6 +5,7 @@ import {
   flip,
   offset,
   shift,
+  size,
   useFloating,
 } from '@floating-ui/react';
 import { G, nextUnlabelled, type Part, partOf, type View } from '@tarkeeb/core';
@@ -95,6 +96,14 @@ export function LabelPopover({ view: docView }: LabelPopoverProps) {
       flip({ padding: G.labelPopover.viewportPadding }),
       shift({
         boundary: document.querySelector('[data-testid="diagram-host"]') ?? undefined,
+      }),
+      // Taller than the room under (or over) the word (an iPad on its side): the options scroll,
+      // the header, the search field and the footer stay.
+      size({
+        padding: G.labelPopover.viewportPadding,
+        apply({ availableHeight, elements }) {
+          elements.floating.style.setProperty('--label-room', `${Math.floor(availableHeight)}px`);
+        },
       }),
       arrow({ element: caretRef }),
     ],

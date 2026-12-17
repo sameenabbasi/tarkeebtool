@@ -71,8 +71,8 @@ test.describe('at 390 px', () => {
 
   test('after each advance the cursor is wholly inside the scroller', async ({ page: p }) => {
     await open(p, '/preview/split');
-    // [part, type, role]: answered by taps in the sheet (phase 4; on touch its search waits for
-    // a tap, so keys typed would go nowhere).
+    // Ask both for each part's type and role. Answer by taps in the sheet: on touch the search
+    // waits for a tap, so keys typed would go nowhere.
     const plan: [string, string, string][] = [
       ['ذَهَبْ', 'فعل verb', 'فعل'],
       ['تُ', 'اسم noun', 'فاعل'],
@@ -82,6 +82,10 @@ test.describe('at 390 px', () => {
       ['المَسْجِدِ', 'اسم noun', 'مجرور'],
     ];
     await tile(p, 'ذَهَبْ').tap();
+    await live(p)
+      .and(p.getByRole('dialog', { name: 'Choose the label of ذَهَبْ' }))
+      .getByRole('switch', { name: 'Ask both' })
+      .tap();
     for (const [word, type, role] of plan) {
       const typeStep = live(p).and(p.getByRole('dialog', { name: `Choose the type of ${word}` }));
       await expect(typeStep).toBeVisible();

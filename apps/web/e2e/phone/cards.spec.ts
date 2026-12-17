@@ -238,9 +238,13 @@ test('the keyboard: the sheet and the focused field above it, the action bar awa
   await expect(sheet).toHaveCount(0);
   await expect(actionBar(p)).not.toHaveAttribute('data-hidden');
 
-  // The label flow's sheet: the role step's search, tapped.
+  // In the label sheet, turn on Ask both to reach the role step's search.
   await open(p, '/preview/split');
   await tile(p, 'ذَهَبْ').tap();
+  await p
+    .getByRole('dialog', { name: 'Choose the label of ذَهَبْ' })
+    .getByRole('switch', { name: 'Ask both' })
+    .tap();
   await p
     .getByRole('dialog', { name: 'Choose the type of ذَهَبْ' })
     .getByRole('button', { name: 'فعل verb' })

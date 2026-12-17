@@ -114,6 +114,8 @@ test(`the advance with the CPU ${RATE}× slower`, async ({ page: p }, info) => {
   await tile(p, 'ذَهَبْ').tap();
   const step = (name: string) =>
     p.locator('[data-sheet-content]:not([inert])').and(p.getByRole('dialog', { name }));
+  // As in the practice sentence, time the advance from a role to the next part's type.
+  await step('Choose the label of ذَهَبْ').getByRole('switch', { name: 'Ask both' }).tap();
   await step('Choose the type of ذَهَبْ').getByRole('button', { name: 'فعل verb', exact: true }).tap();
   const roleStep = step('Choose the role of ذَهَبْ');
   await expect(roleStep).toBeVisible();

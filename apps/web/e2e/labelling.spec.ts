@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
-// The labelling flow (docs/HANDOFF-labelling-flow.md §3, §7; v2 · A · Vim), on /preview/split:
-// the sample sentence split into its six parts, nothing labelled, nothing saved.
+// The labelling flow (docs/labelling-flow-v3.md §7), on /preview/split: the sample sentence
+// split into its six parts, nothing labelled, nothing saved.
 const host = (p: Page) => p.getByTestId('diagram-host');
 const tile = (p: Page, t: string) =>
   host(p)
@@ -9,14 +9,20 @@ const tile = (p: Page, t: string) =>
     .filter({ hasText: new RegExp(`^${t}$`) });
 /** A popover that is open (one playing its exit is inert). */
 const live = (p: Page) => p.locator('[role="dialog"]:not([inert])');
-const dialog = (p: Page, step: 'type' | 'role', word: string) =>
-  live(p).and(p.getByRole('dialog', { name: `Choose the ${step} of ${word}` }));
+const dialog = (p: Page, step: 'label' | 'type' | 'role', word: string) =>
+  live(p).and(p.getByRole('dialog', { name: `Choose the ${step} of ${word}`, exact: true }));
 const TYPE = { اسم: 'اسم noun', فعل: 'فعل verb', حرف: 'حرف particle' } as const;
 const pickType = (p: Page, t: keyof typeof TYPE) =>
   live(p).getByRole('button', { name: TYPE[t], exact: true }).click();
-const pickRole = (p: Page, r: string) =>
-  live(p).getByRole('option', { name: r, exact: true }).click();
+const pickOption = (p: Page, name: string) =>
+  live(p).getByRole('option', { name, exact: true }).click();
 const liveRegion = (p: Page) => p.locator('[aria-live="polite"]').last();
+
+/** Ask for each part's type, then its role, until the menu closes. */
+async function askBoth(p: Page, word: string) {
+  await tile(p, word).click();
+  await dialog(p, 'label', word).getByRole('switch', { name: 'Ask both' }).click();
+}
 
 /** [part, type, role, the part that opens next] in reading order. */
 const PLAN: [string, keyof typeof TYPE, string, string | null][] = [
@@ -29,12 +35,14 @@ const PLAN: [string, keyof typeof TYPE, string, string | null][] = [
 ];
 
 async function labelAll(p: Page) {
-  await tile(p, 'ذَهَبْ').click();
-  for (const [, type, role, next] of PLAN) {
+  await askBoth(p, 'ذَهَبْ');
+  for (const [word, type, role, next] of PLAN) {
     await pickType(p, type);
-    await pickRole(p, role);
-    // Doherty: the next part's menu is readable within 400 ms of the answer (§5e C).
+    await pickOption(p, role);
+    // The next part's menu is readable within 400 ms of the answer (HANDOFF-labelling-flow §5e C).
     if (next) await expect(dialog(p, 'type', next)).toBeVisible({ timeout: 400 });
+    // The type alone counts towards progress, so check the tile for both halves.
+    await expect(tile(p, word)).toHaveAttribute('aria-label', `${word}, ${type}, ${role}`);
   }
   await expect(live(p)).toHaveCount(0);
 }
@@ -47,7 +55,7 @@ test.beforeEach(async ({ page: p }) => {
   await expect(tile(p, 'ذَهَبْ')).toBeVisible();
 });
 
-test('1 · the sentence is labelled in 13 clicks, each next part opening by itself', async ({
+test('1 · Ask both labels the sentence in 14 clicks, each next part opening by itself', async ({
   page: p,
 }) => {
   await labelAll(p);
@@ -73,7 +81,7 @@ test("2 · the i'rab grows with the labels, one line per labelled part", async (
 
 test('3 · Esc closes the popover and returns focus to the part', async ({ page: p }) => {
   await tile(p, 'مِنَ').click();
-  await expect(dialog(p, 'type', 'مِنَ')).toBeVisible();
+  await expect(dialog(p, 'label', 'مِنَ')).toBeVisible();
   await p.keyboard.press('Escape');
   await expect(live(p)).toHaveCount(0);
   await expect(tile(p, 'مِنَ')).toHaveAttribute('aria-label', 'مِنَ');
@@ -81,7 +89,7 @@ test('3 · Esc closes the popover and returns focus to the part', async ({ page:
 });
 
 test('4 · Back (or Backspace in the empty field) returns to the type step', async ({ page: p }) => {
-  await tile(p, 'ذَهَبْ').click();
+  await askBoth(p, 'ذَهَبْ');
   await pickType(p, 'فعل');
   await expect(dialog(p, 'role', 'ذَهَبْ')).toBeVisible();
   await p.getByRole('button', { name: 'Back to the type' }).click();
@@ -93,17 +101,23 @@ test('4 · Back (or Backspace in the empty field) returns to the type step', asy
   await expect(dialog(p, 'type', 'ذَهَبْ')).toBeVisible();
 });
 
-test('5 · a labelled part only selects; its role chip (or r) reopens the role step', async ({
+test('5 · a second click edits a labelled part; its chip or r opens just the role', async ({
   page: p,
 }) => {
   await tile(p, 'ذَهَبْ').click();
-  await pickType(p, 'فعل');
-  await pickRole(p, 'فعل');
-  await expect(dialog(p, 'type', 'تُ')).toBeVisible();
+  await pickOption(p, 'فعل, role');
+  await expect(dialog(p, 'label', 'تُ')).toBeVisible();
+  await expect(tile(p, 'ذَهَبْ')).toHaveAttribute('aria-label', 'ذَهَبْ, فعل');
   await p.keyboard.press('Escape');
+  // The first click only selects. On the second, the role, not the word type, is current.
   await tile(p, 'ذَهَبْ').click();
   await expect(live(p)).toHaveCount(0);
   await expect(tile(p, 'ذَهَبْ')).toHaveAttribute('aria-pressed', 'true');
+  await tile(p, 'ذَهَبْ').click();
+  await expect(
+    dialog(p, 'label', 'ذَهَبْ').getByRole('option', { name: 'فعل, role, current', exact: true }),
+  ).toBeVisible();
+  await p.keyboard.press('Escape');
   await host(p).getByRole('button', { name: 'Role for ذَهَبْ: فعل' }).click();
   await expect(dialog(p, 'role', 'ذَهَبْ')).toBeVisible();
   await p.keyboard.press('Escape');
@@ -115,13 +129,15 @@ test('5 · a labelled part only selects; its role chip (or r) reopens the role s
 test('6 · undo removes the role, keeps the type, closes the popover and keeps focus', async ({
   page: p,
 }) => {
-  await tile(p, 'ذَهَبْ').click();
+  await askBoth(p, 'ذَهَبْ');
   await pickType(p, 'فعل');
-  await pickRole(p, 'فعل');
+  await pickOption(p, 'فعل');
   await expect(dialog(p, 'type', 'تُ')).toBeVisible();
   await p.keyboard.press('Control+z');
   await expect(live(p)).toHaveCount(0);
   await expect(tile(p, 'ذَهَبْ')).toHaveAttribute('aria-label', 'ذَهَبْ, فعل');
+  await expect(host(p).getByRole('button', { name: 'Role for ذَهَبْ: فعل' })).toHaveCount(0);
+  await expect(p.getByText('1 of 6 parts labelled')).toBeVisible();
   await expect(host(p).locator('[data-nav]:focus')).toHaveCount(1);
   // u is undo too (the type goes); Ctrl+R redoes it.
   await p.keyboard.press('u');
@@ -132,21 +148,22 @@ test('6 · undo removes the role, keeps the type, closes the popover and keeps f
 
 test('7 · a click during the advance wins over the advance', async ({ page: p }) => {
   await tile(p, 'ذَهَبْ').click();
-  await pickType(p, 'فعل');
-  await pickRole(p, 'فعل');
+  await pickOption(p, 'فعل, word type');
   // Forced: the click must land inside the 180 ms advance, without waiting for animations to settle.
   await tile(p, 'مِنَ').click({ timeout: 150, force: true });
-  await expect(dialog(p, 'type', 'مِنَ')).toBeVisible();
+  await expect(dialog(p, 'label', 'مِنَ')).toBeVisible();
   await p.waitForTimeout(400);
-  await expect(dialog(p, 'type', 'مِنَ')).toBeVisible();
-  await expect(dialog(p, 'type', 'تُ')).toHaveCount(0);
+  await expect(dialog(p, 'label', 'مِنَ')).toBeVisible();
+  await expect(dialog(p, 'label', 'تُ')).toHaveCount(0);
 });
 
 test('8 · the whole sentence is labelled from the keyboard, search first', async ({ page: p }) => {
-  // n puts the cursor on the first part that needs a label; Enter opens it.
+  // n puts the cursor on the first part that needs a label; Enter opens it, + asks both.
   await p.keyboard.press('n');
   await expect(tile(p, 'ذَهَبْ')).toBeFocused();
   await p.keyboard.press('Enter');
+  await expect(dialog(p, 'label', 'ذَهَبْ').getByRole('combobox')).toBeFocused();
+  await p.keyboard.press('+');
   // [part, type key, a search for its role] — transliteration, English or Arabic.
   const steps: [string, string, string, RegExp][] = [
     ['ذَهَبْ', '2', 'fiil', /^فعل/],
@@ -174,7 +191,7 @@ test('8 · the whole sentence is labelled from the keyboard, search first', asyn
 test('9 · reduced motion: fades only, instant close, instant advance', async ({ page: p }) => {
   await p.emulateMedia({ reducedMotion: 'reduce' });
   await tile(p, 'ذَهَبْ').click();
-  const d = dialog(p, 'type', 'ذَهَبْ');
+  const d = dialog(p, 'label', 'ذَهَبْ');
   await expect(d).toBeVisible();
   const anim = await d.evaluate((el) => {
     const cs = getComputedStyle(el);
@@ -184,19 +201,18 @@ test('9 · reduced motion: fades only, instant close, instant advance', async ({
   await p.keyboard.press('Escape');
   await expect(p.getByRole('dialog')).toHaveCount(0, { timeout: 50 });
   await tile(p, 'ذَهَبْ').click();
-  await pickType(p, 'فعل');
-  await pickRole(p, 'فعل');
-  await expect(dialog(p, 'type', 'تُ')).toBeVisible({ timeout: 150 });
+  await pickOption(p, 'فعل, role');
+  await expect(dialog(p, 'label', 'تُ')).toBeVisible({ timeout: 150 });
 });
 
-test('10 · screenshots of frames A, B and C', async ({ page: p }) => {
-  await tile(p, 'ذَهَبْ').click();
+test('10 · Ask both: screenshots of frames A, B and C', async ({ page: p }) => {
+  await askBoth(p, 'ذَهَبْ');
   await p.waitForTimeout(300);
   await p.screenshot({ path: 'test-results/flow-A-type.png' });
   await pickType(p, 'فعل');
   await p.waitForTimeout(450);
   await p.screenshot({ path: 'test-results/flow-B-role.png' });
-  await pickRole(p, 'فعل');
+  await pickOption(p, 'فعل');
   await p.waitForTimeout(450);
   await p.screenshot({ path: 'test-results/flow-C-next.png' });
 });
@@ -204,7 +220,7 @@ test('10 · screenshots of frames A, B and C', async ({ page: p }) => {
 test('11 · search first: the highlight moves, digits pick, focus stays in the field', async ({
   page: p,
 }) => {
-  await tile(p, 'تُ').click();
+  await askBoth(p, 'تُ');
   await p.keyboard.press('1');
   const d = dialog(p, 'role', 'تُ');
   const field = d.getByRole('combobox');
@@ -234,8 +250,7 @@ test('12 · Esc during the advance only cancels it: the part stays selected and 
   page: p,
 }) => {
   await tile(p, 'ذَهَبْ').click();
-  await pickType(p, 'فعل');
-  await pickRole(p, 'فعل');
+  await pickOption(p, 'فعل, role');
   await p.keyboard.press('Escape');
   await p.waitForTimeout(400);
   await expect(live(p)).toHaveCount(0);
@@ -246,9 +261,9 @@ test('12 · Esc during the advance only cancels it: the part stays selected and 
 test('13 · type-ahead: 1 2 3 during the advance act on the part that opens next', async ({
   page: p,
 }) => {
-  await tile(p, 'ذَهَبْ').click();
+  await askBoth(p, 'ذَهَبْ');
   await pickType(p, 'فعل');
-  await pickRole(p, 'فعل');
+  await pickOption(p, 'فعل');
   await p.keyboard.press('1'); // inside the 180 ms advance
   await expect(dialog(p, 'role', 'تُ').getByRole('combobox')).toBeFocused();
   await expect(tile(p, 'تُ')).toHaveAttribute('aria-label', 'تُ, اسم');
