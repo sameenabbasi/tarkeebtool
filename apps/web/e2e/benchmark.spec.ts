@@ -241,3 +241,73 @@ test('pointer only: the practice sentence to Complete', async ({ page: p }) => {
   await assertBuilt(p);
   report('pointer only', clicks, 'clicks');
 });
+
+/**
+ * The book's way (labelling flow v3, docs/tasheel-labelling.md): one label per box, as *Tasheel
+ * al-Nahw* writes the sentence: ذَهَبْ «فعل», تُ «فاعل», مِنَ and إِلَى «حرف جر» (their word type),
+ * البَيْتِ and المَسْجِدِ «مجرور»; then the same groups. Clicks only.
+ */
+test('pointer only, the book’s way: one label per part, to Complete', async ({ page: p }) => {
+  let clicks = 0;
+  const click = async (l: ReturnType<Page['locator']>) => {
+    clicks++;
+    await l.click();
+  };
+  const menu = (word: string) => open(p, new RegExp(`^Choose the label of ${word}$`));
+  const pick = async (word: string, name: string) => {
+    await expect(menu(word)).toBeVisible();
+    await click(menu(word).getByRole('option', { name, exact: true }));
+  };
+  const group = async (a: string, b: string) => {
+    await click(p.getByRole('button', { name: 'Group', exact: true }));
+    await click(tile(p, a));
+    await click(tile(p, b));
+    await click(p.getByRole('button', { name: 'Group them' }));
+    await click(
+      open(p, /^Choose the construction of the group/).getByRole('option', { name: 'جار ومجرور' }),
+    );
+    await click(
+      open(p, /^Choose the role of the group/).getByRole('option', { name: 'متعلِّق', exact: true }),
+    );
+  };
+
+  await p.goto('/preview/blank');
+  await expect(p.getByText('Not started')).toBeVisible();
+  await click(tile(p, 'ذَهَبْتُ'));
+  await click(menu('ذَهَبْتُ').getByRole('button', { name: 'Split', exact: true }));
+  await click(p.getByRole('button', { name: /Make part/ }));
+  await click(p.getByRole('button', { name: 'Close split' }));
+
+  await pick('ذَهَبْ', 'فعل, word type');
+  await pick('تُ', 'فاعل, role');
+  await expect(menu('مِنَ')).toBeVisible();
+  // A particle's word type is one search away: «حرف جر» as a word type (not the role).
+  await click(menu('مِنَ').getByRole('combobox'));
+  await p.keyboard.type('حرف جر');
+  await click(menu('مِنَ').getByRole('option', { name: 'حرف جر, word type', exact: true }));
+  await pick('البَيْتِ', 'مجرور, role');
+  await expect(menu('إِلَى')).toBeVisible();
+  await click(menu('إِلَى').getByRole('combobox'));
+  await p.keyboard.type('حرف جر');
+  await click(menu('إِلَى').getByRole('option', { name: 'حرف جر, word type', exact: true }));
+  await pick('المَسْجِدِ', 'مجرور, role');
+  await expect(p.getByText('6 of 6 parts labelled')).toBeVisible();
+
+  await group('إِلَى', 'المَسْجِدِ');
+  await group('مِنَ', 'البَيْتِ');
+  await click(groupLabel(p, /^Group التركيب؟/));
+  await click(
+    open(p, /^Choose the construction of the group ذَهَبْتُ/).getByRole('option', {
+      name: 'جملة فعلية',
+    }),
+  );
+  await click(
+    open(p, /^Choose the role of the group ذَهَبْتُ/).getByRole('option', {
+      name: 'جملة ابتدائية',
+    }),
+  );
+  await expect(status(p)).toBeVisible();
+  await expect(tile(p, 'مِنَ')).toHaveAttribute('aria-label', 'مِنَ, حرف جر');
+  await expect(tile(p, 'تُ')).toHaveAttribute('aria-label', 'تُ, فاعل');
+  report('pointer only, the book’s way', clicks, 'clicks (and 12 letters typed)');
+});
