@@ -732,6 +732,9 @@ Branch `lf-vim` ("cursor + verbs"); the record, with its benchmark and the three
 
 ## Parallel worktrees with workmux (user, 2026-11-25)
 
+> **Superseded in part (2026-12-17)**: workmux and tmux are gone; see "Worktrees with herdr".
+> The databases, ports, `node_modules` and `research/` rules below still hold.
+
 - `workmux` (and `tmux`) come from `github:numtide/llm-agents.nix`, added as a flake input
   **without** `inputs.nixpkgs.follows`, so it keeps its CI-tested nixpkgs and its binary cache.
   The cache strings in the brief were wrong; the README's are `https://cache.numtide.com` and
@@ -1595,6 +1598,74 @@ book's 43 worked analyses, built with the editor's ops: `packages/core/test/tash
 - **The council** (2026-12-17): `oracle` and `reviewer`, fresh context, one pass each; they agreed
   on all three questions, so no cross-examination was run. The forked oracle could not be
   launched (a harness error), so both advisors read the evidence cold.
+
+## Worktrees with herdr (user, 2026-12-17)
+
+- **`scripts/worktree-new.sh` and `scripts/worktree-remove.sh` replace workmux**; `.workmux.yaml`
+  is gone. *Was: `workmux add` / `workmux remove`, one tmux window per worktree (2026-11-25).* Why:
+  the user works in herdr; workmux needs a running tmux and could not make a worktree from a
+  herdr terminal.
+- **`devenv.nix` no longer brings workmux, tmux or Claude Code** (user): they are the machine's.
+- **The setup script starts Postgres** in the main checkout when it is down (`devenv up postgres`,
+  herdr terminal `tk-postgres`), and now fails loudly if it still cannot reach it. *Was: it
+  printed a note and left the worktree without databases*, which is how the Latin-search agent
+  ended up unable to run the API tests or e2e. Why: an agent in a branch must be able to test its
+  own work on its own database.
+- Tried once end to end (a throwaway worktree: created, API tests run on its own database,
+  removed, databases dropped), and used to remove `latin-search`.
+
+## For review, first thing (2026-12-17)
+
+Everything below was decided or left open by the assistant in one long session, without the
+user seeing it first. Prune, confirm or reverse.
+
+**Choices made without asking**
+1. **حرف تحقيق is shown as حرف التوقع** (role and class). The book names قد so (p. 139) and lists
+   تحقيق as one of its uses. Reverse if تحقيق should stay the name.
+2. **«صفة أولى», not «صفة أول»**: an ordinal now takes a feminine form after a feminine role label.
+3. **العوامل is the first role family in menus**, though it is the book's last chapter. With the
+   book's order, a verb's first suggestion became معطوف عليه (التوابع came first) and Enter took
+   it; the e2e benchmark caught this.
+4. **فعل sits in العوامل; متعلق moved to أجزاء المركبات; جملة الطلب and جواب الطلب to الأساليب.** The
+   book's chapters have no place for them, so these are judgement calls.
+5. **The exception group is named by its parts** («المستثنى منه والمستثنى»), with «مركب استثنائي»
+   as a coined alias. The book gives it no name.
+6. **Lexical groups renamed to the book's headings**: الأفعال الناقصة (كان وأخواتها), الحروف
+   المشبهة بالفعل (إن وأخواتها), أفعال المدح والذم, أفعال التعجب, أفعال المقاربة والرجاء والشروع.
+7. **A خبر that is a praise or blame clause is not asked for a رابط** (it fired on نعم الرجل زيد).
+8. **Two quoted lines of other books are now gaps**, not matches: Darwish's «ممنوع من الصرف» and
+   al-Naḥw al-Taṭbīqī's «اسم مجرور».
+9. **An older What's new entry was reworded** (2026-11-30-3): its quoted iʿrāb sentence was one
+   unbreakable 72-character line that made the page wider than a phone. That failure was already
+   there before this session (checked at 83ae099); the fix is here.
+10. **The What's new entry for this work is dated 2026-12-17**; change the id and date if it
+    deploys on another day.
+11. **`flake.nix` still has the `llm-agents` input and Numtide's cache**, now unused. Not removed:
+    the rule is to ask before editing `flake.nix`, and removing it changes `flake.lock`.
+12. **`master` has a commit this branch lacks** (7a059d3, "Claude: workmux status hooks for this
+    project only", `.claude/settings.json`). Those hooks call `workmux`; they should go when the
+    branches meet.
+
+**Latin-keyboard search** (merged from `latin-search`; design in `docs/latin-search.md`, the
+agent's own report in `docs/latin-search-REPORT.md`, which can be deleted once read)
+13. **3 and 7 type once a query has begun; in an empty field every digit still picks.** This
+    changes "1–9 are never typed" (`docs/HANDOFF-labelling-flow.md` §3c, not yet edited). A query
+    cannot open with 3 or 7: use `e` or `H`.
+14. **Latin text is stored as typed** in the implied-word field and in the "Add it to my terms"
+    prefill. Converting it would store something the learner did not type.
+15. The agent's other rules (a reading must earn its tier; a word-final `a` is read both ways;
+    case is strict; an automaton, not a regex) are in `docs/latin-search.md`.
+16. The agent printed `.env` into its own session output, which showed `OR_API_KEY`. Nothing was
+    committed; rotate the key if that transcript travels.
+
+**Not verified**
+17. The Arabic of the 43 Tasheel sentences was typed from page images and is not proofread.
+18. About 75 of the book's 169 pages were read as images; the term table covers what was seen.
+19. The Latin search on a real phone keyboard (autocapitalize off is set, not observed).
+
+**Not done**
+20. The ṣarf labelling flow (three ideas, council, build): paused by the user.
+21. The audit items listed under "Not done yet" in the Tasheel section above.
 
 ## Major versions at init (2026-11-20)
 

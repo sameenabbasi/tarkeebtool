@@ -18,6 +18,7 @@ log: `docs/decisions.md`.
 ## Commands (run inside the devenv shell / direnv)
 
 - `devenv up -D` — start Postgres (127.0.0.1:5433) and `npm run dev`; `process-compose down` stops.
+  `devenv up postgres` starts Postgres alone.
 - `npm run dev` — API (:8787) + web (:5173, proxies `/api`); already running under `devenv up`
 - `npm run build` · `npm test` · `npm run lint` (`lint:fix` to apply)
 - `npm run db:generate` → review SQL → `npm run db:migrate` · `db:seed` · `db:studio`
@@ -35,7 +36,8 @@ log: `docs/decisions.md`.
 - `nix build .#tarkeeb` — the production package (`nix/package.nix`); a push to `master`
   deploys it to https://tarkeeb.nasirk.ca through the server flake (`docs/deployment.md`). After
   changing `package-lock.json`, refresh `npmDepsHash` (command in `nix/package.nix`)
-- `workmux add <branch>` — a parallel worktree + tmux window (see "Parallel worktrees")
+- `scripts/worktree-new.sh <branch>` — a parallel worktree with its own ports and databases;
+  `--agent "<command>"` starts an agent there in a herdr terminal (see "Parallel worktrees")
 - E2E: `npm run e2e -w @tarkeeb/web` — starts its own API (:8788) and web (:5174) on the test
   database (`TEST_DATABASE_URL`, `tarkeebtool_test`; migrated, seeded and emptied first), so it
   never touches your dev data. Browsers come from devenv; keep `@playwright/test` pinned to
@@ -47,7 +49,7 @@ log: `docs/decisions.md`.
 1. Toolchain and Postgres come from devenv. No Docker, no second Postgres.
 2. Never invent DB settings; `DATABASE_URL` comes from devenv's env only and is never
    committed. **Ask before editing `devenv.nix`, `devenv.yaml`, `flake.nix` or `.envrc`.**
-   One exception: a workmux worktree's gitignored `.env` overrides `DATABASE_URL` /
+   One exception: a parallel worktree's gitignored `.env` overrides `DATABASE_URL` /
    `TEST_DATABASE_URL` with its own database, written only by `scripts/worktree-setup.sh` from
    devenv's URLs (only the database name changes).
 3. No secrets in the repo.
@@ -59,19 +61,27 @@ log: `docs/decisions.md`.
 
 ## Parallel worktrees (features and benchmarks)
 
-- Each feature or competing idea lives in its own `workmux` worktree and branch
-  (`.worktrees/<handle>`, config in `.workmux.yaml`). `scripts/worktree-setup.sh` gives it its own
-  ports (API 8787+10N, web 5173+10N, e2e 8788+10N / 5174+10N), its own databases
-  (`tarkeebtool_wt_<handle>` and `…_test`, migrated and seeded) and its own `node_modules`;
-  `workmux remove` drops the databases. Rerun the script if Postgres was down at creation.
-- One Postgres, in the main checkout (`devenv up -D` there). Never run `devenv up` in a worktree.
+- Each feature or competing idea lives in its own worktree and branch (`.worktrees/<handle>`),
+  made with `scripts/worktree-new.sh <branch> [--base <ref>] [--agent "<command>"] [--task <file>]`.
+  It runs `scripts/worktree-setup.sh` there, which gives the worktree its own ports (API 8787+10N,
+  web 5173+10N, e2e 8788+10N / 5174+10N), its own databases (`tarkeebtool_wt_<handle>` and
+  `…_test`, migrated and seeded) and its own `node_modules`. So an agent working in a worktree
+  runs everything itself, on its own data: `npm test` (API tests included) and
+  `npm run e2e -w @tarkeeb/web`. It should, before it reports.
+- `--agent` starts the command in a herdr terminal named after the handle, inside the
+  worktree's dev shell: `hc ls`, `hc read <handle>`, `hc attach <handle>`, `hc send <handle> "…"`.
+  herdr, tmux and Claude Code are the machine's, not devenv's.
+- `scripts/worktree-remove.sh <handle> [--delete-branch]` ends that terminal, drops the two
+  databases and removes the folder; it refuses while work is uncommitted (`--force` discards it).
+- One Postgres, in the main checkout. The setup script starts it there when it is down
+  (`devenv up postgres`, in the herdr terminal `tk-postgres`). Never run `devenv up` in a worktree.
 - `research/` is source material only (papers, PDFs), symlinked into every worktree: read it,
   never write to it from a worktree. The user may add new sources; every worktree sees them at
   once. Anything generated from it (e.g. OCR'd sentences) goes into `data/` on the branch.
 - Claude's auto-memory is read-only in worktrees: the setup script turns it off there
   (`.claude/settings.local.json`) and imports the shared `MEMORY.md` via `CLAUDE.local.md`. Only
   sessions in the main checkout write memory.
-- Watch all worktrees and agents: `workmux dashboard` (TUI) or `workmux sidebar` inside tmux.
+- Watch the agents: `hc ls` (or the herdr window).
 - Merging back: migrations from parallel branches collide in drizzle's journal — regenerate them
   on the merged schema rather than hand-merging migration files.
 
