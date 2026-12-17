@@ -11,10 +11,11 @@
  *  - A label's letters are matched forgivingly, so a key finds what the scheme has no key for:
  *    a finds ا (أ إ آ ٱ are folded into it), the hamza carriers ء ؤ ئ and ى; t and h find ة;
  *    w finds ؤ; y finds ئ and ى. Tashkeel and tatweel are ignored, and a doubled letter counts once
- *    (shadda is unwritten).
+ *    (shadda is unwritten), except that a doubled key of several letters (aa, yy, ww) may be two of
+ *    them side by side: the ا and ئ of نائب, the ا and ء of جزاء.
  *  - i, o and u are not keys. At the start of a word they are a hamza-alif (ibn → ابن); elsewhere
- *    they are a short vowel, which Arabic leaves unwritten, or a long و/ي: they find either or
- *    nothing (nur → نور and نر).
+ *    they are a short vowel, which Arabic leaves unwritten, or a long و/ي, or the hamza that sits on
+ *    it (ئ, ؤ): they find any of those or nothing (nur → نور and نر, naib → نائب).
  *  - Anything else that is not a separator (c, p, the digits but 3 and 7, accented letters) means
  *    this is not a transliteration: no reading. A query with no Latin letter has none either.
  *
@@ -22,8 +23,8 @@
  * substring > close, but a short reading is held to the stricter tiers (it carries less evidence):
  * one or two letters may only match a whole label, three may reach the start of a label or word,
  * four may match anywhere. Close forgives vowels: the consonants of a reading (three or more) must
- * open the label in order, with ا و ي and hamza carriers free between them (mf3l → مفعول,
- * kataba → كتب).
+ * open the label in order, with ا و ي and hamza carriers free between them, and inside a split
+ * digraph or a doubled consonant (mf3l → مفعول, kataba → كتب, dh in أداة, ll in الأول).
  */
 
 import { stripMarks } from './arabic.ts';
