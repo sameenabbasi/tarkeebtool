@@ -277,6 +277,62 @@ describe('vowels: what a learner who types i, o and u gets', () => {
   });
 });
 
+describe('a hamza beside its vowel: two letters typed as one key', () => {
+  it('aa, yy and ww may be two different letters of the class: ا and ئ, ا and ء, ؤ and و', () => {
+    expect(tier('naab', 'نائب')).toBe(0); // ا + ئ
+    expect(tier('naab fa3l', 'نائب فاعل')).toBe(0);
+    expect(tier('jzaa', 'جزاء')).toBe(0); // ا + ء
+    expect(tier('ndaa', 'نداء')).toBe(0);
+    expect(tier('mwwl', 'مؤول')).toBe(0); // ؤ + و
+    expect(tier('jyyt', 'جيئة')).toBe(0); // ي + ئ, ة as t
+  });
+
+  it('a doubled key is still one letter too: shadda, and the long vowel of kitaab', () => {
+    expect(tier('kitaab', 'كتاب')).toBe(0);
+    expect(tier('jrr', 'جَرّ')).toBe(0);
+    expect(tier('fa3l', 'فاعل')).toBe(0);
+  });
+
+  it('a doubled consonant is one letter when matching exactly: both sides fold it', () => {
+    expect(tier('jmm', 'جمم')).toBe(0); // a label written twice folds, as a shadda does
+    expect(tier('jm', 'جمم')).toBe(0);
+    expect(tier('kttb', 'كتب')).toBe(0);
+    // ... and two letters only when a vowel stood between them: the close match, never above
+    expect(tier('kttb', 'كتاتب')).toBe(4);
+  });
+
+  it('i and u may sit on their hamza: naib is نائب, sual is سؤال, masuul is close', () => {
+    expect(tier('naib', 'نائب')).toBe(0);
+    expect(tier('sual', 'سؤال')).toBe(0);
+    expect(tier('masuul', 'مسؤول')).toBe(4); // ؤ + و: one u typed, so close
+    expect(tier('rais', 'رئيس')).toBe(0);
+  });
+});
+
+describe('close: the letters of a vowel between what is typed', () => {
+  it('between the two keys of a split digraph: dh is د + ه with ا between, as in أداة', () => {
+    expect(tier('dh $rT', 'أداة شرط')).toBe(4);
+    expect(tier('jmlh btdh', 'جملة ابتدائية')).toBe(4);
+    expect(tier('7rf tsh', 'حرف تسوية')).toBe(4);
+    expect(tier('jmlh 3trDh', 'جملة اعتراضية')).toBe(4);
+  });
+
+  it('but not without three consonants, and a digraph still counts as one', () => {
+    expect(tier('7kh', 'حكاية')).toBeNull(); // ح and kh: two
+    expect(tier('7kh', 'حكاية')).toBeNull();
+    expect(tier('7khl', 'حكايهل')).toBe(4); // a third consonant: ح, then ك ا ي ه (kh), then ل
+  });
+
+  it('between a doubled consonant typed once: ll is ل and ل with ا و left out, as in الأول', () => {
+    expect(tier('ljz ll mn l3dd lmrkb', 'الجزء الأول من العدد المركب')).toBe(4);
+    expect(tier('lmxSS blmd7 l*m', 'المخصوص بالمدح أو الذم')).toBe(4);
+  });
+
+  it('a doubled consonant is also one letter in a close match', () => {
+    expect(tier('kttb', 'كتابا')).toBe(4); // ك ت ب, one ت
+  });
+});
+
 describe('what a reading may claim: the fewer letters, the stricter the tier', () => {
   it('any length may be a whole label', () => {
     expect(tier('hw', 'هو')).toBe(0);

@@ -96,6 +96,8 @@ interface Atom {
   /** A digraph (th, sh …): it finds this one letter, or else `set` then `follow`, two keys in a row. */
   one?: string;
   follow?: string;
+  /** A doubled key whose class holds several letters (aa, yy): it finds one letter of it, or two. */
+  twice?: boolean;
 }
 
 const same = (a: Atom, b: Atom) =>
@@ -112,11 +114,14 @@ function digraphAtom(first: string, second: string): Atom {
   return { kind: 'letter', set: keyAtom(first).set, follow: keyAtom(second).set, one, ar: one };
 }
 
-/** A vowel key: a hamza-alif opening a word, else a letter that may be left out. */
+/**
+ * A vowel key: a hamza-alif opening a word, else a letter that may be left out, or written as the
+ * long vowel (ي, و) or as the hamza that sits on it (ئ, ؤ): `naib` is نائب and `sual` is سؤال.
+ */
 const vowelAtom = (ch: string, opens: boolean): Atom =>
   opens
     ? { kind: 'init', set: 'اءؤئى', ar: 'ا' }
-    : { kind: 'opt', set: /[iI]/.test(ch) ? 'ي' : 'و', ar: '' };
+    : { kind: 'opt', set: /[iI]/.test(ch) ? 'يئ' : 'وؤ', ar: '' };
 
 /** A letter typed in Arabic (a mixed query): as the registry's Arabic fold sees it, so ة finds ه. */
 function arabicAtom(ch: string): Atom {
@@ -174,9 +179,21 @@ function read(query: string): Atom[][] | null {
   return latin && out.length ? out : null;
 }
 
-/** A doubled letter counts once (shadda is not written), in the query as in a label, per word. */
-const once = (atoms: readonly Atom[]) =>
-  atoms.filter((a, i) => i === 0 || !same(a, atoms[i - 1] as Atom));
+/**
+ * A doubled key counts once (shadda is not written), in the query as in a label, per word. It is
+ * marked `twice`, because it may also be two letters: of a class of several (aa, yy) the ا and ء of
+ * جزاء or the ا and ئ of نائب, side by side; and in a close match, any letter again after the
+ * vowels left out between (`ll` for الأول).
+ */
+function once(atoms: readonly Atom[]): Atom[] {
+  const out: Atom[] = [];
+  for (const a of atoms) {
+    const last = out[out.length - 1];
+    if (!last || !same(last, a)) out.push(a);
+    else if (a.follow === undefined) out[out.length - 1] = { ...last, twice: true };
+  }
+  return out;
+}
 
 // ---------------------------------------------------------------- reading a label
 
@@ -258,21 +275,38 @@ function skipFree(at: Uint8Array, t: string): void {
   for (let p = 0; p < t.length; p++) if (at[p] && FREE.includes(t[p] as string)) at[p + 1] = 1;
 }
 
-/** The positions of `t` reached by one atom from those flagged in `at`. */
-function step(a: Atom, t: string, at: Uint8Array): Uint8Array {
+/**
+ * The positions of `t` reached by one atom from those flagged in `at`. `free` (a close match): the
+ * letters of a vowel may lie inside the atom too, between the two keys of a split digraph and
+ * between the two letters of a doubled key.
+ */
+function step(a: Atom, t: string, at: Uint8Array, free: boolean): Uint8Array {
   const to = new Uint8Array(t.length + 1);
   for (let p = 0; p < t.length + 1; p++) {
     if (!at[p]) continue;
     if (a.kind === 'opt') to[p] = 1;
     const c = t[p];
     if (c === undefined) continue;
-    if (a.follow === undefined) {
-      if (a.set.includes(c)) to[p + 1] = 1;
+    if (a.follow !== undefined) {
+      if (c === a.one) to[p + 1] = 1;
+      if (!a.set.includes(c)) continue;
+      // The split: the first key's letter, then the second's.
+      for (let q = p + 1; q < t.length; q++) {
+        const d = t[q] as string;
+        if (a.follow.includes(d)) to[q + 1] = 1;
+        if (!free || !FREE.includes(d)) break;
+      }
       continue;
     }
-    if (c === a.one) to[p + 1] = 1;
-    const d = t[p + 1];
-    if (d !== undefined && a.set.includes(c) && a.follow.includes(d)) to[p + 2] = 1;
+    if (!a.set.includes(c)) continue;
+    to[p + 1] = 1;
+    if (!a.twice) continue;
+    // A doubled key: two different letters of its class side by side; or, free, the letter again.
+    for (let q = p + 1; q < t.length; q++) {
+      const d = t[q] as string;
+      if (a.set.includes(d) && (a.set.length > 1 || free)) to[q + 1] = 1;
+      if (!free || !FREE.includes(d)) break;
+    }
   }
   return to;
 }
@@ -282,7 +316,7 @@ function run(atoms: readonly Atom[], t: string, from: Uint8Array, free = false):
   let at = from;
   if (free) skipFree(at, t);
   for (const a of atoms) {
-    at = step(a, t, at);
+    at = step(a, t, at, free);
     if (free) skipFree(at, t);
   }
   return at;
@@ -301,7 +335,7 @@ function compile(query: string): LatinQuery | null {
   // One typed word stays inside one word of a label (else `taalluq` finds ة + ال + ق across
   // «جملة القسم»); a query of several words may span them, as it spans them itself.
   const inside = words.length === 1;
-  // Not collapsed again: two consonants a vowel (a, i, u) stood between are two letters of a label.
+  // A doubled consonant keeps its mark: with the vowels between left out it may be two letters.
   const consonants = atoms.filter((a) => a.kind === 'letter');
   const reading = words
     .map((w) =>
