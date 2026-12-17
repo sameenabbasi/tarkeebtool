@@ -28,7 +28,8 @@ describe('My terms search', () => {
   it('from a Latin keyboard: the Arabic label, whose slug was made from the English', () => {
     expect(ids(all, 'mqsm bh')).toEqual(['user/role/sworn_by']);
     expect(ids(all, 'takyd lfZy')).toEqual(['user/cx/tawkid']);
-    expect(ids(all, 'Hrf Khas')).toEqual([]); // خ is x (kh), and the A of Khas is not a letter
+    // خاص ends in ص: a lowercase s finds it as a close match (docs/latin-search.md, case).
+    expect(ids(all, 'Hrf Khas')).toEqual(['user/class/harf_x']);
     expect(ids(all, 'Hrf')).toEqual(['user/class/harf_x']);
   });
 

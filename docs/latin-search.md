@@ -62,8 +62,10 @@ hold a `c` or a `p`, is left entirely alone).
   (`th` = ث, or ت+ه): both are tried. A capital first letter still makes a digraph (`Sh`, `SH`:
   a phone capitalises, caps lock), and then the split keeps its case (`Sh` = ش, or ص+ه). A *shifted
   second letter* never does: `sH` is س+ح, not ش (the shift says ح).
-- **Case.** `d/D z/Z s/S t/T h/H` are different letters and are matched strictly. `D` is never `د`.
-  Every other letter ignores case.
+- **Case.** `d/D z/Z s/S t/T h/H` are different letters and are matched strictly in every tier
+  but the close one. `D` is never `د`. *Changed (2026-12-17)*: in the close tier a lowercase key
+  also finds its emphatic letter (`mawsoof` → موصوف, `sahib` → صاحب), because learners type in
+  lower case; the right case still ranks above it. Every other letter ignores case.
 - **Vowels.** `i`, `o`, `u` are not keys. Opening a word they are a hamza-alif (`ibn` → ابن,
   `ilyh` → اليه). Inside a word they are a short vowel, which Arabic leaves unwritten, or a long
   و/ي, or the hamza sitting on one: they find any of those, or nothing (`nur` finds نور and نر,
@@ -214,7 +216,8 @@ Choices made on the way; the first was confirmed by the user (2026-12-17).
    so on an Arabic layout the 3 key (٣) keeps picking. Alternatives, if this is wrong: let a digit
    with no option beside it type (inconsistent between a short list and a long one); or pick by
    digit only with a modifier (changes every labelling flow).
-2. **Case is strict.** `d` is never `ض`. A capital first letter on a phone is the reason to switch
+2. **Case is strict**, except in the close tier, where a lowercase `d z s t h` also finds ض ظ ص ط ح
+   (2026-12-17: `mawsoof` found nothing). `D` is never `د`. A capital first letter on a phone is the reason to switch
    autocapitalize off, not to blur the pairs.
 3. **The reading's tiers depend on its length** (section 3), measured.
 4. **A Latin-spelling hit ranks before a reading-only hit at the same tier** (section 4).

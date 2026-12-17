@@ -145,7 +145,8 @@ describe('case: d D, z Z, s S, t T, h H differ; every other letter ignores it', 
     const lo = `${lower}bq`;
     const up = `${upper}bq`;
     expect(tier(lo, `${lowerAr}بق`)).toBe(0);
-    expect(tier(lo, `${upperAr}بق`)).toBeNull();
+    // Lowercase reaches the emphatic letter only as a close match (below).
+    expect(tier(lo, `${upperAr}بق`)).toBe(4);
     expect(tier(up, `${upperAr}بق`)).toBe(0);
     expect(tier(up, `${lowerAr}بق`)).toBeNull();
   });
@@ -159,6 +160,25 @@ describe('case: d D, z Z, s S, t T, h H differ; every other letter ignores it', 
 
   it('the whole query in capitals is not folded to lower case', () => {
     expect(reading('DAD')).toBe('ضاض');
+  });
+
+  // Most learners type in lower case: a lowercase d z s t h also finds its emphatic letter, but
+  // only as a close match (the lowest tier), so the right case still ranks first and `d` never
+  // outranks د with ض. A capital stays strict: D is never د.
+  it('a lowercase d z s t h finds its emphatic letter, only at the close tier', () => {
+    expect(tier('mawsoof', 'موصوف')).toBe(4);
+    expect(tier('mawsuf', 'موصوف')).toBe(4);
+    expect(tier('sahib', 'صاحب')).toBe(4);
+    expect(tier('mudaf', 'مضاف')).toBe(4);
+    expect(tier('zarf', 'ظرف')).toBe(4);
+    expect(tier('talab', 'طلب')).toBe(4);
+    // The right case is still exact.
+    expect(tier('mwSwf', 'موصوف')).toBe(0);
+    expect(tier('mwswf', 'موصوف')).toBe(4);
+    expect(tier('zrf', 'زرف')).toBe(0);
+    // A capital never finds the plain letter.
+    expect(tier('Sbq', 'سبق')).toBeNull();
+    expect(tier('Hrf', 'هرف')).toBeNull();
   });
 });
 

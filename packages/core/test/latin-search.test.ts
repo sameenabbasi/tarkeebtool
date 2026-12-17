@@ -212,3 +212,13 @@ describe('does not break on any query', () => {
     expect(() => searchGraph(q)).not.toThrow();
   });
 });
+
+// موصوف, renamed from منعوت by Tasheel al-Nahw: its id (role/manut) and gloss give no Latin route,
+// so a learner typing in lower case finds it through the Arabic reading's close tier.
+describe('a renamed term found from a lowercase Latin spelling', () => {
+  it('mawsoof finds موصوف; sahib finds صاحب', async () => {
+    const { registry, searchTerms } = await import('../src/index.ts');
+    expect(searchTerms(registry.roles, 'mawsoof')[0]?.id).toBe('role/manut');
+    expect(searchTerms(registry.roles, 'mawsuf')[0]?.id).toBe('role/manut');
+  });
+});

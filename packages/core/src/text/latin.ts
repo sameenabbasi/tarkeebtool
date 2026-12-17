@@ -70,6 +70,14 @@ const SCHEME: readonly (readonly [keys: string, typed: string, finds?: string])[
   ['yY', 'ي', 'يئى'],
 ];
 
+/**
+ * The emphatic letter of each case pair, by its lowercase key. Case is strict for the exact tiers,
+ * but most learners type in lower case and spell موصوف `mawsoof`, not `mawSoof`: so in the close
+ * tier only, a lowercase d z s t h also finds its capital's letter. The right case still ranks
+ * above it (a close match is the lowest tier), and a capital never finds the plain letter.
+ */
+const EMPHATIC: Readonly<Record<string, string>> = { d: 'ض', z: 'ظ', s: 'ص', t: 'ط', h: 'ح' };
+
 /** The digraphs, by their first letter: th kh dh gh sh. The second is always h. */
 const DIGRAPH: Readonly<Record<string, string>> = { t: 'ث', k: 'خ', d: 'ذ', g: 'غ', s: 'ش' };
 
@@ -96,6 +104,8 @@ interface Atom {
   kind: 'letter' | 'a' | 'init' | 'opt';
   /** The letters of a label it finds (one of them). */
   set: string;
+  /** A lowercase d z s t h: its emphatic letter, found only in the close tier (`EMPHATIC`). */
+  loose?: string;
   /** The letter the reading shows (none for a vowel that may be unwritten). */
   ar: string;
   /** A digraph (th, sh …): it finds this one letter, or else `set` then `follow`, two keys in a row. */
@@ -110,7 +120,13 @@ const same = (a: Atom, b: Atom) =>
 
 const keyAtom = (ch: string): Atom => {
   const [typed, finds] = KEYS.get(ch) as readonly [string, string];
-  return { kind: ch === 'a' || ch === 'A' ? 'a' : 'letter', set: finds, ar: typed };
+  const loose = EMPHATIC[ch];
+  return {
+    kind: ch === 'a' || ch === 'A' ? 'a' : 'letter',
+    set: finds,
+    ar: typed,
+    ...(loose ? { loose } : {}),
+  };
 };
 
 /** th, Sh, KH … : the digraph's letter, or the two keys typed one after the other. */
@@ -366,7 +382,10 @@ function compile(query: string): LatinQuery | null {
   // «جملة القسم»); a query of several words may span them, as it spans them itself.
   const inside = words.length === 1;
   // A doubled consonant keeps its mark: with the vowels between left out it may be two letters.
-  const consonants = written.filter((a) => a.kind === 'letter');
+  // The close tier also forgives a lowercase key for its emphatic letter (`EMPHATIC`).
+  const consonants = written
+    .filter((a) => a.kind === 'letter')
+    .map((a) => (a.loose && a.follow === undefined ? { ...a, set: a.set + a.loose } : a));
   const reading = words
     .map((w) =>
       once(w)

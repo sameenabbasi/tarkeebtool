@@ -1773,6 +1773,9 @@ agent's own report in `docs/latin-search-REPORT.md`, which can be deleted once r
     prefill. Converting it would store something the learner did not type. **Confirmed (user).**
 15. The agent's other rules (a reading must earn its tier; a word-final `a` is read both ways;
     case is strict; an automaton, not a regex) are in `docs/latin-search.md`.
+    *Changed (user's report, 2026-12-17):* case is strict except in the close tier, where a
+    lowercase `d z s t h` also finds ض ظ ص ط ح. Why: `mawsoof` did not find موصوف (its id is
+    `role/manut`, its gloss English, and `s` was only س); the right case still ranks first.
 16. The agent printed `.env` into its own session output, which showed `OR_API_KEY`. Nothing was
     committed. **The user rotates the key** (owner's task, 2026-12-17).
 
