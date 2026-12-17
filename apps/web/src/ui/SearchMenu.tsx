@@ -1,3 +1,4 @@
+import { arabicReading } from '@tarkeeb/core';
 import {
   type CSSProperties,
   type KeyboardEvent,
@@ -12,6 +13,7 @@ import { useTouch } from './breakpoints.ts';
 import { Icon } from './Icon.tsx';
 import { Kbd } from './Kbd.tsx';
 import styles from './SearchMenu.module.css';
+import { typesDigit } from './schemeDigits.ts';
 
 /**
  * A search-first menu (labelling flow v2, the shared contract): a combobox field that has focus
@@ -21,8 +23,13 @@ import styles from './SearchMenu.module.css';
  * In the field: ↑ ↓, Ctrl+J / Ctrl+K and Ctrl+N / Ctrl+P move the highlight; with an empty field
  * ← → move it too (right to left: ← is the next option). Enter picks the highlighted option; the
  * highlight starts on the top result and goes back to it whenever the query changes. 1–9 pick the
- * first nine options (shown as small key hints) and are never typed into the field. Backspace in
- * an empty field steps back (`onBack`). Esc is left to the popover, which closes and returns focus.
+ * first nine options (shown as small key hints) and are never typed into the field, except 3 and
+ * 7 once a query has begun: they are letters of the Latin scheme (ع, ح), see `typesDigit`.
+ * Backspace in an empty field steps back (`onBack`). Esc is left to the popover, which closes and
+ * returns focus.
+ *
+ * A query typed in Latin letters is also read as Arabic (core text/latin.ts), so every menu finds
+ * Arabic from a Latin keyboard. When nothing matches, the menu says how it read the query.
  */
 export interface SearchOption {
   id: string;
@@ -144,7 +151,7 @@ export function SearchMenu({
     const ctrl = e.ctrlKey || e.metaKey;
     if (e.altKey) return;
     const digit = DIGITS.exec(e.code);
-    if (digit && !ctrl && !e.shiftKey) {
+    if (digit && !ctrl && !e.shiftKey && !typesDigit(e.key, query)) {
       e.preventDefault();
       pick(Number(digit[1]) - 1);
       return;
@@ -173,6 +180,8 @@ export function SearchMenu({
     }
   };
 
+  // How a Latin query was read as Arabic (cached): shown only when nothing matched, to explain it.
+  const reading = arabicReading(query);
   let i = 0;
   return (
     <div className={[styles.menu, className].filter(Boolean).join(' ')}>
@@ -188,6 +197,9 @@ export function SearchMenu({
           aria-autocomplete="list"
           aria-activedescendant={flat.length ? optionId(active) : undefined}
           autoComplete="off"
+          // The Latin scheme is case-sensitive (d ≠ D): a phone must not capitalise or correct it.
+          autoCapitalize="none"
+          autoCorrect="off"
           spellCheck={false}
           placeholder={placeholder}
           value={query}
@@ -244,7 +256,16 @@ export function SearchMenu({
                       onClick={() => pick(index)}
                     >
                       {index < 9 && (
-                        <Kbd aria-hidden="true" className={styles.digit}>
+                        <Kbd
+                          aria-hidden="true"
+                          // 3 and 7 type, not pick, while a query is typed: no hint, same width.
+                          className={[
+                            styles.digit,
+                            typesDigit(String(index + 1), query) && styles.digitOff,
+                          ]
+                            .filter(Boolean)
+                            .join(' ')}
+                        >
                           {index + 1}
                         </Kbd>
                       )}
@@ -257,6 +278,14 @@ export function SearchMenu({
           ),
         )}
         {flat.length === 0 && empty && <div className={styles.empty}>{empty}</div>}
+        {flat.length === 0 && empty && reading && (
+          <div className={styles.empty}>
+            Read as{' '}
+            <span lang="ar" dir="rtl">
+              {reading}
+            </span>
+          </div>
+        )}
       </div>
       {footer}
     </div>

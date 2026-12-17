@@ -104,3 +104,149 @@ describe('SearchMenu (search first)', () => {
     expect(onPick).toHaveBeenCalledTimes(1);
   });
 });
+
+// Latin-keyboard search (docs/latin-search.md): a query in Latin letters is also read as Arabic,
+// and the digits 3 (ع) and 7 (ح) are letters of that scheme.
+const NINE: SearchGroup[] = [
+  {
+    id: 'g',
+    name: 'All',
+    options: Array.from({ length: 9 }, (_, i) => ({
+      id: `o${i + 1}`,
+      label: `خ${i + 1}`,
+      name: `خ${i + 1}`,
+    })),
+  },
+];
+
+function Typing({ onPick }: { onPick: (id: string) => void }) {
+  const [q, setQ] = useState('');
+  return (
+    <SearchMenu
+      groups={NINE}
+      query={q}
+      onQuery={setQ}
+      onPick={onPick}
+      label="Search roles"
+      placeholder="Search"
+    />
+  );
+}
+
+const type = (value: string) => fireEvent.change(field(), { target: { value } });
+const hints = () => [...document.querySelectorAll('kbd')];
+
+describe('SearchMenu (Latin keyboard)', () => {
+  it('in an empty field every digit still picks, 3 and 7 too', () => {
+    const onPick = vi.fn();
+    render(<Typing onPick={onPick} />);
+    expect(key('3', 'Digit3')).toBe(false);
+    expect(onPick).toHaveBeenLastCalledWith('o3');
+    expect(key('7', 'Digit7')).toBe(false);
+    expect(onPick).toHaveBeenLastCalledWith('o7');
+  });
+
+  it('once a query has begun, 3 and 7 are typed: fa3l and 7rf can be written', () => {
+    const onPick = vi.fn();
+    render(<Typing onPick={onPick} />);
+    type('fa');
+    expect(key('3', 'Digit3')).toBe(true); // not prevented: the browser types the 3
+    expect(key('7', 'Digit7')).toBe(true);
+    expect(key('3', 'Numpad3')).toBe(true);
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
+  it('every other digit keeps picking in a field with text (type fa, then 1)', () => {
+    const onPick = vi.fn();
+    render(<Typing onPick={onPick} />);
+    type('fa');
+    for (const d of ['1', '2', '4', '5', '6', '8', '9']) {
+      expect(key(d, `Digit${d}`), d).toBe(false);
+      expect(onPick).toHaveBeenLastCalledWith(`o${d}`);
+    }
+  });
+
+  it('shortcuts follow the key’s code, so on an Arabic layout the 3 key (٣) still picks', () => {
+    const onPick = vi.fn();
+    render(<Typing onPick={onPick} />);
+    type('fa');
+    expect(key('٣', 'Digit3')).toBe(false);
+    expect(onPick).toHaveBeenLastCalledWith('o3');
+  });
+
+  it('a shifted digit is a symbol, never a pick: $ and * are letters of the scheme', () => {
+    const onPick = vi.fn();
+    render(<Typing onPick={onPick} />);
+    expect(key('$', 'Digit4', { shiftKey: true })).toBe(true);
+    expect(key('*', 'Digit8', { shiftKey: true })).toBe(true);
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
+  it('the hints for 3 and 7 go while a query is typed, and keep their place', () => {
+    render(<Typing onPick={() => {}} />);
+    expect(hints().map((h) => h.className)).not.toContainEqual(expect.stringMatching(/digitOff/));
+    type('fa');
+    const off = hints()
+      .filter((h) => /digitOff/.test(h.className))
+      .map((h) => h.textContent);
+    expect(off).toEqual(['3', '7']);
+    expect(hints()).toHaveLength(9);
+    type('');
+    expect(hints().filter((h) => /digitOff/.test(h.className))).toHaveLength(0);
+  });
+
+  it('the field leaves case and spelling alone: the scheme tells d from D', () => {
+    render(<Typing onPick={() => {}} />);
+    expect(field().getAttribute('autocapitalize')).toBe('none');
+    expect(field().getAttribute('autocorrect')).toBe('off');
+    expect(field().getAttribute('spellcheck')).toBe('false');
+  });
+
+  describe('when nothing matches, it says how a Latin query was read', () => {
+    const empty = (query: string, props: { empty?: string; groups?: SearchGroup[] } = {}) =>
+      render(
+        <SearchMenu
+          groups={props.groups ?? []}
+          query={query}
+          onQuery={() => {}}
+          onPick={() => {}}
+          label="Search roles"
+          placeholder="Search"
+          empty={'empty' in props ? props.empty : 'No role matches.'}
+        />,
+      );
+
+    it('shows the reading under the message', () => {
+      empty('mbtda');
+      expect(screen.getByText('No role matches.')).toBeTruthy();
+      const read = screen.getByText(/Read as/);
+      expect(read.textContent).toBe('Read as مبتدا');
+      expect(read.querySelector('[lang="ar"]')?.textContent).toBe('مبتدا');
+    });
+
+    it('reads a query with digits and capitals as the scheme does', () => {
+      empty('Dmyr mtSl');
+      expect(screen.getByText(/Read as/).textContent).toBe('Read as ضمير متصل');
+    });
+
+    it.each([
+      ['English', 'subject'],
+      ['a word that reads as two letters', 'noun'],
+      ['Arabic', 'مبتدأ'],
+      ['nothing typed', ''],
+    ])('says nothing for %s (%s)', (_what, q) => {
+      empty(q);
+      expect(screen.queryByText(/Read as/)).toBeNull();
+    });
+
+    it('says nothing while there are options, or when the menu has no empty message', () => {
+      empty('mbtda', { groups: NINE });
+      expect(screen.queryByText(/Read as/)).toBeNull();
+    });
+
+    it('says nothing in a menu that shows no empty message of its own', () => {
+      empty('mbtda', { empty: undefined });
+      expect(screen.queryByText(/Read as/)).toBeNull();
+    });
+  });
+});

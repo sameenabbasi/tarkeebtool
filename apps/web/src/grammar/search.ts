@@ -13,6 +13,7 @@ import {
   graphTermOf,
   type SearchHit,
 } from '@tarkeeb/core';
+import { readAs } from '../ui/readAs.ts';
 
 // ---------------------------------------------------------------------------------------------
 // The search field
@@ -24,8 +25,12 @@ export const SUGGESTIONS = ['role/majrur', 'role/maful_bih', 'cat/jumla', 'class
 /** The field's placeholder; its accessible name is "Search the grammar". */
 export const SEARCH_PLACEHOLDER = 'مجرور, majrur, direct object…';
 
+/**
+ * What the list says when nothing matches. A query typed in Latin letters is also read as Arabic
+ * (core text/latin.ts, docs/latin-search.md), so a miss says how it was read: "Read as مبتدا."
+ */
 export const noMatch = (q: string) =>
-  `Nothing called “${q.trim()}”. Try Arabic (مجرور), a transliteration (majrur) or English (direct object).`;
+  `Nothing called “${q.trim()}”.${readAs(q)} Try Arabic (مجرور), a transliteration (majrur) or English (direct object).`;
 
 export interface ResultGroup {
   id: string;

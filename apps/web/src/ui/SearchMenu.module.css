@@ -104,6 +104,11 @@
   line-height: 1;
 }
 
+/* 3 and 7 type, not pick, while a query is typed (ui/schemeDigits.ts): the hint goes, its place stays. */
+.digitOff {
+  visibility: hidden;
+}
+
 .empty {
   font: var(--text-small);
   color: var(--text-muted);
