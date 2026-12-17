@@ -16,7 +16,7 @@
 import { headChild, isDiscontinuous, positionOf, segmentText } from '../model/derive.ts';
 import type { AnalysisDoc, CompositionNode, Id, Node, Position, Segment } from '../model/doc.ts';
 import { makeView, type View, type ViewChild, type ViewSpec } from '../model/view.ts';
-import { isPartDone } from '../ops/edit.ts';
+import { isLeftOut, isPartDone } from '../ops/edit.ts';
 import {
   classOf,
   constructionOf,
@@ -218,6 +218,8 @@ export interface Tile {
   rolePlaceholder: boolean;
   /** The part carries what the learner chose to say (a class, a role, or left out): `isPartDone`. */
   done: boolean;
+  /** Left out on purpose (attr/unlabelled): done, with nothing to say. */
+  leftOut?: boolean;
   position: Position | undefined;
   /** The choice this node was reached through, if any (alternative marker). */
   choiceId?: Id;
@@ -565,6 +567,7 @@ export function scene(
           roleLabel: t.roleLabel,
           rolePlaceholder: t.rolePlaceholder,
           done: t.done,
+          ...(t.n && isLeftOut(t.n) ? { leftOut: true } : {}),
           position: t.position,
           ...(t.choiceId ? { choiceId: t.choiceId } : {}),
         });

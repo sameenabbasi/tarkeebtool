@@ -673,6 +673,7 @@ function DiagramScene({
                   p.restored && `restored ${p.restored}`,
                   p.classLabel,
                   p.roleLabel,
+                  p.leftOut && 'left out',
                   notes?.[p.nodeId]?.text && 'has a note',
                   // Picked for a group: aria-pressed already says so; the name says it too (§4k).
                   isPicked(p.nodeId) && 'picked',
