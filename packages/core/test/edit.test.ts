@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { advisories } from '../src/advise/advisories.ts';
 import { newDoc } from '../src/model/create.ts';
 import type { AnalysisDoc } from '../src/model/doc.ts';
 import { integrityErrors } from '../src/model/integrity.ts';
@@ -151,6 +152,18 @@ describe('a box says the role, the class, both, or nothing (labelling flow v3)',
     f.run(leaveOutOp(f.view(), fid));
     f.run(setTypeOp(f.view(), fid, 'fiil'));
     expect(part(f, 0)?.node.attrs).toBeUndefined();
+  });
+
+  it('a group whose part is labelled by its type alone is not told it lacks that slot', () => {
+    const e = editor('مِنَ البَيْتِ');
+    const [min, bayt] = partsInOrder(e.view()).map((p) => p.id) as string[];
+    e.run(setPartClassOp(e.view(), min as string, 'class/harf_jarr'));
+    e.run(setRoleOp(e.view(), bayt as string, 'role/majrur'));
+    e.run(groupOp(e.view(), [min as string, bayt as string], 'cx/jar_majrur', e.newId));
+    expect(advisories(e.doc).map((a) => a.rule)).not.toContain('cx/jar_majrur#missing:harf_jarr');
+    // With every role recorded, a missing slot is said again.
+    e.run(setRoleOp(e.view(), min as string, 'role/mutaalliq'));
+    expect(advisories(e.doc).map((a) => a.rule)).toContain('cx/jar_majrur#missing:harf_jarr');
   });
 
   it('a first class keeps the role; a change of type clears it', () => {

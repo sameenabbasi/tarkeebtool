@@ -164,8 +164,12 @@ function compositionAdvisories(view: View, n: CompositionNode): Advisory[] {
         );
       }
     }
+    // A part with no role may be the one that fills a slot (a box labelled by its word type
+    // alone, as the book writes «حرف جر»: labelling flow v3): unknown is not wrong, so a missing
+    // slot is said only when every child has a role.
+    const unroled = kids.some((k) => !k.role);
     for (const slug of cmRequired(cm)) {
-      if (!counts.get(slug)) {
+      if (!counts.get(slug) && !unroled) {
         out.push(
           withOverride(
             {
