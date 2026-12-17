@@ -237,7 +237,8 @@ describe('the role صفة from a Latin keyboard (its id is role/naat)', () => {
 describe('the inna-particles by every Arabic name', () => {
   it('finds the class and the role by the group’s plural heading, vowelled or not', async () => {
     const { registry, searchTerms, stillOffered } = await import('../src/index.ts');
-    const top = (list: { id: string }[], q: string) => searchTerms(list as never[], q)[0]?.id;
+    const top = (list: readonly { id: string; ar: string }[], q: string) =>
+      searchTerms(list, q)[0]?.id;
     for (const q of [
       'الحُرُوفُ المُشَبَّهَةُ بِالفِعْلِ',
       'الحروف المشبهة بالفعل',
