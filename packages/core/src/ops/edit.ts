@@ -72,29 +72,81 @@ export function partsInOrder(view: View): Part[] {
 }
 
 export const partOf = (view: View, id: Id) => partsInOrder(view).find((p) => p.id === id);
-export const isLabelled = (p: Part) => !!p.wordClass && !!p.role;
 
-/** The next part after `fromId` in reading order that still needs a class or a role. */
-export function nextUnlabelled(view: View, fromId: Id): Id | undefined {
+/** The learner's "left out on purpose" (attributes.yaml; docs/labelling-flow-v3.md §7). */
+export const UNLABELLED = 'attr/unlabelled';
+export const isLeftOut = (n: Node | undefined) =>
+  !!n && (n.kind === 'leaf' || n.kind === 'implicit') && n.attrs?.[UNLABELLED] !== undefined;
+
+type Labels = Pick<Part, 'wordClass' | 'role' | 'node'>;
+/**
+ * A part is done when it carries what the learner chose to say of it: its word class, its role,
+ * or both, as *Tasheel al-Nahw* labels a box (docs/tasheel-labelling.md), or it was left out on
+ * purpose. The one test of "done" for a part: progress, status, the advance, n / N and the tiles.
+ */
+export const isPartDone = (p: Labels) => !!p.wordClass || !!p.role || isLeftOut(p.node);
+/** Both halves recorded, or left out: what "Ask both" walks towards. */
+export const hasBoth = (p: Labels) => (!!p.wordClass && !!p.role) || isLeftOut(p.node);
+/** Class and role both recorded (the full analysis). */
+export const isLabelled = (p: Labels) => !!p.wordClass && !!p.role;
+
+/**
+ * The next part after `fromId` in reading order that still needs work: by default one that is not
+ * done; with `both` (Ask both), one that lacks either half and was not left out.
+ */
+export function nextUnlabelled(
+  view: View,
+  fromId: Id,
+  opts: { both?: boolean } = {},
+): Id | undefined {
   const parts = partsInOrder(view);
   const i = parts.findIndex((p) => p.id === fromId);
   const after = [...parts.slice(i + 1), ...parts.slice(0, Math.max(0, i))];
-  return after.find((p) => !isLabelled(p))?.id;
+  const needs = opts.both ? (p: Part) => !hasBoth(p) : (p: Part) => !isPartDone(p);
+  return after.find(needs)?.id;
 }
 
-/** Classify a part by its type. A part already in a subclass of that type keeps it. */
+/** Clears the left-out mark, in the same step as a label given to the part. */
+const clearLeftOut = (n: Node | undefined, id: Id): Op[] =>
+  isLeftOut(n) ? [{ op: 'attr.set', target: { node: id }, attr: UNLABELLED }] : [];
+
+const batchOf = (label: string, ops: Op[]): Op | null =>
+  ops.length === 0 ? null : ops.length === 1 ? (ops[0] as Op) : { op: 'batch', label, ops };
+
+/**
+ * Classify a part by its type. A part already in a subclass of that type keeps it. A first
+ * classification keeps the role (a role-only box gaining its class); a change of type clears it.
+ */
 export function setTypeOp(view: View, id: Id, type: WordType): Op | null {
   const p = partOf(view, id);
   if (!p) return null;
   if (p.type === type) return null;
   const ops: Op[] = [{ op: 'class.set', nodeId: id, wordClass: TYPE_CLASS[type] }];
   // A new type makes the old role meaningless: it is cleared (as the editor always did).
-  if (p.role && p.edge) ops.push({ op: 'role.set', edgeId: p.edge.id, role: null });
+  if (p.type && p.role && p.edge) ops.push({ op: 'role.set', edgeId: p.edge.id, role: null });
   // So are the facts the new type does not take (a verb's voice on a noun): one undo step brings
   // them back with the type.
   for (const attr of staleAttrs({ wordClass: TYPE_CLASS[type], attrs: p.node.attrs }))
     ops.push({ op: 'attr.set', target: { node: id }, attr });
-  return ops.length === 1 ? (ops[0] as Op) : { op: 'batch', label: 'type', ops };
+  ops.push(...clearLeftOut(p.node, id));
+  return batchOf('type', ops);
+}
+
+/**
+ * Give a part a word class picked by name (فعل ماض، حرف جر، اسم الإشارة): one step that also
+ * clears facts the class does not take and the left-out mark. A change of root type clears the
+ * role, as `setTypeOp`; a class within the same type keeps it.
+ */
+export function setPartClassOp(view: View, id: Id, wordClass: TermId): Op | null {
+  const p = partOf(view, id);
+  if (!p || p.wordClass === wordClass) return null;
+  const ops: Op[] = [{ op: 'class.set', nodeId: id, wordClass }];
+  if (p.type && rootClass(wordClass) !== p.type && p.role && p.edge)
+    ops.push({ op: 'role.set', edgeId: p.edge.id, role: null });
+  for (const attr of staleAttrs({ wordClass, attrs: p.node.attrs }))
+    ops.push({ op: 'attr.set', target: { node: id }, attr });
+  ops.push(...clearLeftOut(p.node, id));
+  return batchOf('class', ops);
 }
 
 export const setClassOp = (id: Id, wordClass: TermId | undefined): Op => ({
@@ -103,10 +155,34 @@ export const setClassOp = (id: Id, wordClass: TermId | undefined): Op => ({
   ...(wordClass ? { wordClass } : {}),
 });
 
-/** The role of a node in its parent (the edge that holds it in this view). */
+/** The role of a node in its parent (the edge that holds it in this view). A part given a role
+ * loses its left-out mark in the same step. */
 export function setRoleOp(view: View, id: Id, role: TermId | null): Op | null {
   const p = view.parentOf.get(id);
-  return p ? { op: 'role.set', edgeId: p.child.edge.id, role } : null;
+  if (!p) return null;
+  const set: Op = { op: 'role.set', edgeId: p.child.edge.id, role };
+  if (!role) return set;
+  const cleared = clearLeftOut(view.doc.nodes[id], id);
+  return cleared.length ? { op: 'batch', label: 'role', ops: [set, ...cleared] } : set;
+}
+
+/**
+ * Leave a part out on purpose (Tasheel's silent تاء): only a part with nothing recorded, so
+ * nothing is ever lost by it. Undefined `on` toggles; the mark is the only change.
+ */
+export function leaveOutOp(view: View, id: Id, on?: boolean): Op | null {
+  const p = partOf(view, id);
+  if (!p) return null;
+  const now = isLeftOut(p.node);
+  const want = on ?? !now;
+  if (want === now) return null;
+  if (want && (p.wordClass || p.role)) return null;
+  return {
+    op: 'attr.set',
+    target: { node: id },
+    attr: UNLABELLED,
+    ...(want ? { value: 'yes' } : {}),
+  };
 }
 
 /**

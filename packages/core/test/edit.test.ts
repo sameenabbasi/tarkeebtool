@@ -2,15 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { newDoc } from '../src/model/create.ts';
 import type { AnalysisDoc } from '../src/model/doc.ts';
 import { integrityErrors } from '../src/model/integrity.ts';
+import { docStatus, progress } from '../src/model/status.ts';
 import { makeView } from '../src/model/view.ts';
 import {
   addImplicitOps,
   eraseOp,
   groupOp,
+  hasBoth,
+  isPartDone,
+  leaveOutOp,
   moveOp,
   moveTargets,
   nextUnlabelled,
   partsInOrder,
+  setPartClassOp,
   setRoleOp,
   setTypeOp,
   splitWordOps,
@@ -108,6 +113,56 @@ describe('edit builders', () => {
     e.run(setRoleOp(e.view(), b as string, 'role/fail'));
     expect(nextUnlabelled(e.view(), a as string)).toBe(c);
     expect(nextUnlabelled(e.view(), c as string)).toBe(a);
+  });
+});
+
+describe('a box says the role, the class, both, or nothing (labelling flow v3)', () => {
+  const part = (e: ReturnType<typeof editor>, i: number) => partsInOrder(e.view())[i];
+  it('a part is done with a class alone, a role alone, or left out', () => {
+    const e = editor('هَلْ ضَرَبَ زَيْدٌ تُ');
+    const [hal, daraba, zayd, tu] = partsInOrder(e.view()).map((p) => p.id) as string[];
+    e.run(setPartClassOp(e.view(), hal as string, 'class/harf_istifham'));
+    e.run(setPartClassOp(e.view(), daraba as string, 'class/fiil_madi'));
+    e.run(setRoleOp(e.view(), zayd as string, 'role/fail'));
+    expect(partsInOrder(e.view()).map(isPartDone)).toEqual([true, true, true, false]);
+    expect(progress(e.doc)).toMatchObject({ parts: 4, labelled: 3 });
+    e.run(leaveOutOp(e.view(), tu as string));
+    expect(isPartDone(part(e, 3) as never)).toBe(true);
+    // No part's role is missing; only the sentence's own role (under the text) is open.
+    expect(progress(e.doc)).toMatchObject({ labelled: 4, openEdges: 1, untypedGroups: 1 });
+    // The sentence group still wants its construction.
+    expect(docStatus(e.doc)).toBe('in_progress');
+    // Ask both still wants the missing halves, never a part left out.
+    expect(nextUnlabelled(e.view(), hal as string, { both: true })).toBe(daraba);
+    expect(nextUnlabelled(e.view(), zayd as string, { both: true })).toBe(hal);
+    expect(hasBoth(part(e, 3) as never)).toBe(true);
+  });
+
+  it('only a part with nothing recorded can be left out; a label clears the mark', () => {
+    const e = editor('جَاءَتْ');
+    const id = partsInOrder(e.view())[0]?.id as string;
+    e.run(leaveOutOp(e.view(), id));
+    expect(part(e, 0)?.node.attrs).toEqual({ 'attr/unlabelled': 'yes' });
+    e.run(setRoleOp(e.view(), id, 'role/fiil'));
+    expect(part(e, 0)?.node.attrs).toBeUndefined();
+    expect(leaveOutOp(e.view(), id, true)).toBeNull();
+    const f = editor('جَاءَتْ');
+    const fid = partsInOrder(f.view())[0]?.id as string;
+    f.run(leaveOutOp(f.view(), fid));
+    f.run(setTypeOp(f.view(), fid, 'fiil'));
+    expect(part(f, 0)?.node.attrs).toBeUndefined();
+  });
+
+  it('a first class keeps the role; a change of type clears it', () => {
+    const e = editor('زَيْدٌ');
+    const id = partsInOrder(e.view())[0]?.id as string;
+    e.run(setRoleOp(e.view(), id, 'role/mubtada'));
+    e.run(setTypeOp(e.view(), id, 'ism'));
+    expect(part(e, 0)?.role).toBe('role/mubtada');
+    e.run(setPartClassOp(e.view(), id, 'class/alam'));
+    expect(part(e, 0)?.role).toBe('role/mubtada');
+    e.run(setPartClassOp(e.view(), id, 'class/harf_jarr'));
+    expect(part(e, 0)?.role).toBeNull();
   });
 });
 

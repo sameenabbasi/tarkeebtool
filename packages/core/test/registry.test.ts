@@ -46,7 +46,7 @@ describe('grammar registry', () => {
         registry.qualifiers,
         registry.predicates,
       ].map((x) => x.length),
-    ).toEqual([113, 39, 8, 81, 13, 37, 7, 43, 20]);
+    ).toEqual([113, 39, 8, 81, 13, 38, 7, 43, 20]);
     expect(
       [registry.declensions, registry.abwab, registry.lexgroups, registry.attributeGroups].map(
         (x) => x.length,

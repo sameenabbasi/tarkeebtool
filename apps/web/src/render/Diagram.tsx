@@ -655,7 +655,7 @@ function DiagramScene({
                 style={{ top: G.tileY, width: p.width }}
                 edge={p.roleLabel ? cs.edge : undefined}
                 textColour={cs.text}
-                labelled={!!p.classLabel && !!p.roleLabel}
+                labelled={p.done}
                 typed={!!p.classLabel}
                 selected={selected === p.nodeId || isPicked(p.nodeId)}
                 pending={pending === p.nodeId}

@@ -1,4 +1,4 @@
-import { constructionOf, type Id, type Scene, type View } from '@tarkeeb/core';
+import { constructionOf, type Id, isPartDone, type Scene, type View } from '@tarkeeb/core';
 
 /**
  * The cursor's world (labelling flow v2 · A · Vim): every node the diagram draws that the cursor
@@ -230,12 +230,14 @@ export function needsWork(view: View, n: NavNode | undefined): boolean {
   return nodeNeedsWork(view, n.nodeId);
 }
 
-/** A part without class or role, or a group without construction or role. */
+/** A part not done (no class, no role, not left out: `isPartDone`), or a group without
+ * construction or role. */
 export function nodeNeedsWork(view: View, id: Id): boolean {
   const node = view.doc.nodes[id];
   const edge = view.parentOf.get(id);
   if (!node) return false;
-  if (node.kind === 'leaf' || node.kind === 'implicit') return !node.wordClass || !edge?.child.role;
+  if (node.kind === 'leaf' || node.kind === 'implicit')
+    return !isPartDone({ node, wordClass: node.wordClass, role: edge?.child.role ?? null });
   if (node.kind === 'composition') return !node.construction || (!!edge && !edge.child.role);
   return false;
 }

@@ -96,7 +96,8 @@ describe('cursor navigation (A · Vim)', () => {
 
 describe('what still needs work', () => {
   // The practice sentence with مِنَ given a role only: the untyped root group is drawn once a
-  // child has a role, and مِنَ still needs its class.
+  // child has a role, and مِنَ is done by its role alone (labelling flow v3: a box may say only
+  // the role).
   const bare = newDoc(
     'ذَهَبْتُ مِنَ البَيْتِ إِلَى المَسْجِدِ',
     (() => {
@@ -107,19 +108,21 @@ describe('what still needs work', () => {
   const min = partsInOrder(makeView(bare))[1]?.id as string;
   const blank = applyOp(bare, setRoleOp(makeView(bare), min, 'role/harf_jarr') as Op).doc;
 
-  it('n/N walk the parts, then the untyped root group, wrapping', () => {
+  it('n/N walk the parts not done, then the untyped root group, wrapping', () => {
     const { view, g } = graphOf(blank);
     const parts = g.order.filter((k) => g.byKey.get(k)?.kind === 'part');
+    const todo = parts.filter((k) => k !== min);
     const root = g.order.find((k) => g.byKey.get(k)?.kind === 'group') as string;
     expect(parts).toHaveLength(5);
     expect(root).toBeTruthy();
-    expect(move(g, view, null, 'nextTodo')).toBe(parts[0]);
-    expect(nextTodo(g, view, parts[0] as string)).toBe(parts[1]);
-    expect(nextTodo(g, view, parts[4] as string)).toBe(root);
-    expect(nextTodo(g, view, root)).toBe(parts[0]);
-    expect(nextTodo(g, view, parts[0] as string, -1)).toBe(root);
-    expect(nextTodo(g, view, parts[4] as string, 1, 'parts')).toBe(parts[0]);
-    expect(nextTodo(g, view, parts[0] as string, 1, 'groups')).toBe(root);
+    expect(move(g, view, null, 'nextTodo')).toBe(todo[0]);
+    // مِنَ has its role: it is passed over.
+    expect(nextTodo(g, view, todo[0] as string)).toBe(todo[1]);
+    expect(nextTodo(g, view, todo[3] as string)).toBe(root);
+    expect(nextTodo(g, view, root)).toBe(todo[0]);
+    expect(nextTodo(g, view, todo[0] as string, -1)).toBe(root);
+    expect(nextTodo(g, view, todo[3] as string, 1, 'parts')).toBe(todo[0]);
+    expect(nextTodo(g, view, todo[0] as string, 1, 'groups')).toBe(root);
     expect(needsWork(view, g.byKey.get(root))).toBe(true);
   });
 

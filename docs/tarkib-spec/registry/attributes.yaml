@@ -450,6 +450,15 @@ attributes:
   - {id: attr/wazn, ar: الوزن, en: pattern (on ف ع ل), on: leaf, group: mujam, applies_to: [class/ism], mutamakkin: true, lexical: true, open: true, note: "The noun's pattern on ف ع ل («وزنه فاعل», al-Jadwal on Q 1:4). A verb's pattern is its bāb (attr/verb_form)."}
   - {id: attr/lexgroup, ar: المجموعة المعجمية, en: lexical group, on: leaf, group: mujam, lexical: true, values_from: lexgroup, note: "lex/kana, lex/zanna, lex/asma_khamsa … (word_classes.yaml)"}
 
+  # ---------- the learner's own marks ----------
+  - id: attr/unlabelled
+    ar: بلا وسم
+    en: left unlabelled on purpose
+    on: node
+    note: "Set only by the learner's Leave out, on a part with no class and no role; cleared in the same step as any label given later. Tasheel al-Nahw leaves some parts without a box (the تاء of جاءتْ p. 98, the نون of جاءني p. 96): done, with nothing to say (docs/labelling-flow-v3.md)."
+    values:
+      - {id: "yes", ar: بلا وسم, en: left out}
+
   # ---------- implicit nodes ----------
   - id: attr/implicit_kind
     ar: نوع التقدير

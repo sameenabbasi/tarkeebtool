@@ -4,6 +4,7 @@ import {
   docStatus,
   G,
   type Id,
+  isPartDone,
   moveOp,
   newId,
   nextUnlabelled,
@@ -137,7 +138,7 @@ function cursorKind(view: View, key: Id | null): CursorKind {
   }
   if (n?.kind === 'implicit') return 'implicit';
   const p = partOf(view, key);
-  return p?.type && p.role ? 'labelledPart' : 'part';
+  return p && isPartDone(p) ? 'labelledPart' : 'part';
 }
 
 /**

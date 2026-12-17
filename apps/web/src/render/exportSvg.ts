@@ -116,7 +116,7 @@ export function sceneToSvg(S: Scene, resolve: Resolve, fontCss = ''): string {
     const y = S.top;
     const mid = p.x + p.width / 2;
     const edge = p.roleLabel ? c(cs.edge) : c('var(--border-default)');
-    const dashed = p.kind === 'implicit' || !p.classLabel;
+    const dashed = p.kind === 'implicit' || !p.done;
     out.push(
       `<rect x="${p.x + 1}" y="${y + G.tileY + 1}" width="${p.width - 2}" height="${G.tileHeight - 2}" rx="16" fill="${c('var(--surface-paper)')}" stroke="${edge}" stroke-width="2"${dashed ? ' stroke-dasharray="6 6"' : ''}/>`,
     );

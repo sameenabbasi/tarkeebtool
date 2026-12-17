@@ -16,6 +16,7 @@
 import { headChild, isDiscontinuous, positionOf, segmentText } from '../model/derive.ts';
 import type { AnalysisDoc, CompositionNode, Id, Node, Position, Segment } from '../model/doc.ts';
 import { makeView, type View, type ViewChild, type ViewSpec } from '../model/view.ts';
+import { isPartDone } from '../ops/edit.ts';
 import {
   classOf,
   constructionOf,
@@ -165,7 +166,8 @@ export const S = {
 /** The editor's geometry (diagram and popovers), under the name the web app uses. */
 export const G = S;
 
-/** Shown on the role chip of a classified part with no role yet. */
+/** Was shown on the role chip of a classified part with no role; a part may now be labelled by its
+ * class alone (docs/labelling-flow-v3.md), so it is never drawn. Kept for old callers. */
 export const ROLE_PLACEHOLDER = 'الدور؟';
 /** Shown under the bracket of a group with no construction yet. */
 export const CONSTRUCTION_PLACEHOLDER = 'التركيب؟';
@@ -212,7 +214,10 @@ export interface Tile {
   centre: number;
   classLabel: string;
   roleLabel: string;
+  /** Always false since labelling flow v3 (a class alone is a finished label). */
   rolePlaceholder: boolean;
+  /** The part carries what the learner chose to say (a class, a role, or left out): `isPartDone`. */
+  done: boolean;
   position: Position | undefined;
   /** The choice this node was reached through, if any (alternative marker). */
   choiceId?: Id;
@@ -443,8 +448,14 @@ export function scene(
           ? termLabel(n.wordClass)
           : ''));
     const roleLabel = roleText(parent?.child);
-    const rolePlaceholder = !roleLabel && !!classLabel && !!parent;
-    const chip = roleLabel || (rolePlaceholder ? ROLE_PLACEHOLDER : '');
+    const rolePlaceholder = false;
+    const chip = roleLabel;
+    const done = s.group
+      ? !!classLabel || !!roleLabel
+      : !!roleLabel ||
+        (!!n &&
+          (n.kind === 'leaf' || n.kind === 'implicit') &&
+          isPartDone({ node: n, wordClass: n.wordClass, role: parent?.child.role ?? null }));
     const width = ceil8(
       Math.max(
         geo.minPartWidth,
@@ -461,6 +472,7 @@ export function scene(
       classLabel,
       roleLabel,
       rolePlaceholder,
+      done,
       width,
       edgeId: parent?.child.edge.id ?? null,
       position,
@@ -486,7 +498,19 @@ export function scene(
     if (n.construction === 'cx/nass') return false; // the text root is not drawn
     if (n.construction) return true;
     const p = view.parentOf.get(n.id);
-    return !!p?.child.role || view.children(n).some((c) => !!c.role);
+    // An untyped group shows once something in it is labelled: a role, or a part done by its
+    // class or left out (a sentence of class-only boxes still needs its bracket to be named).
+    return (
+      !!p?.child.role ||
+      view
+        .children(n)
+        .some(
+          (c) =>
+            !!c.role ||
+            ((c.node.kind === 'leaf' || c.node.kind === 'implicit') &&
+              isPartDone({ node: c.node, wordClass: c.node.wordClass, role: c.role })),
+        )
+    );
   };
   const hasTerminals = (n: Node): boolean =>
     n.kind === 'leaf' || n.kind === 'implicit'
@@ -540,6 +564,7 @@ export function scene(
           classLabel: t.classLabel,
           roleLabel: t.roleLabel,
           rolePlaceholder: t.rolePlaceholder,
+          done: t.done,
           position: t.position,
           ...(t.choiceId ? { choiceId: t.choiceId } : {}),
         });

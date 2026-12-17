@@ -6608,6 +6608,20 @@
    "note": "lex/kana, lex/zanna, lex/asma_khamsa … (word_classes.yaml)"
   },
   {
+   "id": "attr/unlabelled",
+   "ar": "بلا وسم",
+   "en": "left unlabelled on purpose",
+   "on": "node",
+   "note": "Set only by the learner's Leave out, on a part with no class and no role; cleared in the same step as any label given later. Tasheel al-Nahw leaves some parts without a box (the تاء of جاءتْ p. 98, the نون of جاءني p. 96): done, with nothing to say (docs/labelling-flow-v3.md).",
+   "values": [
+    {
+     "id": "yes",
+     "ar": "بلا وسم",
+     "en": "left out"
+    }
+   ]
+  },
+  {
    "id": "attr/implicit_kind",
    "ar": "نوع التقدير",
    "on": "node",
