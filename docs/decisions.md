@@ -10,7 +10,8 @@ Running log. One line of reasoning per decision. Newest changes at the bottom of
 - Content: preloaded books, analysed one sentence at a time, arrows to move between sentences.
 - Word splitting: manual, letter by letter, by drag-selecting letters.
 - Layout: centred sentence card that grows downward; tools on both sides of the top bar.
-- Labelling: type (اسم/فعل/حرف), role, links, hidden words, phrases.
+- Labelling: type (اسم/فعل/حرف), role, links, hidden words, phrases. *Changed (2026-12-17,
+  labelling flow v3):* a part takes its role, its type, both or neither; see "Labelling flow v3".
 - Colour: automatic by case; Gold & Parchment scheme; text ≥ 7:1, outlines ≥ 3:1.
 - Notes → vocab: three banks (isms, verbs, particles) with the fields in HANDOFF §5d.
 - Design rules: follow `Owl-Listener/designer-skills`.
@@ -257,8 +258,10 @@ model (words → segments with type/role, contiguous phrases, dependent → head
   subclass (حرف جر): "unknown is skipped, not failed". Menus show the parent construction's
   roles first, then core roles that fit, by family; search finds every role; any role can be
   picked (rule 7 of the labelling flow no longer refuses).
-- *Status*: complete = every part has a class and a role, every group a construction, no open
-  edges. A split alone is "Not started".
+- ~~*Status*: complete = every part has a class and a role, every group a construction, no open
+  edges.~~ A split alone is "Not started". *Changed (2026-12-17, labelling flow v3):* a part is
+  done with a class, a role or left out; a part's own empty role edge is not an open edge (a
+  group's still is).
 - *Suggestions setting* now gates the only suggestion the spec allows (مقدم/مؤخر, §10.2).
 - *Toolbar*: Notes became an icon button (like the new Inspector button) so the bar keeps one row.
 - *Not built yet* (spec phases beyond the handoff's "done means"): text edits with re-anchoring,
@@ -682,7 +685,9 @@ Branch `lf-vim` ("cursor + verbs"); the record, with its benchmark and the three
   redo, `u` included). Why: `u` or `x` on a focused card button must not edit the analysis.
 - **A menu opened from a toolbar control gives focus back to it** (Role ▾), not to the cursor.
   Why: the menu-button pattern; keyboard users return where they were.
-- **Labelling word classes in the flow: wanted later, not built** (user, 2026-11-28). The flow
+- ~~**Labelling word classes in the flow: wanted later, not built** (user, 2026-11-28).~~ *Built
+  2026-12-17 (labelling flow v3): the label menu offers every word class by name beside the
+  roles (اسم استفهام، حرف جر…).* The old note: The flow
   sets only the type (اسم / فعل / حرف) and the role; a subclass (اسم استفهام، ضمير منفصل، حرف
   جر…) can be set only in the Inspector's Class field. The user looked for اسم استفهام in the
   role step after اسم and it wasn't there: it is a class, not a role (مَن، كيف also fill a
@@ -1243,7 +1248,9 @@ word and check what follows. Built on branch `sarf-implmentation`; design spec i
 `docs/HANDOFF-sarf.md`. The user's choices, each picked from two written-out plans:
 
 - **A separate ṣarf pass** (`t`; ⋯ › Word forms on a phone), not a step in the labelling flow: the
-  type → role flow and its counts (49 keys, 31 clicks, 31 taps) stay as they are. Particles and
+  ~~type → role flow and its counts (49 keys, 31 clicks, 31 taps) stay as they are~~ (*changed
+  2026-12-17*: the label menu of labelling flow v3; the pass stays, optional, and Form in a word's
+  menu starts it there). Particles and
   words with nothing to ask are passed over; a skip is never stored; the pass never counts toward
   progress. Why: the course's own parsing asks for roles only (ARAB1 Pt.3 p. 156), and al-Jadwal
   keeps ṣarf in a section of its own.
@@ -1623,6 +1630,73 @@ book's 43 worked analyses, built with the editor's ops: `packages/core/test/tash
   on all three questions, so no cross-examination was run. The forked oracle could not be
   launched (a harness error), so both advisors read the evidence cold.
 
+## Labelling flow v3: what a box says (user, 2026-12-17)
+
+The user: with the registry following *Tasheel al-Nahw*, rework the flow so that a word can carry
+its نحو, its صرف, both, or neither, as the book's boxes do, while full labelling stays possible.
+The book counted (`docs/tasheel-labelling.md`: 156 boxes in 50 analyses): a role alone 64 %, a
+class alone 24 %, both 12 %; a few parts get no box; form facts only when they are the lesson.
+Three plans with flow charts (`docs/labelling-flow-v3.md`): A one label menu, B a labelling depth,
+C two rows walked in turn. The council (`oracle`, `reviewer`, `openai/gpt-6.3-astra`, one pass,
+fresh reads) ranked A first (8; B 6 and 4; C 4 and 5) and both chose **A with B's type → role
+sequence only as an "Ask both" switch**; built as they amended it. Was: every part a type, then
+a role, before Complete (2026-11-22, v2 2026-11-27), and ṣarf a separate pass (2026-11-30).
+
+- **One label menu**: a click (or Enter) on a part not done opens one search with roles and word
+  types (`LabelStep.tsx`); one pick finishes the part and the next part not done opens by itself
+  (the advance's timing unchanged: 100 + 80, then 200).
+- **The two kinds are always told apart**: separate groups, each headed TYPE or ROLE (a tag, not
+  only colour), word types drawn as the diagram's class chip (paper, square-ish), roles in their
+  case colours; every option's name says its kind ("حرف جر, word type", "حرف جر, role"). A pick
+  writes one id. Why: «فعل» and «حرف جر» are both a role and a class.
+- **Empty field order**: the three types (1 2 3 as the type step had them), then the roles that
+  fit here, then the subclasses of the part's type, then roles by family. With a query, one group
+  of types and one of roles, the better first match leading; **on a tie the word type leads**.
+  Why: the book writes «حرف جر» and «فعل» by their type (its C boxes are verbs and particles).
+- **A role with no class recorded is neutral**: no fit mark, nothing "unlisted" (fit needs the
+  class; unknown is not wrong).
+- **Ask both** (`+` in the empty field, or the footer's Switch): asks each part's type, then its
+  role, exactly as v2's steps (dialogs "Choose the type of …", "… role of …"), skipping parts left
+  out; on until the menu closes (a walk, never a saved setting). Why: the council: no hidden
+  depth, no stored mode; a visible switch before the pick, never a timed "add the other half".
+- **Leave out** (Space in the empty field, or the footer button): `attr/unlabelled` = "yes", a new
+  registry attribute (no schema change, never shown as a fact), only on a part with no class and
+  no role, cleared in the same undo step by any later label. Closing or skipping records nothing.
+  Why: done-with-nothing-to-say must differ from not-done (the book's silent تاء of جاءتْ).
+- **One "done" test** (core `isPartDone`: a class, a role, or left out) for progress, status, the
+  advance, `n`/`N`, split, the tile's dashed outline and the SVG export. "Ask both" uses `hasBoth`.
+  Holes, constructions and a group's role still count as before.
+- **A first type keeps a role given alone** (`setTypeOp`; was: any type change cleared the role);
+  a change of type still clears it. `setPartClassOp` sets a class picked by name the same way.
+- **A finished part's menu opens on a second click or Enter** on it once it is the cursor (a first
+  click only selects it, as before). Why: adding the other half or changing a label must not race
+  the advance (the council: no timed choice).
+- **The role chip and `r` open the role step directly**, typed or not (was: needed a type).
+- **No «الدور؟» placeholder** on a classified part without a role (a class alone is a finished
+  label); an untyped group's bracket shows once any of its parts is done.
+- **Footer**: Split, Ask both, Form (the ṣarf pass on this part; only when it has rows), Leave
+  out; pinned as the sheet's footer on a phone. Split has no key in the menu (`S` is ص in Latin
+  search); `s` on the cursor still splits.
+- **The label popover is sized to its room** (Floating UI `size`): the options scroll, header,
+  field and footer stay. Why: on an iPad on its side the footer was off-screen.
+- **A missing required slot is said only when every child has a role** (advisories): a part with
+  no role may be the one that fills it (a «حرف جر» box labelled by its type).
+- **A part left out says "left out"** in its tile's accessible name.
+- **The ṣarf pass is unchanged** and never required; Form in a word's menu starts it on that word.
+- **A sheet dragged and snapped back keeps its place** (`data-dragged`): it no longer replayed its
+  entrance when the drag ended (found by the phone e2e).
+- **Counts** (`npm run e2e`, `benchmark.spec.ts`): the full analysis, with Ask both, 51 keys
+  (was 49) / 32 clicks (was 31); phone taps 31 on both engines (cap kept); the book's way (one
+  label per part, `حرف جر` typed in the search twice), 27 clicks and 12 letters.
+- **e2e side by side in one worktree**: the learner's session file follows `E2E_WEB_PORT`, so
+  parallel runs (each with its own ports and `…_test` database) never share a session.
+- **Not changed**: the cursor, keys, groups, relations, holes, Esc order, motion tokens, the
+  phone's one sheet. `keyboard.spec.ts` "keys only: Library → … vocab" failed once in four runs on
+  this branch and passed three of three on the commit before v3; it does not touch labelling
+  (the Contents panel's focus), so it is recorded as flaky, not fixed.
+- **Not done**: a box for a verb with its subject («فعل مع فاعله»), and the book's small tags
+  (مقدم، نكرة، خبر 1) in the flow; the Inspector still edits both halves as before.
+
 ## Worktrees with herdr (user, 2026-12-17)
 
 - **`scripts/worktree-new.sh` and `scripts/worktree-remove.sh` replace workmux**; `.workmux.yaml`
@@ -1640,6 +1714,8 @@ book's 43 worked analyses, built with the editor's ops: `packages/core/test/tash
   own work on its own database.
 - Tried once end to end (a throwaway worktree: created, API tests run on its own database,
   removed, databases dropped), and used to remove `latin-search`.
+- **Skills live in `skills/` at the root** (user, 2026-12-17; was `.claude/skills/`):
+  `.claude/skills` links to it for Claude Code, `.pi/settings.json` loads it for pi.
 
 ## For review, first thing (2026-12-17)
 
@@ -1702,7 +1778,8 @@ agent's own report in `docs/latin-search-REPORT.md`, which can be deleted once r
 19. The Latin search on a real phone keyboard (autocapitalize off is set, not observed).
 
 **Not done**
-20. The ṣarf labelling flow (three ideas, council, build): paused by the user.
+20. ~~The ṣarf labelling flow (three ideas, council, build): paused by the user.~~ **Done
+    (user, 2026-12-17)**: "Labelling flow v3" above.
 21. The audit items listed under "Not done yet" in the Tasheel section above.
 
 ## Major versions at init (2026-11-20)
