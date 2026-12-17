@@ -1627,6 +1627,7 @@ user seeing it first. Reviewed by the user the same day: each item now says **Co
 1. **حرف تحقيق is shown as حرف التوقع** (role and class). The book names قد so (p. 139) and lists
    تحقيق as one of its uses. **Confirmed (user).**
 2. **«صفة أولى», not «صفة أول»**: an ordinal now takes a feminine form after a feminine role label.
+   **Confirmed (user).**
 3. **العوامل is the first role family in menus**, though it is the book's last chapter. With the
    book's order, a verb's first suggestion became معطوف عليه (التوابع came first) and Enter took
    it; the e2e benchmark caught this. **Confirmed (user).**
@@ -1643,14 +1644,16 @@ user seeing it first. Reviewed by the user the same day: each item now says **Co
    "claude-opus-5-5:high not found") also agreed with every placement in #4; one pass, no dispute.
 6. **Lexical groups renamed to the book's headings**: الأفعال الناقصة (كان وأخواتها), الحروف
    المشبهة بالفعل (إن وأخواتها), أفعال المدح والذم, أفعال التعجب, أفعال المقاربة والرجاء والشروع.
+   **Confirmed (user).**
 7. **A خبر that is a praise or blame clause is not asked for a رابط** (it fired on نعم الرجل زيد).
+   **Confirmed (user).**
 8. **Two quoted lines of other books are now gaps**, not matches: Darwish's «ممنوع من الصرف» and
-   al-Naḥw al-Taṭbīqī's «اسم مجرور».
+   al-Naḥw al-Taṭbīqī's «اسم مجرور». **Confirmed (user)**: it follows from one book's view.
 9. **An older What's new entry was reworded** (2026-11-30-3): its quoted iʿrāb sentence was one
    unbreakable 72-character line that made the page wider than a phone. That failure was already
-   there before this session (checked at 83ae099); the fix is here.
+   there before this session (checked at 83ae099); the fix is here. **Confirmed (user).**
 10. **The What's new entry for this work is dated 2026-12-17**; change the id and date if it
-    deploys on another day.
+    deploys on another day. **Confirmed (user)**; re-date it at the merge if the day differs.
 11. **`flake.nix` still has the `llm-agents` input and Numtide's cache**, now unused. **Done
     (user): removed**, see "Worktrees with herdr".
 12. **`master` has a commit this branch lacks** (7a059d3, "Claude: workmux status hooks for this
@@ -1663,11 +1666,11 @@ agent's own report in `docs/latin-search-REPORT.md`, which can be deleted once r
     changes "1–9 are never typed" (`docs/HANDOFF-labelling-flow.md` §3c). A query cannot open
     with 3 or 7: use `e` or `H`. **Confirmed (user)**; §3c now says so.
 14. **Latin text is stored as typed** in the implied-word field and in the "Add it to my terms"
-    prefill. Converting it would store something the learner did not type.
+    prefill. Converting it would store something the learner did not type. **Confirmed (user).**
 15. The agent's other rules (a reading must earn its tier; a word-final `a` is read both ways;
     case is strict; an automaton, not a regex) are in `docs/latin-search.md`.
 16. The agent printed `.env` into its own session output, which showed `OR_API_KEY`. Nothing was
-    committed; rotate the key if that transcript travels.
+    committed. **The user rotates the key** (owner's task, 2026-12-17).
 
 **Not verified**
 17. The Arabic of the 43 Tasheel sentences was typed from page images and is not proofread.
