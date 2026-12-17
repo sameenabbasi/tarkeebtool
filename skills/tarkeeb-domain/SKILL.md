@@ -38,7 +38,7 @@ departures are logged in `docs/decisions.md` ("Tarkīb spec").
 | `model/integrity.ts` | I1–I8 on every view (port of validate.py) |
 | `model/create.ts` / `status.ts` | `newDoc(text)`: a segment + leaf per word in an untyped sentence group under `cx/nass`; `docStatus`, `progress` |
 | `ops/ops.ts` | `applyOp(doc, op) → {doc, inverse}` with Immer; the spec's Op union plus engine extensions `class.set`, `put` (restore / shared-children copies), `slot.remove`, `reading.remove`, `group.parentEdgeId`, `reparent.index` |
-| `ops/edit.ts` | editor builders: `partsInOrder`, `setTypeOp`, `setRoleOp`, `splitWordOps`, `addImplicitOps`, `groupOp`, `eraseOp`, `addAlternativeOps`, `nextUnlabelled`, slots (`slotsOf`, `addSlotsOps`, `fillSlotOp`) |
+| `ops/edit.ts` | editor builders: `partsInOrder`, `isPartDone` (a class, a role, or `attr/unlabelled`: the one test of a part's "done"), `setTypeOp` (a first type keeps the role), `setPartClassOp`, `leaveOutOp`, `setRoleOp`, `splitWordOps`, `addImplicitOps`, `groupOp`, `eraseOp`, `addAlternativeOps`, `nextUnlabelled`, slots (`slotsOf`, `addSlotsOps`, `fillSlotOp`) |
 | `ops/presets.ts` | the registry's preset macros: `parsePreset` (`expands_to`), `expandPresetOps` |
 | `ops/history.ts` | the op log (do/undo/redo) → undo/redo stacks (`historyFromLog`); persisted in `analysis_ops` |
 | `text/importCheck.ts` | `checkImportText`: G31 import check run by the seed on every sentence |

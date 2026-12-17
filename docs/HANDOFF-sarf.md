@@ -37,6 +37,11 @@ missing.
 
 ## 2. The ṣarf pass
 
+> **Since labelling flow v3 (2026-12-17, `docs/labelling-flow-v3.md`)**: labelling asks one
+> label per part (a role or a word type, as *Tasheel al-Nahw*), with Ask both for the full
+> analysis; the pass is unchanged and still optional, and is also started on one word by Form
+> in its label menu. Where this section says "the type → role flow", read the label menu.
+
 A second walk through the sentence, separate from labelling (decided 2026-11-30): the type → role
 flow, its auto-advance and its counts (49 keys, 31 clicks, 31 taps) do not change. The pass asks
 each word for its form, the way the course's tables and *Solving Tarkeeb*'s word lines do, and

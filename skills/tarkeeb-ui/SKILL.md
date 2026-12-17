@@ -92,20 +92,26 @@ signed-out browser sets `test.use({ storageState: { cookies: [], origins: [] } }
   motions, next node needing work, hints), `editor/vim.ts` (visual picks, Esc order, mode pill,
   `.` ops), `editor/keymap.ts` (every key once); `editor/vimRuntime.ts` runs keys, clicks and the
   one-shot tools.
-- **Labelling flow** (`docs/HANDOFF-labelling-flow.md`): clicking (or Enter on) a part with no role
-  opens the label popover (`editor/label/`) — type step (1 2 3, S splits) → role step (search
-  first, Backspace in the empty field = back) → the next part that needs work opens by itself;
-  after a group's role, the next *other* group or hole — never the sentence's own group: with
-  nothing else left the cursor waits on the sentence's label ("Grouping done? Enter labels the
-  sentence…"). State is the pure reducer in
-  `label/labelFlow.ts` (rules as in the handoff §3b); `label/runtime.ts` dispatches and runs
-  effects. Positioned with Floating UI, portalled to body.
+- **Labelling flow v3** (`docs/labelling-flow-v3.md` §7, the rules it keeps in
+  `docs/HANDOFF-labelling-flow.md` §3b): clicking (or Enter on) a part that is not done opens
+  **one label menu** (`editor/label/LabelStep.tsx`): roles and word types in one search, each group
+  tagged ROLE / TYPE and each option named for its kind ("فاعل, role", "حرف جر, word type"); 1 2 3
+  pick اسم فعل حرف. One pick finishes the part (*Tasheel al-Nahw* writes one thing in a box,
+  `docs/tasheel-labelling.md`) and the next part not done opens by itself. Footer: Split, **Ask
+  both** (`+`, a Switch: each part's type step, then its role step, as v2 asked; lasts until the
+  menu closes), Form (the ṣarf pass on this part, when it has rows), **Leave out** (Space in the
+  empty field: `attr/unlabelled`, only on a part with nothing recorded). A part is done with a
+  class, a role, or left out (core `isPartDone`); a second click on the selected part (or Enter)
+  reopens its menu; the role chip and `r` open the role step. After a group's role, the next
+  *other* group or hole — never the sentence's own group: with nothing else left the cursor waits
+  on the sentence's label. State is the pure reducer in `label/labelFlow.ts`; `label/runtime.ts`
+  dispatches and runs effects. Positioned with Floating UI (sized to its room), portalled to body.
 - **Menus are search first** (`ui/SearchMenu.tsx`): role, construction, relation, preset and
   implied-word menus focus their field on open; ↑↓ / Ctrl+J K N P move a highlight, Enter picks,
   1–9 pick, Esc returns focus to the cursor (or to Role ▾ when opened from it). Search is core's
   ranked `rankTerms` (fa'il, mafool, subject…). Popovers keep Tab inside (`ui/focus.ts`).
 - **Split popover**: one key per grapheme via `Intl.Segmenter({granularity:'grapheme'})`, drag or
-  Shift+←/→, Enter = Make part; closing after a cut opens the type step on the word's first part.
+  Shift+←/→, Enter = Make part; closing after a cut opens the label menu on the word's first part.
   It is a `ui/Popover` (as Settings and the account menu): focus moves in, Tab stays inside.
 - **Group**: `v` + motions (Space adds across gaps; Shift/Ctrl-click adds) then `g`, or the
   toolbar's Group (with picks: at once; without: click parts, then Group them / Enter) → its popover
@@ -182,7 +188,7 @@ signed-out browser sets `test.use({ storageState: { cookies: [], origins: [] } }
   to start picking (`vimRuntime.holdToPick`), drag to move it (`render/useDragMove.ts`); without
   the hold the finger scrolls. Outside taps count on their click (`ui/outside.ts`), never on
   pointerdown, so a swipe closes nothing. Split by taps: the first letter, then the last; on a
-  phone Make part goes straight on to the type step.
+  phone Make part goes straight on to the label menu.
 - **Corner controls** (bottom-left, fixed): Library (link to `/`), Info (`InfoModal`: steps, keys,
   colour key; on touch the steps in taps, the Taps list (`keymap.ts` `TAPS`, `KeyList.tsx`
   `TapList`), the colours, then the keys under "With a keyboard"; the `?` sheet likewise, as "Taps

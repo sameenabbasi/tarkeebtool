@@ -86,6 +86,11 @@ Why it works (design-skills rationale):
 
 ---
 
+> **Superseded in part by labelling flow v3 (2026-12-17)**: `docs/labelling-flow-v3.md` §7. A part
+> is labelled from one menu (roles and word types together) and one pick finishes it; the type →
+> role steps of §3b run only under **Ask both**. Everything else in §3 (the cursor, keys, groups,
+> Esc order, the advance and its timing) and the motion system (§5) still holds.
+
 ## 3. Interaction spec — v2 · A · Vim ("cursor + verbs", 2026-11-27)
 
 > **The ṣarf pass** (`t`, ⋯ › Word forms; word forms, word by word) is not part of this flow: its
