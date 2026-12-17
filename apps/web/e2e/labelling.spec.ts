@@ -285,3 +285,31 @@ test('14 · a Latin query finds a role and a word type of one name: Sifa is صف
   await menu.getByRole('combobox').fill('mawsoof');
   await expect(menu.getByRole('option', { name: 'موصوف, role', exact: true })).toBeVisible();
 });
+
+test('15 · the role is the primary label: roles come first, 1 picks one; word types follow', async ({
+  page: p,
+}) => {
+  await p.goto('/preview/blank');
+  await tile(p, 'البَيْتِ').click();
+  const menu = dialog(p, 'label', 'البَيْتِ');
+  await expect(menu).toBeVisible();
+  // The first option is a role; the word types come after every role.
+  await expect(menu.getByRole('option').first()).toHaveAttribute('data-kind', 'role');
+  const kinds = await menu
+    .getByRole('option')
+    .evaluateAll((os) => os.map((o) => o.getAttribute('data-kind')));
+  expect(kinds.lastIndexOf('role')).toBeLessThan(kinds.indexOf('type'));
+  // 1 picks the first role; the part is labelled by its role alone.
+  const first = (await menu.getByRole('option').first().getAttribute('aria-label')) ?? '';
+  await p.keyboard.press('1');
+  await expect(tile(p, 'البَيْتِ')).toHaveAttribute(
+    'aria-label',
+    `البَيْتِ, ${first.replace(/, role.*$/, '')}`,
+  );
+  // A role and a type of one name: the role first (حرف جر).
+  await tile(p, 'مِنَ').click();
+  await p.keyboard.type('Hrf jr');
+  await expect(dialog(p, 'label', 'مِنَ').getByRole('option').first()).toHaveAccessibleName(
+    'حرف جر, role',
+  );
+});

@@ -874,12 +874,10 @@ export function onEditorKey(e: KeyboardEvent, ctx: KeyContext) {
   // the advance finishes at once and the key acts there (every animation is interruptible).
   if (TYPE_AHEAD.has(def.id) && flushAdvance()) {
     const pop = useFlow.getState().popover;
-    if (
-      def.id !== 'enter' &&
-      pop?.phase === 'enter' &&
-      (pop.step === 'type' || pop.step === 'label')
-    ) {
-      dispatch({ type: 'PICK_TYPE', wordType: def.id as WordType });
+    if (def.id !== 'enter' && pop?.phase === 'enter') {
+      if (pop.step === 'type') dispatch({ type: 'PICK_TYPE', wordType: def.id as WordType });
+      // The label menu: a digit picks its nth option (a role first), as it does once open.
+      else if (pop.step === 'label') pickNthOption(TYPE_DIGIT[def.id as WordType]);
     }
     return;
   }
@@ -896,6 +894,17 @@ export function onEditorKey(e: KeyboardEvent, ctx: KeyContext) {
 }
 
 const TYPE_AHEAD = new Set<KeyId>(['ism', 'fiil', 'harf', 'enter']);
+const TYPE_DIGIT: Record<WordType, number> = { ism: 1, fiil: 2, harf: 3 };
+
+/** Picks the nth option of the menu that just opened, once it is drawn (type-ahead). */
+function pickNthOption(n: number) {
+  requestAnimationFrame(() => {
+    const options = document.querySelectorAll<HTMLElement>(
+      '[role="dialog"]:not([inert]) [role="option"]:not([aria-disabled="true"])',
+    );
+    options[n - 1]?.click();
+  });
+}
 
 // Starting the ṣarf pass closes any open label menu (docs/HANDOFF-sarf.md §2c).
 setPassHooks({ closeMenus });

@@ -36,9 +36,11 @@ import { dispatch, useFlow } from './runtime.ts';
  * word type and a role). A pick writes one id and finishes the part; "Ask both" (before a pick)
  * asks the type and then the role instead; Leave out finishes a part with nothing said.
  *
- * Empty field: the three types first (digits 1–3, as the type step had them), then the roles that
- * fit here, then the word types of the part's own type (its subclasses), then the roles by family.
- * A query searches every role and every word type, as one ranked list per kind.
+ * The role is the primary label (user, 2026-12-17): with an empty field the roles come first (those
+ * that fit here, then by family; digits 1–9 pick them), then the word types (the three roots, then
+ * the subclasses of the part's type). A query searches every role and every word type, one list
+ * per kind, roles first unless a word type matches strictly better. 1 2 3 on the cursor (outside
+ * the menu) still label a part by its type.
  */
 
 const graphemes = new Intl.Segmenter('ar', { granularity: 'grapheme' });
@@ -144,14 +146,14 @@ export function LabelStep({ view, part, active }: { view: View; part: Part; acti
       const types = searchTerms(stillOffered(registry.classes), query);
       const roles = roleGroups.flatMap((g) => role(g).options);
       const out: SearchGroup[] = [];
-      // The better first hit leads: a role query (fa3l) shows roles first, a type query types. On
-      // a tie (حرف جر, فعل: a role and a type of one name) the type leads: the book writes those
-      // boxes by their word type (docs/tasheel-labelling.md, "C").
+      // Roles lead (the role is the primary label, user 2026-12-17); word types lead only when
+      // they match strictly better (a query that is a type's name and no role's). On a tie (حرف
+      // جر, فعل: a role and a type of one name) the role leads.
       const firstRole = roleGroups[0]?.roles[0]?.role;
       const firstType = types[0];
       const typesFirst =
         !!firstType &&
-        (!firstRole || searchTerms([firstType, firstRole], query)[0]?.id === firstType.id);
+        (!firstRole || searchTerms([firstRole, firstType], query)[0]?.id === firstType.id);
       const typeGroup: SearchGroup = {
         id: 'types',
         name: 'word types',
@@ -177,17 +179,19 @@ export function LabelStep({ view, part, active }: { view: View; part: Part; acti
       return out.filter((g) => g.options.length);
     }
 
+    // The role is the primary label (user, 2026-12-17): the roles that fit here, then the roles by
+    // family, take the first places and the digits; the word types follow, as the secondary label.
     const roots = ROOTS.map((r) => classOf(r.id)).filter((c): c is WordClass => !!c);
-    const out: SearchGroup[] = [
-      {
-        id: 'roots',
-        name: 'word type',
-        head: typeHead('نوع الكلمة', 'word type'),
-        options: roots.map((c) => cls(c, 'root')),
-      },
-    ];
+    const out: SearchGroup[] = [];
     const here = roleGroups.find((g) => g.id === 'here');
     if (here) out.push(role(here));
+    for (const g of roleGroups) if (g.id !== 'here') out.push(role(g));
+    out.push({
+      id: 'roots',
+      name: 'word type',
+      head: typeHead('نوع الكلمة', 'word type'),
+      options: roots.map((c) => cls(c, 'root')),
+    });
     const subs = classesFor(part).filter((c) => !ROOT_IDS.has(c.id));
     if (subs.length) {
       const root = classOf(`class/${rootClass(part.wordClass)}`);
@@ -198,7 +202,6 @@ export function LabelStep({ view, part, active }: { view: View; part: Part; acti
         options: subs.map((c) => cls(c)),
       });
     }
-    for (const g of roleGroups) if (g.id !== 'here') out.push(role(g));
     return out;
   }, [query, roleGroups, part]);
 
@@ -235,7 +238,7 @@ export function LabelStep({ view, part, active }: { view: View; part: Part; acti
           return false;
         }}
         label="Search roles and word types"
-        placeholder="Search: فاعل, fa'il, حرف جر or verb"
+        placeholder="Search roles: فاعل, fa'il (or a type: حرف جر)"
         focusKey={active ? part.id : null}
         empty={
           <p className={styles.empty}>

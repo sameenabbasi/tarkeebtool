@@ -1653,10 +1653,16 @@ a role, before Complete (2026-11-22, v2 2026-11-27), and ṣarf a separate pass 
   only colour), word types drawn as the diagram's class chip (paper, square-ish), roles in their
   case colours; every option's name says its kind ("حرف جر, word type", "حرف جر, role"). A pick
   writes one id. Why: «فعل» and «حرف جر» are both a role and a class.
-- **Empty field order**: the three types (1 2 3 as the type step had them), then the roles that
+- ~~**Empty field order**: the three types (1 2 3 as the type step had them), then the roles that
   fit here, then the subclasses of the part's type, then roles by family. With a query, one group
-  of types and one of roles, the better first match leading; **on a tie the word type leads**.
-  Why: the book writes «حرف جر» and «فعل» by their type (its C boxes are verbs and particles).
+  of types and one of roles, the better first match leading; **on a tie the word type leads**.~~
+  **Changed (user, 2026-12-17): the role is the primary label.** Empty field: the roles that fit
+  here, then roles by family (digits 1–9 pick them), then the three types, then the subclasses of
+  the part's type. With a query, roles first unless a word type matches strictly better; on a tie
+  («حرف جر», «فعل») the role leads. A digit typed during the advance picks the next menu's nth
+  option (a role), no longer a type. 1 2 3 on the cursor, outside the menu, still label a part by
+  its type, and Ask both still asks the type before the role (the type ranks the roles by fit).
+  Why: the user: roles should be the easiest to label; 64 % of the book's boxes are roles.
 - **A role with no class recorded is neutral**: no fit mark, nothing "unlisted" (fit needs the
   class; unknown is not wrong).
 - **Ask both** (`+` in the empty field, or the footer's Switch): asks each part's type, then its
