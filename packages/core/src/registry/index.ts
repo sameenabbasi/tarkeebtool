@@ -6,6 +6,7 @@
 
 import type { TermId } from '../model/doc.ts';
 import { stripMarks } from '../text/arabic.ts';
+import { latinQuery } from '../text/latin.ts';
 import compiled from './registry.json';
 
 export interface Label {
@@ -652,11 +653,18 @@ export interface SearchHit<T> {
  * an English gloss) matches when its consonant skeleton starts with the query's (majoor → majrur,
  * mafool bihi → maful_bih). Within a tier the tighter match (the shorter matched label) comes
  * first, then the caller's order (fit, then the learner's use), which a stable sort keeps.
+ *
+ * A query typed in Latin letters is also read as Arabic (text/latin.ts: fa3l → فاعل, mbtda →
+ * مبتدأ) and that reading is matched against the Arabic and alternative labels, on the same
+ * ladder: one more way to match, so the best tier over all of a term's labels wins. The Latin
+ * spelling still meets only Latin labels, and the reading only Arabic ones, so neither can
+ * produce the other's accidents; a reading short on letters is held to the stricter tiers.
  */
 export function rankTerms<T extends TermBase>(terms: readonly T[], query: string): SearchHit<T>[] {
   const q = keyOf(query);
   if (!q.tight) return terms.map((term) => ({ term, tier: 'exact' as const }));
-  const hits: { term: T; tier: number; len: number; i: number }[] = [];
+  const reading = latinQuery(query);
+  const hits: { term: T; tier: number; len: number; via: number; i: number }[] = [];
   terms.forEach((term, i) => {
     let best = -1;
     let len = Number.POSITIVE_INFINITY;
@@ -668,9 +676,22 @@ export function rankTerms<T extends TermBase>(terms: readonly T[], query: string
         len = k.tight.length;
       }
     }
-    if (best >= 0) hits.push({ term, tier: best, len, i });
+    // `via` 1: only the Arabic reading matched this well. At a tier, those come after the Latin
+    // spelling's hits (Arabic labels are shorter, so length alone would put them first).
+    let via = 0;
+    if (reading) {
+      for (const label of [term.ar, ...(term.alt ?? []).map((a) => a.ar)]) {
+        const m = reading.match(label);
+        if (m && (best < 0 || m.tier < best || (m.tier === best && via === 1 && m.len < len))) {
+          best = m.tier;
+          len = m.len;
+          via = 1;
+        }
+      }
+    }
+    if (best >= 0) hits.push({ term, tier: best, len, via, i });
   });
-  hits.sort((a, b) => a.tier - b.tier || a.len - b.len || a.i - b.i);
+  hits.sort((a, b) => a.tier - b.tier || a.via - b.via || a.len - b.len || a.i - b.i);
   return hits.map((h) => ({ term: h.term, tier: TIERS[h.tier] as SearchTier }));
 }
 

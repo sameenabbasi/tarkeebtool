@@ -19,6 +19,7 @@ import { Icon, type IconName } from '../ui/Icon.tsx';
 import { Kbd } from '../ui/Kbd.tsx';
 import { DUR, ROW_EXIT, staggerIndex, useLinger, usePresence } from '../ui/motion.ts';
 import { useSlashToSearch } from '../ui/roving.ts';
+import { typesDigit } from '../ui/schemeDigits.ts';
 import styles from './GraphSearch.module.css';
 import {
   askable,
@@ -153,7 +154,8 @@ function useTermField({
       e.preventDefault();
       const by = k === 'graphDown' ? 1 : -1;
       setHl({ q, index: (active + by + flat.length) % flat.length });
-    } else if (k === 'graphPickDigit') {
+    } else if (k === 'graphPickDigit' && !typesDigit(e.key, q)) {
+      // 3 and 7 type once a query has begun: ع and ح of the Latin scheme (ui/schemeDigits.ts).
       e.preventDefault();
       pick(Number(e.code.at(-1)) - 1);
     } else if (k === 'graphPick') {
@@ -273,7 +275,7 @@ function TermList({ id, label, field }: { id: string; label: string; field: Fiel
                     onPointerMove={() => !on && field.highlight(index)}
                     onClick={() => field.pick(index)}
                   >
-                    {index < 9 ? (
+                    {index < 9 && !typesDigit(String(index + 1), q) ? (
                       <Kbd aria-hidden="true" className={styles.digit}>
                         {index + 1}
                       </Kbd>
@@ -506,6 +508,8 @@ export function GraphSearch({
           ask.expanded && ask.flat.length ? `${askListId}-o${ask.active}` : undefined
         }
         autoComplete="off"
+        autoCapitalize="none"
+        autoCorrect="off"
         spellCheck={false}
         placeholder={askedChip.value ? '' : 'what'}
         {...ask.input}
@@ -541,6 +545,8 @@ export function GraphSearch({
           }
           aria-keyshortcuts="/"
           autoComplete="off"
+          autoCapitalize="none"
+          autoCorrect="off"
           spellCheck={false}
           placeholder={chip.value ? '' : SEARCH_PLACEHOLDER}
           {...search.input}

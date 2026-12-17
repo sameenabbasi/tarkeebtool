@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type CaseSpec, registry, searchTerms, type UserTerm } from '@tarkeeb/core';
+import { type CaseSpec, registry, type UserTerm } from '@tarkeeb/core';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { api } from '../app/api.ts';
@@ -10,9 +10,11 @@ import { Button, buttonClass } from '../ui/Button.tsx';
 import { useTouch } from '../ui/breakpoints.ts';
 import { panelEscape } from '../ui/focus.ts';
 import { Icon } from '../ui/Icon.tsx';
+import { readAs } from '../ui/readAs.ts';
 import { rovingKey, searchFieldKey, useSlashToSearch } from '../ui/roving.ts';
 import forms from '../vocab/forms.module.css';
 import page from '../vocab/VocabPage.module.css';
+import { matchingTerms } from './filter.ts';
 import styles from './TermsPage.module.css';
 
 type Kind = UserTerm['kind'];
@@ -154,13 +156,7 @@ export function TermsPage() {
 
   // The one search (core): Arabic, English or id, ranked; the list keeps its kinds.
   const all = terms.data ?? [];
-  const matching = new Set(
-    searchTerms(
-      all.map((t) => ({ id: t.id, ar: t.ar, ...(t.en ? { en: t.en } : {}) })),
-      query,
-    ).map((t) => t.id),
-  );
-  const shownTerms = all.filter((t) => matching.has(t.id));
+  const shownTerms = matchingTerms(all, query);
   const entries = () => [...(listRef.current?.querySelectorAll<HTMLElement>('[data-entry]') ?? [])];
   const toList = () => {
     const first = entries()[0];
@@ -196,6 +192,8 @@ export function TermsPage() {
             <input
               ref={searchRef}
               type="search"
+              autoCapitalize="none"
+              autoCorrect="off"
               placeholder="Arabic, English or id"
               aria-keyshortcuts={ariaKeys('search')}
               value={query}
@@ -225,7 +223,9 @@ export function TermsPage() {
               {terms.error ? (
                 <p className={shell.message}>Could not load your terms: {terms.error.message}</p>
               ) : all.length > 0 && shownTerms.length === 0 ? (
-                <p className={styles.empty}>Nothing matches “{query}”.</p>
+                <p className={styles.empty}>
+                  Nothing matches “{query}”.{readAs(query)}
+                </p>
               ) : all.length === 0 ? (
                 <p className={styles.empty}>
                   No custom terms yet. Add one when the registry has no name for what you see; it

@@ -27,4 +27,5 @@ export * from './sarf/index.ts';
 export * from './schema/index.ts';
 export * from './text/arabic.ts';
 export * from './text/importCheck.ts';
+export * from './text/latin.ts';
 export * from './vocab/index.ts';

@@ -13,6 +13,7 @@ import {
   keptQuestion,
   litPath,
   newlyOpened,
+  noMatch,
   pickLine,
   resultGroups,
   resultsLine,
@@ -51,6 +52,63 @@ describe('results', () => {
       'مجرور, object of a preposition: used in 1 construction, filled by 4 kinds of filler.',
     );
     expect(SUGGESTIONS.every((id) => graphTermOf(id))).toBe(true);
+  });
+});
+
+// Latin-keyboard search (docs/latin-search.md): the field finds Arabic from Latin letters, and a
+// miss says how the query was read.
+describe('a Latin keyboard finds Arabic terms', () => {
+  it('mjrwr is مجرور: roles first, then the constructions that hold it, with counts', () => {
+    const groups = resultGroups('mjrwr', searchGraph('mjrwr'));
+    expect(groups[0]?.id).toBe('role');
+    expect(groups[0]?.terms[0]?.id).toBe('role/majrur');
+    expect(groups.flatMap((g) => g.terms.map((t) => t.id))).toContain('cx/jar_majrur');
+    for (const g of groups) expect(g.caption).toMatch(new RegExp(` · ${g.terms.length}$`));
+  });
+
+  it.each([
+    ['fa3l', 'role/fail'],
+    ['mbtda', 'role/mubtada'],
+    ['mf3wl bh', 'role/maful_bih'],
+    ['mDaf ilyh', 'role/mudaf_ilayh'],
+    ['Dmyr mtSl', 'class/damir_muttasil'],
+    ['jmlh', 'cat/jumla'],
+    ['jmlt f3lyt', 'cx/jumla_fiiliyya'],
+  ])('%s puts %s first', (q, id) => {
+    expect(searchGraph(q)[0]?.term.id).toBe(id);
+    expect(resultGroups(q, searchGraph(q)).flatMap((g) => g.terms)[0]?.id).toBe(id);
+  });
+
+  it('the question field searches the other side’s kinds the same way', () => {
+    expect(searchGraph('jmlh', ['cx', 'cat', 'class'])[0]?.term.id).toBe('cat/jumla');
+    expect(searchGraph('fa3l', ['cx', 'cat', 'class']).map((h) => h.term.kind)).not.toContain(
+      'role',
+    );
+  });
+
+  it('English and transliterations still find what they found', () => {
+    expect(searchGraph('direct object')[0]?.term.id).toBe('role/maful_bih');
+    expect(searchGraph('majrur')[0]?.term.id).toBe('role/majrur');
+    expect(searchGraph('مجرور')[0]?.term.id).toBe('role/majrur');
+    expect(resultGroups('majoor', searchGraph('majoor'))[0]?.caption).toBe(
+      'Close matches for “majoor”',
+    );
+  });
+});
+
+describe('when nothing matches', () => {
+  it('says what was tried, and how a Latin query was read', () => {
+    expect(noMatch('zzqx')).toBe(
+      'Nothing called “zzqx”. Read as زقخ. Try Arabic (مجرور), a transliteration (majrur) or English (direct object).',
+    );
+    expect(noMatch('  mbtdx ')).toContain('Nothing called “mbtdx”. Read as مبتدخ.');
+  });
+
+  it('keeps its old words for a query that is not a transliteration', () => {
+    const old = 'Try Arabic (مجرور), a transliteration (majrur) or English (direct object).';
+    expect(noMatch('subject-less')).toBe(`Nothing called “subject-less”. ${old}`);
+    expect(noMatch('xyz zz2')).toBe(`Nothing called “xyz zz2”. ${old}`);
+    expect(noMatch('قفز')).toBe(`Nothing called “قفز”. ${old}`);
   });
 });
 
