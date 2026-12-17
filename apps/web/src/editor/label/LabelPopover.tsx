@@ -18,7 +18,7 @@ import { onPressOutside } from '../../ui/outside.ts';
 import { SheetContent } from '../../ui/Sheet.tsx';
 import { focusHome } from '../vimRuntime.ts';
 import styles from './LabelPopover.module.css';
-import { LabelStep } from './LabelStep.tsx';
+import { LabelFooter, LabelStep } from './LabelStep.tsx';
 import type { LabelPopoverState, Step, StepDir } from './labelFlow.ts';
 import { RoleStep } from './RoleStep.tsx';
 import { dispatch, useFlow } from './runtime.ts';
@@ -188,6 +188,7 @@ export function LabelPopover({ view: docView }: LabelPopoverProps) {
         onBack={step === 'role' && both ? () => dispatch({ type: 'BACK' }) : undefined}
         backLabel="Back to the type"
         onClose={() => dispatch({ type: 'CLOSE' })}
+        footer={step === 'label' ? <LabelFooter view={docView} part={part} /> : undefined}
       >
         <div
           key={step}

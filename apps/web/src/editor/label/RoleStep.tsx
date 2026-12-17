@@ -32,7 +32,7 @@ export function usePrefetchRoleUsage() {
 }
 
 /** Chip colours: the role's case. Followers and case-by-construction roles are drawn neutral. */
-const chipVars = (r: Role): CSSProperties => {
+export const chipVars = (r: Role): CSSProperties => {
   const c = caseOfPosition(
     r.case === 'follows' || r.case === 'by_construction' ? undefined : (r.case as never),
   );

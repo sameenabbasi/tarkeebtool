@@ -504,7 +504,7 @@
 
 .labelFooter {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-sm);
@@ -521,4 +521,10 @@
   font: var(--text-small);
   font-weight: 500;
   color: var(--text-ink);
+}
+
+/* In a phone's sheet the footer is the sheet's own (it draws the rule). */
+.labelFooterSheet {
+  padding-top: 0;
+  border-top: 0;
 }

@@ -23,7 +23,7 @@ import { type SearchGroup, SearchMenu } from '../../ui/SearchMenu.tsx';
 import { Switch } from '../../ui/Switch.tsx';
 import { partLabelled } from '../vimRuntime.ts';
 import styles from './LabelPopover.module.css';
-import { roleMenu } from './RoleStep.tsx';
+import { chipVars, roleMenu } from './RoleStep.tsx';
 import { dispatch, useFlow } from './runtime.ts';
 
 /**
@@ -65,23 +65,10 @@ function classesFor(part: Part): WordClass[] {
 
 export function LabelStep({ view, part, active }: { view: View; part: Part; active: boolean }) {
   const query = useFlow((s) => s.popover?.query ?? '');
-  const both = useFlow((s) => s.both);
-  const touch = useTouch();
   const phone = usePhone();
-  const segs = Object.values(view.doc.segments).filter((x) => x.wordIndex === part.wordIndex);
-  const word =
-    part.node.kind === 'leaf' && segs.length
-      ? view.doc.source.text.slice(
-          Math.min(...segs.map((x) => x.span.start)),
-          Math.max(...segs.map((x) => x.span.end)),
-        )
-      : '';
-  const canSplit = [...graphemes.segment(word)].length >= 2;
   const qc = useQueryClient();
   // Usage frozen when the menu opens: chips never reorder under the pointer.
   const [usage] = useState(() => qc.getQueryData<Record<string, number>>(['role-usage']));
-  const bothId = useId();
-  const bothHint = useId();
   const canLeaveOut = !part.wordClass && !part.role && !isLeftOut(part.node);
 
   const roleGroups = useMemo(
@@ -126,6 +113,7 @@ export function LabelStep({ view, part, active }: { view: View; part: Part; acti
           lang: 'ar',
           current: part.role === r.id,
           className: `${styles.chip} ${fit.fit === 'unlisted' ? styles.chipUnlisted : ''}`,
+          style: chipVars(r),
           data: { 'data-role-chip': '', 'data-kind': 'role', 'data-fit': fit.fit },
           label: (
             <>
@@ -221,6 +209,7 @@ export function LabelStep({ view, part, active }: { view: View; part: Part; acti
     }
   };
 
+  const footerEl = <LabelFooter view={view} part={part} />;
   return (
     <div className={styles.labelStep}>
       <SearchMenu
@@ -239,6 +228,11 @@ export function LabelStep({ view, part, active }: { view: View; part: Part; acti
             dispatch({ type: 'TOGGLE_BOTH' });
             return true;
           }
+          // Shift+S splits (a plain s is a letter of the Latin search).
+          if (e.key === 'S' && e.shiftKey) {
+            dispatch({ type: 'SPLIT' });
+            return true;
+          }
           return false;
         }}
         label="Search roles and word types"
@@ -253,42 +247,64 @@ export function LabelStep({ view, part, active }: { view: View; part: Part; acti
           </p>
         }
       />
-      <div className={styles.labelFooter}>
-        {canSplit && (
-          <button
-            type="button"
-            className={`${styles.textButton} m-state m-press`}
-            onClick={() => dispatch({ type: 'SPLIT' })}
-          >
-            <Icon name="split" size={16} />
-            {phone ? 'Split' : 'Split into parts'}
-          </button>
-        )}
-        <div className={styles.bothRow}>
-          <Switch
-            checked={both}
-            onChange={() => dispatch({ type: 'TOGGLE_BOTH' })}
-            aria-labelledby={bothId}
-            aria-describedby={bothHint}
-          />
-          <span id={bothId}>Ask both</span>
-          <span id={bothHint} className="visually-hidden">
-            the type, then the role, of each part
-          </span>
-          {!touch && <Kbd>+</Kbd>}
-        </div>
+      {!phone && footerEl}
+    </div>
+  );
+}
+
+/** Split, Ask both and Leave out, under the menu (in a phone's sheet: its pinned footer). */
+export function LabelFooter({ view, part }: { view: View; part: Part }) {
+  const both = useFlow((s) => s.both);
+  const touch = useTouch();
+  const phone = usePhone();
+  const bothId = useId();
+  const bothHint = useId();
+  const canLeaveOut = !part.wordClass && !part.role && !isLeftOut(part.node);
+  const segs = Object.values(view.doc.segments).filter((x) => x.wordIndex === part.wordIndex);
+  const word =
+    part.node.kind === 'leaf' && segs.length
+      ? view.doc.source.text.slice(
+          Math.min(...segs.map((x) => x.span.start)),
+          Math.max(...segs.map((x) => x.span.end)),
+        )
+      : '';
+  const canSplit = [...graphemes.segment(word)].length >= 2;
+  return (
+    <div className={`${styles.labelFooter} ${phone ? styles.labelFooterSheet : ''}`}>
+      {canSplit && (
         <button
           type="button"
           className={`${styles.textButton} m-state m-press`}
-          disabled={!canLeaveOut}
-          aria-keyshortcuts="Space"
-          onClick={() => dispatch({ type: 'LEAVE_OUT' })}
+          onClick={() => dispatch({ type: 'SPLIT' })}
         >
-          <Icon name="close" size={16} />
-          Leave out
-          {!touch && <Kbd>Space</Kbd>}
+          <Icon name="split" size={16} />
+          {phone ? 'Split' : 'Split into parts'}
         </button>
+      )}
+      <div className={styles.bothRow}>
+        <Switch
+          checked={both}
+          onChange={() => dispatch({ type: 'TOGGLE_BOTH' })}
+          aria-labelledby={bothId}
+          aria-describedby={bothHint}
+        />
+        <span id={bothId}>Ask both</span>
+        <span id={bothHint} className="visually-hidden">
+          the type, then the role, of each part
+        </span>
+        {!touch && <Kbd>+</Kbd>}
       </div>
+      <button
+        type="button"
+        className={`${styles.textButton} m-state m-press`}
+        disabled={!canLeaveOut}
+        aria-keyshortcuts="Space"
+        onClick={() => dispatch({ type: 'LEAVE_OUT' })}
+      >
+        <Icon name="close" size={16} />
+        Leave out
+        {!touch && <Kbd>Space</Kbd>}
+      </button>
     </div>
   );
 }
