@@ -1314,12 +1314,13 @@ Registry 0.3 (foundation), changes to decided defaults (rule 8):
 - *`attr/tense` is deprecated*: the tense is the verb's class. Still read (a plain «فعل» with a
   recorded tense is said as that tense's class).
 - *`setTypeOp` clears the attributes the new type does not take* (`staleAttrs`), in the same undo
-  step; they come back with it. Was: kept, so a verb's facts survived on a noun.
+  step; they come back with it. Was: kept, so a verb's facts survived on a noun. **Confirmed
+  (user, 2026-12-17).**
 - *`attr/number` gains `jam`*, a verb's or pronoun's plural (the ṣīgha table writes it), and every
   number value names its word-form number (`sigha`). Fixes the narrative's hard-coded plural.
 - *Bāb ids are keyed by the vowel pair* (`bab/a_u` نصر …) and `bab/form_2`…`form_10`. Why: any
   number for the six simple forms is unsafe (the course orders سمع before فتح, patterns.json the
-  other way round).
+  other way round). **Confirmed (user, 2026-12-17).**
 - *`attr/gender`'s unread `sub` is replaced by `attr/gender_kind`*, and `attr/derivation` gains
   `masdar`: the course's three kinds of noun (جامد / مصدر / مشتق, ARAB1 Pt.1 p. 35).
 - *Class glosses follow the course*: past tense verb, present/future tense verb, command verb.
@@ -1338,11 +1339,13 @@ Checks that read the ṣarf layer (branch `sarf-advise`; SPEC §14 "Advisory fam
 - *Values are checked by advisories, never by integrity*: `<attr>#value` (info) for a value off
   the attribute's list for the class, a heading, or an unresolved `values_from` id. Why: an
   integrity error blocks every edit, and a stray value (old data, a registry change) is advice.
+  **Confirmed (user, 2026-12-17).**
 - *Agreement warns only on what the books call واجب*, and stays silent on what they allow or
   where a fact is missing: number needs both numbers, a plural needs `attr/aql`; a مصدر, an
   اسم تفضيل without أل and a جامد خبر keep their own form; the نواسخ' pairs are checked through
   `derived_from`. Why: the treebank residue (Alkuhlani and Habash 2011) is figures of speech and
-  special rules, which an override records better than a stricter check.
+  special rules, which an override records better than a stricter check. **Confirmed (user,
+  2026-12-17).**
 - ~~*How many مفعول به a transitivity takes is a table in code*~~ *Moved into the registry
   (2026-11-30, integration): each attr/transitivity value says its `objects`.* Was: a table in
   code (`advise/agreement.ts`), keyed by
