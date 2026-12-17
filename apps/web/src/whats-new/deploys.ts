@@ -28,8 +28,16 @@ export const DEPLOYS: readonly Deploy[] = [
   {
     id: '2026-12-17',
     date: '2026-12-17',
-    title: 'One book’s terms, and search with a Latin keyboard',
+    title: 'Label a word as the book does, one book’s terms, and search with a Latin keyboard',
     changes: [
+      {
+        kind: 'improved',
+        text: 'A word now needs only one label, as Tasheel al-Nahw writes its boxes: its role (فاعل, مجرور) or its type (فعل, حرف جر). One menu offers both. Want both on every word? Turn on Ask both in the menu. A word with nothing to say, like the تاء of جاءتْ, can be left out.',
+      },
+      {
+        kind: 'added',
+        text: 'Tap a labelled word again to change its label or add the other half. Form in the menu asks for a word’s form (its tense, number and so on) only where you want it.',
+      },
       {
         kind: 'improved',
         text: 'The grammar terms now follow one book, Tasheel al-Nahw. You will see صفة and موصوف where نعت and منعوت were, مجرور for اسم مجرور, غير منصرف for ممنوع من الصرف, تأكيد for توكيد, and شرط and جزاء for the two halves of a condition. The old words still work in every search box.',
