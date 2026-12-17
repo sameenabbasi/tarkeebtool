@@ -37,9 +37,12 @@ const STEPS: [string, ReactNode][] = [
   [
     'Label',
     <>
-      Click a dashed word (or move the cursor to it and press <Kbd>Enter</Kbd>), pick its type (
-      {ar('اسم')}, {ar('فعل')} or {ar('حرف')}: <Kbd>1</Kbd> <Kbd>2</Kbd> <Kbd>3</Kbd>), then type or
-      pick its role. The next word opens by itself.
+      Click a dashed word (or move the cursor to it and press <Kbd>Enter</Kbd>) and give it what the
+      book would write in its box: its role ({ar('فاعل')}, {ar('مجرور')}…) or its type ({ar('اسم')},{' '}
+      {ar('فعل')}, {ar('حرف')}: <Kbd>1</Kbd> <Kbd>2</Kbd> <Kbd>3</Kbd>, or {ar('حرف جر')}
+      …), from one search. The next word opens by itself. <Kbd>+</Kbd> (Ask both) asks each word’s
+      type and then its role; <Kbd>Space</Kbd> leaves a word out (the {ar('تاء')} of {ar('جاءتْ')}).
+      Enter on a labelled word adds the other half.
     </>,
   ],
   [
@@ -55,10 +58,11 @@ const STEPS: [string, ReactNode][] = [
   [
     'Word forms',
     <>
-      <Kbd>t</Kbd> (or Word forms in the toolbar) walks the words again, one at a time, and asks
-      each for its form: a verb’s tense, {ar('الصيغة')} and voice, a noun’s kind, number and{' '}
-      {ar('الصرف')}. A choice is recorded at once (<Kbd>1</Kbd>–<Kbd>9</Kbd> or a click);{' '}
-      <Kbd>Space</Kbd> skips a word, <Kbd>Esc</Kbd> stops. Particles are passed over.
+      Only where it matters: Form in a word’s label menu, or <Kbd>t</Kbd> (Word forms in the
+      toolbar) to walk the words one at a time, asks for its form: a verb’s tense, {ar('الصيغة')}{' '}
+      and voice, a noun’s kind, number and {ar('الصرف')}. A choice is recorded at once (<Kbd>1</Kbd>
+      –<Kbd>9</Kbd> or a click); <Kbd>Space</Kbd> skips a word, <Kbd>Esc</Kbd> stops. Particles are
+      passed over.
     </>,
   ],
   RELATE,
@@ -75,8 +79,10 @@ const STEPS_TOUCH: [string, ReactNode][] = [
   [
     'Label',
     <>
-      Tap a dashed word, tap its type ({ar('اسم')}, {ar('فعل')} or {ar('حرف')}), then its role. The
-      next word comes up by itself.
+      Tap a dashed word, then its role or its type ({ar('اسم')}, {ar('فعل')}, {ar('حرف')}…): one is
+      enough, as in the book. The next word comes up by itself. Ask both asks the type and then the
+      role of each word; Leave out passes a word over. Tap a labelled word twice to add the other
+      half.
     </>,
   ],
   [
@@ -91,9 +97,10 @@ const STEPS_TOUCH: [string, ReactNode][] = [
   [
     'Word forms',
     <>
-      Word forms (in ⋯ on a phone) walks the words again, one at a time, and asks each for its form:
-      a verb’s tense, {ar('الصيغة')} and voice, a noun’s kind, number and {ar('الصرف')}. Tap it, or
-      Skip; the next word comes up by itself. Particles are passed over.
+      Only where it matters: Form in a word’s label menu, or Word forms (in ⋯ on a phone) to walk
+      the words one at a time, asks for its form: a verb’s tense, {ar('الصيغة')} and voice, a noun’s
+      kind, number and {ar('الصرف')}. Tap it, or Skip; the next word comes up by itself. Particles
+      are passed over.
     </>,
   ],
   RELATE,

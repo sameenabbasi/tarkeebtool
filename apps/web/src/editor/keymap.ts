@@ -282,7 +282,7 @@ export const KEYMAP: readonly KeyDef[] = [
     id: 'ism',
     keys: ['1'],
     chords: [digit('1')],
-    label: 'Make it اسم, then pick its role',
+    label: 'Label it اسم (with Ask both, then its role)',
     when: 'On a part',
     section: 'Label',
     modes: ['normal'],
@@ -291,7 +291,7 @@ export const KEYMAP: readonly KeyDef[] = [
     id: 'fiil',
     keys: ['2'],
     chords: [digit('2')],
-    label: 'Make it فعل, then pick its role',
+    label: 'Label it فعل (with Ask both, then its role)',
     when: 'On a part',
     section: 'Label',
     modes: ['normal'],
@@ -300,7 +300,7 @@ export const KEYMAP: readonly KeyDef[] = [
     id: 'harf',
     keys: ['3'],
     chords: [digit('3')],
-    label: 'Make it حرف, then pick its role',
+    label: 'Label it حرف (with Ask both, then its role)',
     when: 'On a part',
     section: 'Label',
     modes: ['normal'],
@@ -1097,12 +1097,16 @@ export function tapHint(s: TapHintState): string {
 export const TAPS: readonly { tap: string; does: string; phone?: boolean }[] = [
   {
     tap: 'Tap a dashed word',
-    does: 'Label it: its type, then its role. The next word comes up by itself.',
+    does: 'Label it: its role or its type, as the book writes one; the next word comes up by itself.',
   },
   { tap: 'Tap a role', does: 'Change it. A tap on a labelled word moves the cursor there.' },
   {
+    tap: 'Tap a labelled word again',
+    does: 'Its label menu: change the label, or add the other half (its role, or its type).',
+  },
+  {
     tap: 'Split the word into parts',
-    does: 'In the type step, or Split, then the word: tap the first letter of a part, then its last, and Make part.',
+    does: 'In the label menu, or Split, then the word: tap the first letter of a part, then its last, and Make part.',
   },
   {
     tap: 'Press and hold a word, let go',
