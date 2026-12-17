@@ -349,10 +349,16 @@ const from0 = (t: string) => new Uint8Array(t.length + 1).fill(0, 1).fill(1, 0, 
 const fromAnywhere = (t: string) => new Uint8Array(t.length + 1).fill(1);
 const reached = (at: Uint8Array) => at.includes(1);
 
-/** The atoms with a word-final `a` made optional: as often a short vowel as the written ا. */
+/**
+ * The atoms with a word-final `a` made optional: as often a short vowel as the written ا, and as
+ * often again the ة of a feminine noun (sifa → صفة, jumla → جملة): the optional atom finds nothing,
+ * its own letters, or a ة.
+ */
 function leaveOutFinalA(word: Atom[]): Atom[] {
   const last = word[word.length - 1];
-  return last?.kind === 'a' ? [...word.slice(0, -1), { ...last, kind: 'opt' }] : word;
+  return last?.kind === 'a'
+    ? [...word.slice(0, -1), { ...last, kind: 'opt', set: `${last.set}ة` }]
+    : word;
 }
 
 /** A way of reading the typed letters: the atoms, and how many of them are evidence for the floors. */
@@ -382,6 +388,11 @@ function compile(query: string): LatinQuery | null {
   // «جملة القسم»); a query of several words may span them, as it spans them itself.
   const inside = words.length === 1;
   // A doubled consonant keeps its mark: with the vowels between left out it may be two letters.
+  // The reading with every lowercase d z s t h also finding its emphatic letter (`EMPHATIC`), the
+  // final a left out or a ة: for a whole label too short for the close tier.
+  const loosen = (a: Atom): Atom =>
+    a.loose && a.follow === undefined ? { ...a, set: a.set + a.loose } : a;
+  const loose = written.some((a) => a.loose) ? leftOut.map(loosen) : null;
   // The close tier also forgives a lowercase key for its emphatic letter (`EMPHATIC`).
   const consonants = written
     .filter((a) => a.kind === 'letter')
@@ -416,6 +427,9 @@ function compile(query: string): LatinQuery | null {
       return { tier: 3, len };
     if (consonants.length >= CLOSE_FROM && reached(run(consonants, k.tight, from0(k.tight), true)))
       return { tier: 4, len };
+    // Too short for the close tier (sifa: two consonants): a lowercase d z s t h may still be its
+    // emphatic letter when the reading is then the whole label, which is never an accident.
+    if (loose && run(loose, k.tight, from0(k.tight))[len]) return { tier: 4, len };
     return null;
   };
   return {

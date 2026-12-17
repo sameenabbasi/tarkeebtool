@@ -1776,6 +1776,9 @@ agent's own report in `docs/latin-search-REPORT.md`, which can be deleted once r
     *Changed (user's report, 2026-12-17):* case is strict except in the close tier, where a
     lowercase `d z s t h` also finds ض ظ ص ط ح. Why: `mawsoof` did not find موصوف (its id is
     `role/manut`, its gloss English, and `s` was only س); the right case still ranks first.
+    *And (2026-12-17):* a word-final `a` may be a ة (`Sifa` → صفة, the role; `jumla` → جملة,
+    now exact). Why: the label menu showed only the word type صفة for `Sifa`, the role (id
+    `role/naat`) being reachable by no Latin spelling but `Sfh`.
 16. The agent printed `.env` into its own session output, which showed `OR_API_KEY`. Nothing was
     committed. **The user rotates the key** (owner's task, 2026-12-17).
 

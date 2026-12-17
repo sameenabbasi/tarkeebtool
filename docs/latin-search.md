@@ -224,7 +224,10 @@ Choices made on the way; the first was confirmed by the user (2026-12-17).
 5. **The reading is shown only on a miss, only from three letters.** Showing it beside results
    would be new chrome.
 6. **A word-final `a` is read both ways** (section 3): left out it may be a whole label, but it is no
-   evidence for the floors. Why: `huwa`, `hiya`, `anta` are how a learner says the implicit
+   evidence for the floors. *Changed (2026-12-17)*: left out, it may also be a ة (`sifa` → صفة,
+   `jumla` → جملة): everyday transliteration writes the feminine ending as `a`, and the role صفة
+   (id `role/naat`) had no other Latin route. A whole label read so is exact; and a reading too
+   short for the close tier may still meet a whole label through its emphatic letters (`sifa`). Why: `huwa`, `hiya`, `anta` are how a learner says the implicit
    pronouns, which have no Latin label to find them by.
 7. **Matching is an automaton, not a regular expression.** A regex with a vowel gap between letters
    backtracked for minutes on a crafted query (alternating `w` and `y` against a long run of و/ي,

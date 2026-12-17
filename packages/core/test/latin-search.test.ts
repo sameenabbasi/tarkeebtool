@@ -222,3 +222,11 @@ describe('a renamed term found from a lowercase Latin spelling', () => {
     expect(searchTerms(registry.roles, 'mawsuf')[0]?.id).toBe('role/manut');
   });
 });
+
+describe('the role صفة from a Latin keyboard (its id is role/naat)', () => {
+  it('Sifa and sifa find the role, not only the word type', async () => {
+    const { registry, searchTerms } = await import('../src/index.ts');
+    expect(searchTerms(registry.roles, 'Sifa')[0]?.id).toBe('role/naat');
+    expect(searchTerms(registry.roles, 'sifa')[0]?.id).toBe('role/naat');
+  });
+});

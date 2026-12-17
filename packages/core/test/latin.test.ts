@@ -165,6 +165,18 @@ describe('case: d D, z Z, s S, t T, h H differ; every other letter ignores it', 
   // Most learners type in lower case: a lowercase d z s t h also finds its emphatic letter, but
   // only as a close match (the lowest tier), so the right case still ranks first and `d` never
   // outranks د with ض. A capital stays strict: D is never د.
+  // A word-final a is most often a ة in everyday transliteration (sifa, jumla, kalima): the role
+  // صفة (id role/naat) had no other Latin route, and `sifa` read as صفا found nothing.
+  it('a word-final a may be a ة', () => {
+    expect(tier('Sifa', 'صفة')).toBe(0);
+    expect(tier('jumla', 'جملة')).toBe(0);
+    expect(tier('jumla fi3liyya', 'جملة فعلية')).toBe(0);
+    expect(tier('sifa', 'صفة')).not.toBeNull();
+    // Still the ا where it is one.
+    expect(tier('huda', 'هدى')).toBe(0);
+    expect(tier('mbtda', 'مبتدأ')).toBe(0);
+  });
+
   it('a lowercase d z s t h finds its emphatic letter, only at the close tier', () => {
     expect(tier('mawsoof', 'موصوف')).toBe(4);
     expect(tier('mawsuf', 'موصوف')).toBe(4);
@@ -327,7 +339,7 @@ describe('a word-final a: a short vowel as often as a written ا', () => {
     expect(tier('ila', 'المحل')).toBeNull();
     expect(tier('ila', 'الأمر')).toBe(1);
     expect(tier('lata', 'ومعمولاته')).toBeNull(); // لات inside a word needs four letters
-    expect(tier('ishara', 'إشارة')).toBe(1); // ة is no a: a prefix (إشار), never exact
+    expect(tier('ishara', 'إشارة')).toBe(0); // a final a may be the ة (2026-12-17)
     expect(tier('ishar', 'إشارة')).toBe(1);
   });
 
@@ -337,9 +349,9 @@ describe('a word-final a: a short vowel as often as a written ا', () => {
     expect(tier('huwa hy', 'هو هي')).toBe(0);
   });
 
-  it('jumla finds what opens with جمل, jmlh and jmlt find جملة itself', () => {
+  it('jumla finds what opens with جمل and جملة itself, as jmlh and jmlt do', () => {
     expect(tier('jumla', 'جملة اسمية')).toBe(1);
-    expect(tier('jumla', 'جملة')).toBe(1);
+    expect(tier('jumla', 'جملة')).toBe(0); // a final a may be the ة (2026-12-17)
     expect(tier('jmlh', 'جملة')).toBe(0);
   });
 });

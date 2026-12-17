@@ -269,3 +269,19 @@ test('13 · type-ahead: 1 2 3 during the advance act on the part that opens next
   await expect(tile(p, 'تُ')).toHaveAttribute('aria-label', 'تُ, اسم');
   await expect(tile(p, 'ذَهَبْ')).toHaveAttribute('aria-label', 'ذَهَبْ, فعل, فعل');
 });
+
+test('14 · a Latin query finds a role and a word type of one name: Sifa is صفة, both', async ({
+  page: p,
+}) => {
+  await p.goto('/preview/blank');
+  await tile(p, 'البَيْتِ').click();
+  const menu = dialog(p, 'label', 'البَيْتِ');
+  await expect(menu).toBeVisible();
+  await p.keyboard.type('Sifa');
+  // The role صفة (its id is role/naat) and the word type صفة, each named for its kind.
+  await expect(menu.getByRole('option', { name: 'صفة, role', exact: true })).toBeVisible();
+  await expect(menu.getByRole('option', { name: 'صفة, word type', exact: true })).toBeVisible();
+  // And from lower case, as most learners type: mawsoof is موصوف (its id is role/manut).
+  await menu.getByRole('combobox').fill('mawsoof');
+  await expect(menu.getByRole('option', { name: 'موصوف, role', exact: true })).toBeVisible();
+});
