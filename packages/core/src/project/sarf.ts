@@ -12,7 +12,7 @@
 import { segmentWord } from '../model/derive.ts';
 import type { AnalysisDoc, Id, Node, Position, Segment } from '../model/doc.ts';
 import { makeView, type View, type ViewSpec } from '../model/view.ts';
-import { babOf, TARKIB } from '../registry/index.ts';
+import { babOf, classAncestry, rootClass, TARKIB } from '../registry/index.ts';
 import { babLabel } from '../sarf/bab.ts';
 import { numberSigha } from '../sarf/sigha.ts';
 import { analysisFacts, type WordFacts } from './facts.ts';
@@ -32,6 +32,8 @@ export const SARF_TEMPLATES: Record<string, readonly string[]> = {
   lemma: ['lemma'],
   bab: ['label'],
   bab_pattern: ['pattern'],
+  bab_pattern_verb: ['pattern'],
+  bab_pattern_noun: ['pattern'],
   wazn: ['wazn'],
   ilal: ['ilal'],
   asl: ['asl'],
@@ -56,6 +58,9 @@ export interface SarfLine {
   body: string;
   text: string;
 }
+
+/** Collectives: a singular word whose lemma is no singular of it (قوم, Tasheel p. 71). */
+const COLLECTIVE = new Set(['ism_jam', 'ism_jins_jami']);
 
 /** A free-text fact as written; a recorded list (none of these is one) is not said. */
 const text = (n: Node, key: string) => {
@@ -86,18 +91,30 @@ export function sarf(doc: AnalysisDoc, spec: ViewSpec | View = {}): SarfLine[] {
     const said = cls && s.word('kind', cls) ? s.label(cls) : '';
     if (said) return s.t('kind', { class: said, lemma });
     if (!lemma) return undefined;
-    return numberSigha(text(n, 'attr/number')) === 'plural'
+    const number = text(n, 'attr/number');
+    return numberSigha(number) === 'plural' && !COLLECTIVE.has(number ?? '')
       ? s.t('plural', { lemma })
       : s.t('lemma', { lemma });
   };
 
-  /** «باب ضرب» for a simple form; «على وزن أَفْعَلَ» for an enhanced one. */
+  /**
+   * «باب ضرب» for a simple form; «على وزن أَفْعَلَ» for an enhanced one, the past's pattern: so a
+   * word that is not that past says whose («ماضيه …» for a verb, «فعله …» for a noun).
+   */
   const babSaid = (n: WordFacts['node']) => {
     const b = babOf(text(n, 'attr/verb_form'));
     if (!b) return undefined;
-    return b.kind === 'mazid'
-      ? s.t('bab_pattern', { pattern: b.past })
-      : s.t('bab', { label: babLabel(b.id, TARKIB) });
+    if (b.kind !== 'mazid') return s.t('bab', { label: babLabel(b.id, TARKIB) });
+    const tense = text(n, 'attr/tense');
+    const cls = n.wordClass === 'class/fiil' && tense ? `class/fiil_${tense}` : n.wordClass;
+    const ancestry = classAncestry(cls);
+    const key =
+      rootClass(cls) === 'ism'
+        ? 'bab_pattern_noun'
+        : ancestry.includes('class/fiil_mudari') || ancestry.includes('class/fiil_amr')
+          ? 'bab_pattern_verb'
+          : 'bab_pattern';
+    return s.t(key, { pattern: b.past });
   };
 
   const lines: SarfLine[] = [];

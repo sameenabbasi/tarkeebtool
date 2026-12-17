@@ -53,7 +53,15 @@ describe('the «الصرف» section (proj/sarf_word, docs/HANDOFF-sarf.md §6)'
           },
         }),
       ),
-    ).toEqual(['الطَّالِبُ: اسم فاعل من أنعم، على وزن أَفْعَلَ.']);
+    ).toEqual(['الطَّالِبُ: اسم فاعل من أنعم، فعله على وزن أَفْعَلَ.']);
+    // The pattern is the past's: a present verb says whose (al-Jadwal 2:3).
+    expect(
+      text(
+        edited('ex08', {
+          n21: { attrs: { 'attr/verb_form': 'bab/form_4' } },
+        }),
+      ),
+    ).toEqual(['يَنْبُتْ: فعل مضارع، ماضيه على وزن أَفْعَلَ.']);
     expect(text(edited('ex01', { n1: { attrs: { 'attr/verb_form': 'bab/a_u' } } }))).toEqual([
       'قَرَأَ: فعل ماض، باب نصر.',
     ]);
@@ -78,6 +86,10 @@ describe('the «الصرف» section (proj/sarf_word, docs/HANDOFF-sarf.md §6)'
         }),
       ),
     ).toEqual(['كِتَابَ: جمع كتب.', 'النَّحْوِ: من نحا، وزنه فعل.']);
+    // A collective is a singular word: its lemma is no singular of it (قوم, Tasheel p. 71).
+    expect(
+      text(edited('ex01', { n2: { attrs: { 'attr/number': 'ism_jam', 'attr/lemma': 'قوم' } } })),
+    ).toEqual(['الطَّالِبُ: من قوم.']);
   });
 
   it('lines follow reading order; a kind, a number or an unknown bāb alone says nothing', () => {

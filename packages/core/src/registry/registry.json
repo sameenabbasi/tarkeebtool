@@ -5863,7 +5863,12 @@
       },
       {
        "id": "sigha_muntaha_jumu",
-       "ar": "صيغة منتهى الجموع",
+       "ar": "جمع منتهى الجموع",
+       "alt": [
+        {
+         "ar": "صيغة منتهى الجموع"
+        }
+       ],
        "en": "the furthest plural pattern (مساجد، مصابيح)"
       }
      ]
@@ -8142,7 +8147,7 @@
      "ar": "لألف التأنيث المقصورة"
     },
     "attr/mani_sarf:sigha_muntaha_jumu": {
-     "ar": "لصيغة منتهى الجموع"
+     "ar": "لكونه جمع منتهى الجموع"
     },
     "attr/mani_sarf:alamiyya_tanith": {
      "ar": "للعلمية والتأنيث"
@@ -8192,6 +8197,8 @@
     "lemma": "من {lemma}",
     "bab": "{label}",
     "bab_pattern": "على وزن {pattern}",
+    "bab_pattern_verb": "ماضيه على وزن {pattern}",
+    "bab_pattern_noun": "فعله على وزن {pattern}",
     "wazn": "وزنه {wazn}",
     "ilal": "فيه {ilal}",
     "asl": "أصله {asl}"

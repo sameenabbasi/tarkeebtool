@@ -368,7 +368,7 @@ const diptote = (sign: string, more: Record<string, string | undefined> = {}, st
   );
 
 /** ex08's first يَنْبُتْ (after لم) in a word form of the five verbs (#3, They M3+). */
-const fiveVerbs = (attrs: Record<string, string>) =>
+const fiveVerbs = (attrs: Record<string, string | undefined>) =>
   lineWith('ex08', 'n21', {
     'attr/person': 'ghaib',
     'attr/gender': 'mudhakkar',
@@ -414,6 +414,14 @@ describe("i'rab: what decides the sign (docs/HANDOFF-sarf.md §6)", () => {
     );
     // With أل or as مضاف the kasra returns: the original sign needs no reason.
     expect(diptote('kasra')).toBe('النَّحْوِ: مضاف إليه مجرور وعلامة جره الكسرة الظاهرة.');
+    // …and a fatḥa recorded there is not explained by «غير منصرف» (Tasheel pp. 58–60).
+    expect(diptote('fatha', { 'attr/definiteness': 'bi_al' })).toBe(
+      'النَّحْوِ: مضاف إليه مجرور وعلامة جره الفتحة الظاهرة نيابة عن الكسرة.',
+    );
+    // Tasheel's name for the plural cause, said as what the word is.
+    expect(diptote('fatha', { 'attr/mani_sarf': 'sigha_muntaha_jumu' })).toBe(
+      'النَّحْوِ: مضاف إليه مجرور وعلامة جره الفتحة الظاهرة نيابة عن الكسرة لأنه غير منصرف لكونه جمع منتهى الجموع.',
+    );
   });
 
   it('never gives a reason the recorded facts do not settle, or one that contradicts the sign', () => {
@@ -503,15 +511,38 @@ describe("i'rab: what decides the sign (docs/HANDOFF-sarf.md §6)", () => {
     expect(lineWith('ex01', 'n4', {}, { niyaba: 'always' })).not.toContain('نيابة');
   });
 
-  it('an analysis that recorded the deprecated attr/niyaba keeps its wording; facts come first', () => {
-    // Today's wording: the recorded reason, and no «نيابة عن» (the pins above).
+  it('an analysis that recorded the deprecated attr/niyaba keeps its wording where it fits; facts come first', () => {
+    // The recorded reason, and no «نيابة عن» (the pins above).
     expect(
       lineWith('ex01', 'n4', { 'attr/irab_sign': 'fatha', 'attr/niyaba': 'mamnu_min_sarf' }),
     ).toBe('النَّحْوِ: مضاف إليه مجرور وعلامة جره الفتحة الظاهرة لأنه غير منصرف.');
-    // A verb now says it too.
+    // A verb says it too, when it explains a recorded sign.
+    expect(
+      fiveVerbs({
+        'attr/niyaba': 'af_al_khamsa',
+        'attr/inflection_state': 'rafa',
+        'attr/irab_sign': 'thubut_nun',
+        'attr/person': undefined,
+        'attr/gender': undefined,
+        'attr/number': undefined,
+      }),
+    ).toBe('يَنْبُتْ: فعل مضارع مرفوع وعلامة رفعه ثبوت النون لأنه من الأفعال الخمسة.');
+    // Not with no sign to explain, nor when the word's facts settle another class (#1, He).
     expect(fiveVerbs({ 'attr/niyaba': 'af_al_khamsa', 'attr/number': 'mufrad' })).toBe(
-      'يَنْبُتْ: فعل مضارع لأنه من الأفعال الخمسة.',
+      'يَنْبُتْ: فعل مضارع.',
     );
+    expect(
+      fiveVerbs({
+        'attr/niyaba': 'af_al_khamsa',
+        'attr/number': 'mufrad',
+        'attr/inflection_state': 'rafa',
+        'attr/irab_sign': 'thubut_nun',
+      }),
+    ).toBe('يَنْبُتْ: فعل مضارع مرفوع وعلامة رفعه ثبوت النون.');
+    // Nor a sign its class does not take.
+    expect(
+      lineWith('ex01', 'n4', { 'attr/irab_sign': 'ya', 'attr/niyaba': 'mamnu_min_sarf' }),
+    ).toBe('النَّحْوِ: مضاف إليه مجرور وعلامة جره الياء.');
     // Where the facts settle the class, they are said instead.
     expect(diptote('fatha', { 'attr/niyaba': 'mamnu_min_sarf' })).toBe(
       'النَّحْوِ: مضاف إليه مجرور وعلامة جره الفتحة الظاهرة نيابة عن الكسرة لأنه غير منصرف للعلمية والعجمة.',

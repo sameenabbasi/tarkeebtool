@@ -42,6 +42,7 @@ import {
   declensionOf,
   isSubstitute,
   originalSign,
+  ruledOut,
   type State,
 } from '../sarf/declension.ts';
 import { stripMarks } from '../text/arabic.ts';
@@ -298,7 +299,7 @@ export function irab(
    * reason that contradicts what was recorded. A cause follows where the class has one recorded.
    */
   const because = (w: WordFacts, state: State, sign: string) => {
-    if (!isSubstitute(state, sign)) return undefined;
+    if (!isSubstitute(state, sign) || kasraReturns(w, state, sign)) return undefined;
     const hit = declensionOf(view, w.id, state);
     if (!hit?.certain || allowsSign(hit.decl, state, sign) !== true) return undefined;
     const decl = s.label(hit.decl.id);
@@ -308,6 +309,36 @@ export function irab(
       decl,
       cause: causeAttr ? valueSaid(causeAttr, w.node.attrs?.[causeAttr]) : undefined,
     });
+  };
+
+  /**
+   * A diptote with أل, or as مضاف, takes the kasra in جر (declensions.yaml, Qaṭr p. 52; Tasheel
+   * pp. 58–60): a fatḥa recorded there is not explained by «غير منصرف».
+   */
+  const kasraReturns = (w: WordFacts, state: State, sign: string) =>
+    state === 'jarr' &&
+    sign !== 'kasra' &&
+    (w.node.attrs?.['attr/definiteness'] === 'bi_al' ||
+      w.edge?.role === 'role/mudaf' ||
+      w.carried?.role === 'role/mudaf' ||
+      w.inner.includes('role/mudaf'));
+
+  /**
+   * The deprecated attr/niyaba's reason (registry 0.3), for an analysis that recorded it: said
+   * only where it explains a recorded substitute sign its class allows, and the word's facts do
+   * not settle another class. Saved data is never rewritten.
+   */
+  const legacyReason = (w: WordFacts, state: State | undefined, sign: string | undefined) => {
+    const value = w.node.attrs?.['attr/niyaba'];
+    if (typeof value !== 'string' || !state || !sign || !isSubstitute(state, sign))
+      return undefined;
+    const decl = registry.declensions.find((d) => d.id === `decl/${value}`);
+    if (!decl || allowsSign(decl, state, sign) !== true || kasraReturns(w, state, sign))
+      return undefined;
+    if (ruledOut(view, w.id, decl)) return undefined;
+    const hit = declensionOf(view, w.id, state);
+    if (hit?.certain && hit.decl.id !== decl.id) return undefined;
+    return valueSaid('attr/niyaba', value);
   };
 
   /** Where the sign sits, and why a deleted letter went: «على الألف المحذوفة لالتقاء الساكنين». */
@@ -336,9 +367,9 @@ export function irab(
     const stateWord = state ? s.word('state', state) : undefined;
     const signId = str('attr/irab_sign');
     // «لأنه …» from the word's facts; else, for an analysis that recorded the deprecated
-    // attr/niyaba, today's wording: its reason, and no «نيابة عن».
+    // attr/niyaba, its reason where it still fits, and no «نيابة عن».
     const reason = state && signId ? because(w, state, signId) : undefined;
-    const legacy = reason ? undefined : valueSaid('attr/niyaba', a['attr/niyaba']);
+    const legacy = reason ? undefined : legacyReason(w, state, signId);
     const sign =
       state && signId
         ? s.t('sign', {

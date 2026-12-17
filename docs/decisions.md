@@ -1271,15 +1271,20 @@ word and check what follows. Built on branch `sarf-implmentation`; design spec i
 - **«نيابة عن» only where a vowel stands for a vowel** (Darwish, al-Rajihi, al-Nahw al-Wadih); a
   style switch can change it.
 
-Wording defaults of the generated text (branch `sarf-text`, 2026-11-30; HANDOFF-sarf §6):
+Wording defaults of the generated text (branch `sarf-text`, 2026-11-30; HANDOFF-sarf §6).
+*Reviewed 2026-12-17* against Tasheel al-Nahw by a council (`oracle`, `reviewer`, both on
+`openai/gpt-6.3-astra`; one pass): the first two and the last two kept, the user confirmed; the
+other four changed as each says (user).
 
 - *The sign's line, in order*: «وعلامة جره الفتحة [الظاهرة] [على …] [نيابة عن الكسرة] [منع من
   ظهورها …] [لأنه …]». The place before the reason of estimation (al-Jadwal 2:2 «المقدّرة على
   الألف منع من ظهورها التعذّر»); «نيابة عن» before «لأنه» (Darwish 1:99). Why: the cited lines.
+  **Confirmed**: Tasheel's Table 2.11 gives signs, not a rival sentence.
 - *«نيابة عن» by default only where a vowel stands for a vowel* (`IrabStyle.niyaba`: 'vowel';
   'always' is Ibn Qāsim's, 'never' al-Jadwal's; no Settings switch yet). A sign that no
   declension class takes in that state (السكون for رفع) is said bare. Why: Darwish 1:64, al-Rājiḥī
-  pp. 22–23; a slip should not read as a rule.
+  pp. 22–23; a slip should not read as a rule. **Confirmed**: Tasheel p. 53 says "fatḥa in place
+  of a kasra" and does not repeat it for letters.
 - *«لأنه …» only when the facts settle the class* (`declensionOf` certain) *and it allows the
   recorded sign*; the class worded as the books do: «مثنى», «جمع مذكر سالم», «جمع مؤنث سالم»
   (Darwish 1:64), «ملحق بجمع المذكر السالم» (al-Jadwal 1:29), «ممنوع من الصرف» (Darwish 1:99),
@@ -1287,24 +1292,40 @@ Wording defaults of the generated text (branch `sarf-text`, 2026-11-30; HANDOFF-
   and «ملحق بجمع المؤنث السالم» follow al-Jadwal's form for the masculine one (not seen in a
   book). The weak-ending مضارع, the sound مضارع, the singular and the broken plural are not
   explained (`{ar: null}`). Why: never a reason that contradicts the recorded sign.
+  **Changed (2026-12-17)**: the words are registry 0.4's, «غير منصرف» and «من الأسماء الستة»
+  (#8 below; the projection already said them, this entry and SPEC §10.5(11) did not); «ممنوع من
+  الصرف» stays only in quotations. *And a diptote with أل or as مضاف gives no «لأنه»* for a fatḥa
+  in جر: the kasra returns there (Tasheel pp. 58–60, Qaṭr p. 52), and the class row alone allows
+  both signs.
 - *The diptote's cause with «لـ»*: «للعلمية والعجمة» (Darwish 1:99, al-Jadwal 1:118), «للعلمية
   والتأنيث» (al-Jadwal 7:67), «للوصفية ووزن أفعل» (al-Jadwal 3:118); the other nine take the same
   «لـ» of cause («لصيغة منتهى الجموع», «لألف التأنيث الممدودة» …), not seen in a cited line. Why:
   one form for all twelve; al-Jadwal's own variants («فهو على صيغة منتهى الجموع», «صفة معدولة»)
-  differ by verse.
+  differ by verse. **Changed (2026-12-17)**: the plural cause is Tasheel's «جمع منتهى الجموع»
+  (p. 53; «صيغة منتهى الجموع» an alias), said «لكونه جمع منتهى الجموع», since it names what the
+  word is. The twelve values are combinations of Tasheel's nine causes, three of them attested
+  in a cited line; the rest are the app's.
 - *The deprecated `attr/niyaba` keeps today's wording* where the facts give no reason: «لأنه
   {niyaba}», and no «نيابة عن». A verb now says it too (the `verb` template had no slot).
+  **Changed (2026-12-17)**: only where it explains something: a substitute sign is recorded, the
+  old value's class allows it, and the word's facts do not rule that class out (a verb in cell #1
+  is not one of الأفعال الخمسة). Was: said whenever the facts gave no reason, even with no sign.
+  Saved data is still never rewritten.
 - *«الصرف» lines* (`proj/sarf_word`): «الكلمة: النوع من الأصل، الباب، وزنه …، فيه …، أصله ….»
   The kind only for a derived noun, a maṣdar or a verb (al-Jadwal: «اسم فاعل من ملك يملك»); a
   plural noun of no stated kind by its singular, «جمع عالم» (110 of 178 sampled blocks open with
   «جمع»); else «من {lemma}». A simple bāb as «باب ضرب» (`school/tarkib`), an enhanced one by its
   pattern «على وزن أَفْعَلَ». The line keeps the iʿrāb's «word: …» form, not al-Jadwal's
-  «(مالك)», so the two lists read alike. Why: HANDOFF-sarf §6.
+  «(مالك)», so the two lists read alike. Why: HANDOFF-sarf §6. **Changed (2026-12-17)**: «جمع
+  {lemma}» not for a collective (اسم جمع, اسم الجنس: قوم is a singular word, Tasheel p. 71), which
+  takes «من {lemma}»; and an enhanced form's past pattern says whose it is on a word that is not
+  that past, «ماضيه على وزن أَفْعَلَ» (a present or command verb) or «فعله على وزن أَفْعَلَ» (a
+  noun), as al-Jadwal 2:3 names the past.
 - *The narrative's bāb*: «on باب الإفعال» before the word form, enhanced forms only (ST p. 35).
-  The «الصرف» section has no English counterpart.
+  The «الصرف» section has no English counterpart. **Confirmed.**
 - *On a phone the generated text's tabs stack their pair*, «الإعراب» over "I'rab" (the Arabic at
   the compact chip size, the English as a caption); was side by side (HANDOFF-mobile §3a). Why:
-  three side-by-side pairs need 313 px, and the iPhone SE's row has 270.
+  three side-by-side pairs need 313 px, and the iPhone SE's row has 270. **Confirmed.**
 
 Registry 0.3 (foundation), changes to decided defaults (rule 8):
 

@@ -191,10 +191,11 @@ projections:
       decl/mufrad: {ar: null}
       # Why a diptote is one, after «ممنوع من الصرف»: Darwish 1:99 and al-Jadwal 1:118 «للعلمية
       # والعجمة»; al-Jadwal 7:67 «للعلمية والتأنيث», 3:118 «للوصفية ووزن أفعل». The rest take the same
-      # «لـ» of cause (docs/decisions.md, "Ṣarf").
+      # «لـ» of cause (docs/decisions.md, "Ṣarf"). Tasheel p. 53 names the plural cause «جمع منتهى
+      # الجموع», a thing the word is, so it is said «لكونه …».
       attr/mani_sarf:alif_tanith_mamduda: {ar: لألف التأنيث الممدودة}
       attr/mani_sarf:alif_tanith_maqsura: {ar: لألف التأنيث المقصورة}
-      attr/mani_sarf:sigha_muntaha_jumu: {ar: لصيغة منتهى الجموع}
+      attr/mani_sarf:sigha_muntaha_jumu: {ar: لكونه جمع منتهى الجموع}
       attr/mani_sarf:alamiyya_tanith: {ar: للعلمية والتأنيث}
       attr/mani_sarf:alamiyya_ujma: {ar: للعلمية والعجمة}
       attr/mani_sarf:alamiyya_wazn_fiil: {ar: للعلمية ووزن الفعل}
@@ -223,11 +224,15 @@ projections:
       no_text: "∅"
       # The kind, where the books state it, and what it comes from: «اسم فاعل من ملك يملك».
       kind: "{class}[ من {lemma}]"
-      # A plural noun of no stated kind, by its singular: «جمع عالم».
+      # A plural noun of no stated kind, by its singular: «جمع عالم». Not a collective (اسم جمع,
+      # اسم الجنس): قوم is a singular word (Tasheel p. 71), its lemma no singular of it.
       plural: "جمع {lemma}"
       lemma: "من {lemma}"
       bab: "{label}"
       bab_pattern: "على وزن {pattern}"
+      # An enhanced form on a word that is not its past: the pattern is the past's (al-Jadwal 2:3).
+      bab_pattern_verb: "ماضيه على وزن {pattern}"
+      bab_pattern_noun: "فعله على وزن {pattern}"
       wazn: "وزنه {wazn}"
       ilal: "فيه {ilal}"
       asl: "أصله {asl}"

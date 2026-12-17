@@ -251,7 +251,7 @@ attributes:
         children:
           - {id: alif_tanith_mamduda, ar: ألف التأنيث الممدودة, en: "the long feminine ending (صحراء)"}
           - {id: alif_tanith_maqsura, ar: ألف التأنيث المقصورة, en: "the short feminine ending (سلمى)"}
-          - {id: sigha_muntaha_jumu, ar: صيغة منتهى الجموع, en: "the furthest plural pattern (مساجد، مصابيح)"}
+          - {id: sigha_muntaha_jumu, ar: جمع منتهى الجموع, alt: [{ar: صيغة منتهى الجموع}], en: "the furthest plural pattern (مساجد، مصابيح)"}
       - id: alamiyya
         ar: العلمية مع
         en: "a name, with"

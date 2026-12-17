@@ -95,6 +95,19 @@ export function declensionOf(view: View, id: Id, state?: State): DeclensionHit |
   return undefined;
 }
 
+/** Do the word's recorded facts rule out this class (its condition, or its ṣīgha cells)? */
+export function ruledOut(view: View, id: Id, d: Declension): boolean {
+  const n = view.doc.nodes[id];
+  if (!n) return true;
+  const ctx = { view, filler: n, parentId: view.parentOf.get(id)?.parent.id };
+  if (d.when && evaluate(d.when, ctx) === false) return true;
+  if (d.cells) {
+    const cell = cellOf(n.attrs);
+    if (cell && !d.cells.includes(cell.n)) return true;
+  }
+  return false;
+}
+
 /** The sign a class takes in a state, and the others it allows; undefined if it has none there. */
 export function expectedSign(
   d: Declension,
