@@ -244,10 +244,8 @@ export function cancelGroupAdvance() {
 }
 
 /** Opens what a node needs: a part's label popover, a group's construction or role, a hole's fill. */
-function openFor(key: string) {
+function openFor(view: View, key: string) {
   const ui = useUi.getState();
-  const view = currentView();
-  if (!view) return;
   if (isHole(key)) {
     ui.select(key);
     ui.setFilling(key.slice(5));
@@ -296,7 +294,7 @@ export function groupLabelled(id: Id) {
     if (!graph || !v) return;
     const next = nextTodo(graph, v, id, 1, 'inner');
     if (next) {
-      openFor(next);
+      openFor(v, next);
       return;
     }
     const sentence = sentenceTodo(graph, v, id);

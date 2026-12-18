@@ -52,6 +52,11 @@ describe('visual mode', () => {
     expect(visualPicks(g, v, n(2))).toEqual([n(1), n(2), n(4)]);
   });
 
+  it('ignores non-groupable targets without dropping earlier picks', () => {
+    const v = toggleNode(g, NO_VISUAL, null, n(1));
+    expect(toggleNode(g, v, null, 'missing')).toEqual(v);
+  });
+
   it('a click selection has no anchor: only its toggles count', () => {
     let v = toggleNode(g, NO_VISUAL, null, n(4));
     v = toggleNode(g, v, null, n(1));
@@ -137,6 +142,12 @@ describe('. repeats the last labelling', () => {
     expect(repeatOps(makeView(done), id, last)).toHaveLength(0);
   });
 
+  it('does not try to put a part label on a group or a deleted node', () => {
+    const last = { kind: 'part', type: 'ism', role: 'role/fail' } as const;
+    expect(repeatOps(v1, n(5), last)).toEqual([]);
+    expect(repeatOps(v1, 'missing', last)).toEqual([]);
+  });
+
   it('a group gets the construction and the role; a part takes no group edit', () => {
     const group = 'ex01:n5';
     const ops = repeatOps(v1, group, {
@@ -145,6 +156,16 @@ describe('. repeats the last labelling', () => {
       role: 'role/mutaalliq',
     });
     expect(ops).toHaveLength(2);
+    const after = makeView(run(ex01, ops));
+    expect(after.doc.nodes[group]).toMatchObject({ construction: 'cx/jar_majrur' });
+    expect(after.parentOf.get(group)?.child.role).toBe('role/mutaalliq');
+    expect(
+      repeatOps(after, group, {
+        kind: 'group',
+        construction: 'cx/jar_majrur',
+        role: 'role/mutaalliq',
+      }),
+    ).toEqual([]);
     expect(
       repeatOps(v1, 'ex01:n1', { kind: 'group', construction: 'cx/jar_majrur', role: null }),
     ).toEqual([]);
