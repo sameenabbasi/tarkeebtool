@@ -32,7 +32,6 @@ export function useAutosave(sentenceId: string | null) {
       const { doc: graph, unsaved } = useDoc.getState();
       if (!graph || graph === pending || (graph === saved && !unsaved.length)) return;
       if (useDoc.getState().sentenceId !== sentenceId) return;
-      // An app pause may arrive just after the debounce fired. Don't send the same edit twice.
       const sending = graph;
       pending = sending;
       // The document and the new entries of its edit history (spec §13.1), in one request.
@@ -57,8 +56,6 @@ export function useAutosave(sentenceId: string | null) {
           .catch((e: Error) => {
             if (useDoc.getState().doc === sending) setSave({ state: 'error', error: e.message });
           });
-      // The server accepts the latest PUT it receives. Order the snapshots, including the
-      // last one sent at pause/exit; overlapping log entries are idempotent by sequence.
       const save = inFlight ? inFlight.then(send) : send();
       inFlight = save.finally(() => {
         if (pending === sending) {

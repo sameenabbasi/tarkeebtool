@@ -17,7 +17,6 @@ const bridge = registerPlugin<TarkeebPlugin>('Tarkeeb');
 export const publicOrigin = () =>
   Capacitor.isNativePlatform() ? 'https://tarkeeb.nasirk.ca' : window.location.origin;
 
-/** The native transport owns its session. Never forward arbitrary URLs, headers or cookies. */
 export async function nativeRequest(path: string, method = 'GET', body?: string) {
   const response = await bridge.request({ path, method, body });
   return new Response(response.body || null, {
@@ -37,7 +36,6 @@ export async function shareFile(name: string, text: string) {
   }
 }
 
-/** Install once at boot, outside React's mount cycle. Sheets already push a history entry. */
 export function watchNative(save: () => Promise<void>) {
   if (!Capacitor.isNativePlatform()) return;
   void App.addListener('pause', save);
