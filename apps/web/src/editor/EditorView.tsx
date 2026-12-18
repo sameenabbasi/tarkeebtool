@@ -528,11 +528,13 @@ export function EditorView(p: EditorViewProps) {
           onType={onType}
           roleOpen={flowPopover?.phase === 'enter' && flowPopover.step === 'role'}
           onRole={() => {
-            if (!selectedPart) return;
+            // Don't reopen a stale word if the cursor moved before the toolbar re-rendered.
+            const id = useUi.getState().selected;
+            if (id !== selectedPart?.id) return;
             const closing = flowPopover?.phase === 'enter' && flowPopover.step === 'role';
             // Opened from the toolbar: Esc (or a pick) gives focus back to Role ▾.
             if (!closing) menuOpenedFrom(document.activeElement);
-            dispatch(closing ? { type: 'CLOSE' } : { type: 'OPEN_ROLE', id: selectedPart.id });
+            dispatch(closing ? { type: 'CLOSE' } : { type: 'OPEN_ROLE', id });
           }}
           notesOpen={notesOpen}
           notesEnabled={!!selectedPart && !!bank}
