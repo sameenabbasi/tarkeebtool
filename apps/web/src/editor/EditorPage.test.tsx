@@ -109,7 +109,8 @@ describe('EditorPage', () => {
     });
     expect(useUi.getState().selected).toBeNull();
     expect(useFlow.getState().advancing).toBeNull();
-    expect(document.documentElement.dataset.leaving).toBeUndefined();
+    // The heading can mount before the passive effect that records this visit.
+    await waitFor(() => expect(document.documentElement.dataset.leaving).toBeUndefined());
     expect(lastSentence()).toEqual({
       href: '/books/practice/1',
       position: 1,
@@ -153,7 +154,9 @@ describe('EditorPage', () => {
     });
     expect(state.notes).toEqual({});
     expect(state.vocab).toEqual({});
-    expect(lastSentence()).toMatchObject({ position: 2, bookTitle: 'Practice' });
+    await waitFor(() =>
+      expect(lastSentence()).toMatchObject({ position: 2, bookTitle: 'Practice' }),
+    );
     expect(api.savePosition).toHaveBeenLastCalledWith('practice', 2);
     expect(client.getQueryState(['books'])?.isInvalidated).toBe(false);
   });
