@@ -147,12 +147,17 @@ test('6 · undo removes the role, keeps the type, closes the popover and keeps f
 });
 
 test('7 · a click during the advance wins over the advance', async ({ page: p }) => {
+  await p.clock.install();
   await tile(p, 'ذَهَبْ').click();
+  await p.clock.pauseAt(Date.now() + 1000);
   await pickOption(p, 'فعل, word type');
-  // Forced: the click must land inside the 180 ms advance, without waiting for animations to settle.
-  await tile(p, 'مِنَ').click({ timeout: 150, force: true });
+  // The old menu has closed (100 ms), but the next one isn't due yet (180 ms).
+  await p.clock.runFor(120);
+  await expect(tile(p, 'ذَهَبْ')).toHaveAttribute('aria-label', 'ذَهَبْ, فعل');
+  await expect(live(p)).toHaveCount(0);
+  await tile(p, 'مِنَ').click();
   await expect(dialog(p, 'label', 'مِنَ')).toBeVisible();
-  await p.waitForTimeout(400);
+  await p.clock.runFor(400);
   await expect(dialog(p, 'label', 'مِنَ')).toBeVisible();
   await expect(dialog(p, 'label', 'تُ')).toHaveCount(0);
 });
