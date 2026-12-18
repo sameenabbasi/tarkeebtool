@@ -212,9 +212,9 @@ def cm_required(n):
         for c in n[1]:
             out |= cm_required(c)
         return out
-    if n[0] == 'alt':
-        sets = [cm_required(c) for c in n[1]]
-        return set.intersection(*sets) if sets else set()
+    # Alternation: only slots common to every branch are required.
+    sets = [cm_required(c) for c in n[1]]
+    return set.intersection(*sets) if sets else set()
 
 
 INF = float('inf')
@@ -233,11 +233,11 @@ def cm_max(n):
             for k, v in cm_max(c).items():
                 out[k] = out.get(k, 0) + v
         return out
-    if n[0] == 'alt':
-        for c in n[1]:
-            for k, v in cm_max(c).items():
-                out[k] = max(out.get(k, 0), v)
-        return out
+    # Alternation: take the largest count from any one branch.
+    for c in n[1]:
+        for k, v in cm_max(c).items():
+            out[k] = max(out.get(k, 0), v)
+    return out
 
 
 # ------------------------------------------------------------------ registry cross-checks
@@ -297,8 +297,7 @@ for c in cxs:
     for slug in cm_roles(c['_ast']):
         r = role_by.get(f'role/{slug}')
         if r and not ({c['id'], 'any', 'any_clause'} & set(r.get('parents', []))):
-            if not (c['kind'] == 'clause' and 'any_clause' in r.get('parents', [])):
-                warnings.append(f'registry: {c["id"]} offers role/{slug} but the role does not list it as a parent')
+            warnings.append(f'registry: {c["id"]} offers role/{slug} but the role does not list it as a parent')
 
 for q in quals:
     for a in q.get('applies_to', []):
@@ -457,6 +456,7 @@ def check_example(path, outline):
             errors.append(f'{name}: I4 overlapping segments {k1} {k2}')
 
     # I1 references
+    can_expand = True
     edge_ids = set()
     for nid, n in nodes.items():
         if n['id'] != nid:
@@ -464,6 +464,7 @@ def check_example(path, outline):
         if n['kind'] == 'leaf':
             if n['segmentId'] not in segs:
                 errors.append(f'{name}: I1 leaf {nid} -> missing segment')
+                can_expand = False
             need(n.get('wordClass'), f'{name}:{nid}', {'class'})
         elif n['kind'] == 'implicit':
             need(n.get('wordClass'), f'{name}:{nid}', {'class'})
@@ -477,6 +478,7 @@ def check_example(path, outline):
                 edge_ids.add(e['id'])
                 if e['childId'] is not None and e['childId'] not in nodes:
                     errors.append(f'{name}: I1 edge {e["id"]} -> missing child')
+                    can_expand = False
                 need(e.get('role'), f'{name}:{e["id"]}', {'role'})
                 for q in e.get('qualifiers', []):
                     need(q, f'{name}:{e["id"]}', {'qualifier'})
@@ -485,9 +487,11 @@ def check_example(path, outline):
         elif n['kind'] == 'choice':
             if not n['alternatives']:
                 errors.append(f'{name}: I6 empty choice {nid}')
+                can_expand = False
             for a in n['alternatives']:
                 if a['nodeId'] not in nodes:
                     errors.append(f'{name}: I1 alternative -> missing node')
+                    can_expand = False
                 need(a.get('role'), f'{name}:{a["id"]}', {'role'})
                 for r_id in a.get('relationIds', []):
                     if r_id not in relsx:
@@ -516,16 +520,26 @@ def check_example(path, outline):
     state = {}
 
     def dfs(u):
+        nonlocal can_expand
         state[u] = 1
         for v in kids_all(u):
             if state.get(v) == 1:
                 errors.append(f'{name}: I2 cycle through {u} -> {v}')
-            elif v not in state:
+                can_expand = False
+            elif v in nodes and v not in state:
                 dfs(v)
         state[u] = 2
 
     for r in d['roots']:
-        dfs(r)
+        if r not in nodes:
+            errors.append(f'{name}: I1 missing root {r}')
+            can_expand = False
+        else:
+            dfs(r)
+
+    # Walking or outlining a broken graph would mask the errors above with a traceback.
+    if not can_expand:
+        return d
 
     # Views: every combination of choice selections
     choices = [k for k, n in nodes.items() if n['kind'] == 'choice']
