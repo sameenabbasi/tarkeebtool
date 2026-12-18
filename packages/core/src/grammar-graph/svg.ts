@@ -3,7 +3,7 @@
  * app's "Download SVG". Colours are literal (from the token mirror), so the file opens anywhere.
  */
 import { caseColours, gold, ink, semantic } from '../colour/tokens.ts';
-import { constructionOf } from '../registry/index.ts';
+import { type Construction, constructionOf } from '../registry/index.ts';
 import type { ElkPoint, Layout, Placed, PlacedEdge, PlacedGroup } from './elk.ts';
 import {
   AR_FONT,
@@ -293,11 +293,11 @@ function legendSvg(
     out.push(enText(x, mid() + 4, label, 12));
     x += textWidth(label, 12) + 22;
   };
-  for (const [caption, entries] of legendRows(variant)) {
+  for (const [caption, entries] of legendSamples(variant)) {
     row(caption);
     for (const e of entries) {
-      if (e.line) line(e.line, e.label);
-      else if (e.node) sample(e.node, e.label);
+      if ('line' in e) line(e.line, e.label);
+      else sample(e.node, e.label);
     }
   }
   w = Math.max(w, x - x0);
@@ -314,7 +314,11 @@ export interface LegendEntry {
 export type LegendVariant = 'grammar' | 'overview' | 'sarf';
 
 /** The legend's rows (the SVG header draws them; the app's legend lists the same). */
-export function legendRows(variant: LegendVariant): [string, LegendEntry[]][] {
+export const legendRows: (variant: LegendVariant) => [string, LegendEntry[]][] = legendSamples;
+
+type LegendSample = { label: string } & ({ line: GraphLine } | { node: GNode });
+
+function legendSamples(variant: LegendVariant): [string, LegendSample[]][] {
   const node = (
     kind: GraphNodeKind,
     a: string,
@@ -397,9 +401,10 @@ export function legendRows(variant: LegendVariant): [string, LegendEntry[]][] {
 }
 
 /** The roles any clause (or any construction) may take, as chips flowing right to left. */
-function footer(cxId: string, width: number): { svg: string; h: number; w: number } | undefined {
-  const cx = constructionOf(cxId);
-  if (!cx) return undefined;
+function footer(
+  cx: Construction,
+  width: number,
+): { svg: string; h: number; w: number } | undefined {
   const roles = alsoAllowedIn(cx);
   if (!roles.length) return undefined;
   const out: string[] = [];
@@ -490,7 +495,8 @@ export function graphSvg(view: GraphView, lay: Layout, opts: GraphSvgOptions): s
       return href ? [[label, href]] : [];
     }),
   );
-  const extra = view.kind === 'construction' ? footer(view.id, lay.w) : undefined;
+  const cx = view.kind === 'construction' ? constructionOf(view.id) : undefined;
+  const extra = cx && footer(cx, lay.w);
   return svgDoc(
     lay,
     head,

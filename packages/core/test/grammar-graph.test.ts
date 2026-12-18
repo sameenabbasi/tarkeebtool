@@ -1,23 +1,37 @@
 import ELK, { type ElkNode } from 'elkjs/lib/elk.bundled.js';
 import { describe, expect, it } from 'vitest';
+import { caseColours, ink } from '../src/colour/tokens.ts';
+import { wrap, wrapArabicList } from '../src/grammar-graph/metrics.ts';
 import {
+  constructionLines,
   type ElkEngine,
   type ElkNodeJson,
   fileLink,
+  fromElk,
   type Graph,
   type GraphView,
   grammarGraph,
+  graphEdgePath,
+  graphNodeBox,
+  graphNodeStyle,
   graphSvg,
   layoutGraph,
   overviewGraph,
   SARF_BANDS,
   sarfGraph,
   signLabel,
+  toElk,
   viewFile,
   viewGraph,
   viewText,
 } from '../src/index.ts';
-import { abwab, classAncestry, registry } from '../src/registry/index.ts';
+import {
+  abwab,
+  type Construction,
+  classAncestry,
+  constructionOf,
+  registry,
+} from '../src/registry/index.ts';
 import { signsOf } from '../src/sarf/declension.ts';
 
 const elk = new ELK();
@@ -283,5 +297,143 @@ describe('layout and SVG', () => {
     expect(svg).toContain('@font-face{font-family:Amiri}');
     expect(svg).toContain('href="https://example.test/overview"');
     expect(svg).toContain('Also allowed here');
+  });
+});
+
+describe('construction headings', () => {
+  it('maps the base slots right to left and links back to the base diagram', () => {
+    const text = viewText({ kind: 'construction', id: 'cx/jumla_kana' });
+    expect(text.subtitle).toContain(
+      'Derived from جملة اسمية (cx/jumla_ismiyya): مبتدأ ← اسم كان، خبر ← خبر كان',
+    );
+    expect(text.links).toContainEqual([
+      'Base: jumla_ismiyya',
+      { kind: 'construction', id: 'cx/jumla_ismiyya' },
+    ]);
+  });
+
+  it('keeps untranslated facets and unknown values readable', () => {
+    const lines = constructionLines({
+      ...(constructionOf('cx/murakkab_atfi') as Construction),
+      facets: { 'facet/polarity': 'manfiyya', 'facet/other': 'special' },
+    });
+    expect(lines[0]).toContain('fills: by_children');
+    expect(lines).toContain('Facets — polarity: منفية (manfiyya) · other: special');
+  });
+
+  it('refuses both graph and heading for an unknown construction', () => {
+    const view = { kind: 'construction', id: 'cx/missing' } as const;
+    expect(() => viewGraph(view)).toThrow('Unknown construction: cx/missing');
+    expect(() => viewText(view)).toThrow('Unknown construction: cx/missing');
+  });
+});
+
+describe('graph measurements and routes', () => {
+  it('wraps role lists between names and ellipsises only the last visible English line', () => {
+    expect(wrapArabicList('مبتدأ، خبر، مفعول به', 70)).toEqual(['مبتدأ، خبر', 'مفعول به']);
+    expect(wrapArabicList('', 70)).toEqual([]);
+    expect(wrap('  ', 11, 100)).toEqual([]);
+    const en = 'construction construction construction construction construction construction';
+    expect(graphNodeBox({ kind: 'class', ar: 'قسم', en }).en).toEqual([
+      'construction construction',
+      'construction construction…',
+    ]);
+  });
+
+  it('ignores a missing route and clamps corner radii even on repeated bends', () => {
+    const start = { x: 0, y: 0 };
+    const bend = { x: 10, y: 0 };
+    const end = { x: 10, y: 6 };
+    expect(graphEdgePath([start])).toBe('');
+    expect(graphEdgePath([start, bend, end])).toBe('M0,0 L7,0 Q10,0 10,3 L10,6');
+    expect(graphEdgePath([start, bend, bend, end])).toBe(
+      'M0,0 L10,0 Q10,0 10,0 L10,0 Q10,0 10,0 L10,6',
+    );
+  });
+
+  it('defaults omitted ELK geometry to zero without losing nested membership or edge text', () => {
+    const g = overviewGraph();
+    const input = toElk(g);
+    expect(fromElk(g, input, { id: 'root' })).toEqual({
+      w: 0,
+      h: 0,
+      edges: [],
+      nodes: [],
+      groups: [],
+    });
+    const group = g.groups.find((gr) => gr.members.includes('cx/nass'));
+    const result = fromElk(g, input, {
+      id: 'root',
+      children: [{ id: 'fills:root', children: [{ id: 'cx/nass' }] }],
+      edges: [{ id: 'e0', sources: [], targets: [], labels: [{}] }],
+    });
+    expect(result.groups).toEqual([{ group, x: 0, y: 0, w: 0, h: 0 }]);
+    expect(result.nodes).toMatchObject([{ node: { id: 'cx/nass' }, x: 0, y: 0 }]);
+    expect(result.edges).toEqual([
+      {
+        edge: g.edges[0],
+        points: [],
+        label: { x: 0, y: 0, w: 0, h: 0, lines: input.labels.get('e0') },
+      },
+    ]);
+  });
+});
+
+describe('standalone graph drawings', () => {
+  it('positions every overview label and writes the role names in ink or their case colour', async () => {
+    const g = overviewGraph();
+    const lay = await layoutGraph(g, engine);
+    expect(lay.edges.map((e) => e.label?.lines.join('، '))).toEqual(g.edges.map((e) => e.label));
+    expect(lay.edges.some((e) => Number(e.label?.lines.length) > 1)).toBe(true);
+    const svg = graphSvg({ kind: 'overview' }, lay, { link: fileLink });
+    expect(svg).toContain('its slots take this (labels: the roles)');
+    expect(svg).toContain('fills: whatever its parts fill');
+    expect(svg).toContain('stroke-dasharray="8 4"');
+    expect(svg).toMatch(new RegExp(`fill="${ink}"[^>]+direction="rtl">مبتدأ،`));
+    expect(svg).toMatch(new RegExp(`fill="${caseColours.jarr.edge}"[^>]+direction="rtl">مجرور<`));
+  });
+
+  it('draws a folded map with heavy family outlines, registry counts and no outbound links on request', async () => {
+    const g = grammarGraph(closed);
+    const svg = graphSvg({ kind: 'map' }, await layoutGraph(g, engine), { link: () => undefined });
+    expect(svg).toContain(`${registry.roles.length} roles in ${registry.families.length} families`);
+    expect(svg).toContain('category is filled by word class');
+    expect(svg).toContain('construction accepted by a role (links to it)');
+    expect(svg).toContain('stroke-width="3"');
+    expect(svg).toContain('stroke-dasharray="5 4"');
+    expect(svg).not.toContain('<a ');
+  });
+
+  it('draws no arrow for a focus placeholder', async () => {
+    const view = { kind: 'focus', id: 'cx/nass' } as const;
+    const lay = await layoutGraph(viewGraph(view), engine);
+    const svg = graphSvg(view, lay, { link: fileLink });
+    expect(svg).toContain('Used in no construction');
+    expect(svg.match(/marker-end=/g)).toHaveLength(lay.edges.filter((e) => !e.edge.hidden).length);
+  });
+
+  it('limits the footer of a phrase to roles allowed in any construction', async () => {
+    const view = { kind: 'construction', id: 'cx/jar_majrur' } as const;
+    const svg = graphSvg(view, await layoutGraph(viewGraph(view), engine), { link: fileLink });
+    expect(svg).toContain('Also allowed here (roles whose parents are any construction)');
+    expect(svg).toContain('role/harf_zaid');
+    expect(svg).not.toContain('role/harf_istidrak');
+  });
+
+  it('wraps the additional roles of a narrow clause over several rows', async () => {
+    const view = { kind: 'construction', id: 'cx/jumla_kada' } as const;
+    const lay = await layoutGraph(viewGraph(view), engine);
+    const svg = graphSvg(view, lay, { link: fileLink });
+    expect(svg).toContain('any clause or any construction');
+    const rows = Array.from(
+      svg.matchAll(/<g class="chip">.*?<rect x="[^"]+" y="([^"]+)"/gs),
+      (m) => m[1],
+    );
+    expect(new Set(rows).size).toBeGreaterThan(1);
+  });
+
+  it('keeps an unknown sign legible without assuming a case', () => {
+    expect(signLabel('other')).toBe('other');
+    expect(graphNodeStyle({ kind: 'sign', colour: 'none' }).text).toBe(ink);
   });
 });

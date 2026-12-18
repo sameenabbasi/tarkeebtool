@@ -662,9 +662,10 @@ export function constructionGraph(cx: Construction): Graph {
       edges.push({ source: n.id, target: id, line: e.line, colour: NEUTRAL, title: e.title });
     }
   };
-  for (const id of slotsOf(cx)) {
-    const r = roleOf(id);
-    if (r) add(r, cardinality(required.has(slugOf(id)), max.get(slugOf(id)) ?? 1), 'solid');
+  // cmMax visits every slug in first-mention order, just like cmOrder.
+  for (const [slug, limit] of max) {
+    const r = roleOf(`role/${slug}`);
+    if (r) add(r, cardinality(required.has(slug), limit), 'solid');
   }
   for (const r of extraParentsOf(cx))
     add(

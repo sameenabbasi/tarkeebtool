@@ -11,6 +11,7 @@ import {
   type Acceptance,
   attributeOf,
   type Condition,
+  type Construction,
   categoryOf,
   classAncestry,
   classOf,
@@ -290,7 +291,7 @@ interface Index {
   /** Target (category, construction, word class) → the roles whose acceptances name it. */
   acceptedBy: Map<string, { role: Role; accs: Acceptance[] }[]>;
   /** Construction → the roles its content model names. */
-  slots: Map<string, string[]>;
+  constructions: Map<string, { cx: Construction; slots: string[] }>;
   uses: Map<string, Uses>;
   terms?: GraphTerm[];
   byId?: Map<string, GraphTerm>;
@@ -312,8 +313,16 @@ function idx(): Index {
         else list.push({ role, accs: [a] });
         acceptedBy.set(t, list);
       }
-  const slots = new Map(registry.constructions.map((cx) => [cx.id, slotsOf(cx)]));
-  index = { version: registryVersion(), acceptedBy, slots, uses: new Map(), holds: new Map() };
+  const constructions = new Map(
+    registry.constructions.map((cx) => [cx.id, { cx, slots: slotsOf(cx) }]),
+  );
+  index = {
+    version: registryVersion(),
+    acceptedBy,
+    constructions,
+    uses: new Map(),
+    holds: new Map(),
+  };
   return index;
 }
 
@@ -347,12 +356,14 @@ function catFillers(id: string): UseLink[] {
   ];
 }
 
+export const BY_CHILDREN_NOTE = 'fills whatever its parts fill';
+
 function computeUses(id: string): Uses {
   const role = roleOf(id);
   if (role) {
     const usedIn: UseLink[] = [];
-    for (const [cx, slots] of idx().slots)
-      if (slots.includes(id)) usedIn.push({ id: cx, line: 'solid' });
+    for (const { cx, slots } of idx().constructions.values())
+      if (slots.includes(id)) usedIn.push({ id: cx.id, line: 'solid' });
     for (const p of role.parents) {
       if (p === 'any' || p === 'any_clause') usedIn.push({ id: p, line: 'solid' });
       else if (constructionOf(p) && !usedIn.some((l) => l.id === p))
@@ -371,16 +382,16 @@ function computeUses(id: string): Uses {
     );
     return { usedIn, filledBy };
   }
-  const cx = constructionOf(id);
-  if (cx) {
+  const construction = idx().constructions.get(id);
+  if (construction) {
+    const { cx, slots } = construction;
     const usedIn: UseLink[] = [];
     addTakers(usedIn, id, id);
     if (cx.category === 'by_children')
-      usedIn.push({ id: 'by_children', line: 'dashed', note: 'fills whatever its parts fill' });
+      usedIn.push({ id: 'by_children', line: 'dashed', note: BY_CHILDREN_NOTE });
     else if (cx.category) for (const c of catChain(cx.category)) addTakers(usedIn, c, id, c);
-    const slots = (idx().slots.get(id) ?? []).filter((s) => roleOf(s));
     const filledBy: UseLink[] = [
-      ...slots.map((s): UseLink => ({ id: s, line: 'solid' })),
+      ...slots.filter((s) => roleOf(s)).map((s): UseLink => ({ id: s, line: 'solid' })),
       ...extraParentsOf(cx).map(
         (r): UseLink => ({
           id: r.id,
@@ -526,10 +537,10 @@ function pathTo(
   a: Acceptance,
   filler: string,
 ): { path: string[]; partial: boolean } | undefined {
-  const fillerClasses = classOf(filler) ? classAncestry(filler) : undefined;
+  const fillerClasses = classAncestry(filler);
   if (a.cx && filler === a.cx) return { path: [role, a.cx], partial: false };
   const classes = asList(a.class);
-  if (classes.length && fillerClasses) {
+  if (classes.length && fillerClasses.length) {
     const hit = classes.find((c) => fillerClasses.includes(c));
     if (hit)
       return {
@@ -556,21 +567,19 @@ function pathTo(
     const cats = cx.category ? down(cx.category) : undefined;
     return cats ? { path: [role, ...cats, filler], partial: false } : undefined;
   }
-  if (fillerClasses) {
-    // Through the class's default category: down to that category, then down the class tree.
-    const d = classDefaults(filler);
-    for (const dc of d.defaults) {
-      const cats = down(dc);
-      if (cats && d.from)
-        return {
-          path: [
-            role,
-            ...cats,
-            ...fillerClasses.slice(0, fillerClasses.indexOf(d.from) + 1).reverse(),
-          ],
-          partial: false,
-        };
-    }
+  // Through the class's default category: down to that category, then down the class tree.
+  const d = classDefaults(filler);
+  for (const dc of d.defaults) {
+    const cats = down(dc);
+    if (cats && d.from)
+      return {
+        path: [
+          role,
+          ...cats,
+          ...fillerClasses.slice(0, fillerClasses.indexOf(d.from) + 1).reverse(),
+        ],
+        partial: false,
+      };
   }
   return undefined;
 }
@@ -619,8 +628,8 @@ function ask(role: string, filler: string) {
     verdict,
     paths: verdict === 'no' ? [] : pick.map((r) => r.path),
     notes: [...new Set(pick.map((r) => r.note).filter((n): n is string => Boolean(n)))],
-    conds: verdict === 'only' ? (pick[0]?.unknown ?? []) : [],
-    except: verdict === 'yes' ? (pick[0]?.except ?? []) : [],
+    conds: yes.length ? [] : (only[0]?.unknown ?? []),
+    except: yes[0]?.except ?? [],
     why: verdict === 'no' ? [...new Set(failed.flatMap((r) => r.fails))] : [],
   };
 }
@@ -740,6 +749,7 @@ export function focusSummary(id: string): string {
   const t = graphTermOf(id);
   if (!t) return '';
   const u = usesOf(id);
+  const cx = constructionOf(id);
   const parts: string[] = [];
   const takenBy = t.usedIn ? `Taken by ${plural(t.usedIn, 'role')}` : 'Taken by no role';
   if (t.kind === 'role') {
@@ -756,14 +766,13 @@ export function focusSummary(id: string): string {
     parts.push(r.case === 'none' ? 'no case' : `case ${CASE_NAME[r.case]}`);
     const fam = familyOf(r.family);
     if (fam) parts.push(`family ${fam.ar}`);
-  } else if (t.kind === 'cx') {
-    const cx = constructionOf(id);
+  } else if (cx) {
     // A construction that fills whatever its parts fill is taken through them, not by name.
-    if (t.usedIn || cx?.category !== 'by_children') parts.push(takenBy);
-    if (cx?.category === 'by_children') parts.push('fills whatever its parts fill');
-    else if (cx?.category) parts.push(`fills ${nameOf(cx.category)}`);
+    if (t.usedIn || cx.category !== 'by_children') parts.push(takenBy);
+    if (cx.category === 'by_children') parts.push(BY_CHILDREN_NOTE);
+    else if (cx.category) parts.push(`fills ${nameOf(cx.category)}`);
     parts.push(t.takes ? `made of ${plural(t.takes, 'role')}` : 'takes nothing');
-    if (cx) parts.push(KIND_EN[cx.kind]);
+    parts.push(KIND_EN[cx.kind]);
   } else if (t.kind === 'cat') {
     parts.push(takenBy);
     const holds = holdsWords(id);
