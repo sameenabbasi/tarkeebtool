@@ -469,6 +469,7 @@ function EdgeFields({ view, id }: { view: View; id: Id }) {
   const p = view.parentOf.get(id);
   if (!p) return null;
   const edge = p.child.edge;
+  const qualifiers = edge.qualifiers ?? [];
   const role = roleOf(p.child.role);
   // A retired qualifier shows only where it is already recorded.
   const quals = registry.qualifiers.filter(
@@ -533,7 +534,7 @@ function EdgeFields({ view, id }: { view: View; id: Id }) {
         <legend className={styles.label}>Qualifiers</legend>
         <div dir="rtl" className={styles.qualList}>
           {quals.map((q) => {
-            const on = (edge.qualifiers ?? []).includes(q.id);
+            const on = qualifiers.includes(q.id);
             return (
               <button
                 key={q.id}
@@ -546,9 +547,7 @@ function EdgeFields({ view, id }: { view: View; id: Id }) {
                   apply({
                     op: 'qualifiers.set',
                     edgeId: edge.id,
-                    qualifiers: on
-                      ? (edge.qualifiers ?? []).filter((x) => x !== q.id)
-                      : [...(edge.qualifiers ?? []), q.id],
+                    qualifiers: on ? qualifiers.filter((x) => x !== q.id) : [...qualifiers, q.id],
                   })
                 }
               >
