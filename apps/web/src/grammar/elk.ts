@@ -14,7 +14,7 @@ async function inThread(): Promise<Run> {
 /** ELK in a web worker, so laying out the map never freezes the page. */
 async function inWorker(): Promise<{ run: Run; failed: Promise<never> }> {
   const { default: ELK } = await import('elkjs/lib/elk-api.js');
-  let fail: (e: unknown) => void = () => {};
+  let fail: (e: unknown) => void; // The Promise executor assigns this before the worker starts.
   const failed = new Promise<never>((_, reject) => {
     fail = reject;
   });
