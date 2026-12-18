@@ -45,7 +45,7 @@ import { Sheet, SheetHead, SheetScroll, sheetPanel } from '../ui/Sheet.tsx';
 import { Switch } from '../ui/Switch.tsx';
 import styles from './Inspector.module.css';
 import { dispatch } from './label/runtime.ts';
-import { PartSections } from './sarf/Sections.tsx';
+import { PartSections } from './sarf/PartSections.tsx';
 import { useDoc, useUi } from './store.ts';
 import { focusHome } from './vimRuntime.ts';
 

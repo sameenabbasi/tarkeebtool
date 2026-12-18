@@ -275,7 +275,7 @@ fields the part's class takes (`attributesFor`).
   keyboard (`ui/keyboard.ts`). **iPad**: the card, with the touch rules.
 
 **As built** (`apps/web/src/editor/sarf/`): `sections.ts` (the model: `sectionsFor`, options,
-`signUse`), `Sections.tsx` (the disclosures and fields). One departure: a حرف also shows العدد
+`signUse`), `PartSections.tsx` (the disclosures and fields). One departure: a حرف also shows العدد
 (ṣarf) and الجنس and المجموعة المعجمية (dictionary), because attributes.yaml gives `attr/number` and
 `attr/gender` no `applies_to`; the Inspector follows the registry, and narrowing them is a registry
 change. The other choices made inside this section are in decisions.md ("Ṣarf").

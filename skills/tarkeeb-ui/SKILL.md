@@ -137,7 +137,7 @@ signed-out browser sets `test.use({ storageState: { cookies: [], origins: [] } }
 - **Inspector card** (`Inspector.tsx`, toolbar or I): class, the part's facts, facets (derived
   ones read-only), role/qualifiers/position override, relations, alternatives (role-only or a copy
   of a group) and readings, advisories with "I mean this" overrides. Every list is from the
-  registry. A part's facts are the registry's three sections (`editor/sarf/Sections.tsx` over the
+  registry. A part's facts are the registry's three sections (`editor/sarf/PartSections.tsx` over the
   pure `sections.ts`; docs/HANDOFF-sarf.md §4): «الإعراب» «الصرف» «المعجم», disclosures (S8,
   `.m-collapse`; open or shut kept per section in localStorage, المعجم opens by itself with a
   value) listing `attributesFor(class)` whose `when` holds (fields rise in and fade out, S9).

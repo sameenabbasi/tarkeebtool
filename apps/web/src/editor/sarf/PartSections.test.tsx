@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSettings } from '../../app/settings.ts';
 import { DUR, ROW_EXIT } from '../../ui/motion.ts';
 import { currentView, loadDoc, undo, useDoc, useView } from '../store.ts';
-import { PartSections } from './Sections.tsx';
+import { PartSections } from './PartSections.tsx';
 import { storedOpen, storeOpen } from './sections.ts';
 
 function Fields({ id, compact }: { id: string; compact: boolean }) {
