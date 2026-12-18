@@ -40,7 +40,8 @@ actor TarkeebAPI {
     static func makeRequest(path: String, method: String, body: String?) -> URLRequest? {
         let address = origin.absoluteString + path
         guard ["GET", "POST", "PUT", "DELETE"].contains(method), method != "GET" || body == nil,
-              path.hasPrefix("/api/"), !path.lowercased().contains("%2e"),
+              path.hasPrefix("/api/"), !path.contains("//"),
+              path.range(of: "%2[ef]", options: [.regularExpression, .caseInsensitive]) == nil,
               path.range(of: #"\A[A-Za-z0-9._~!$&'()*+,;=:@%/-]+\z"#, options: .regularExpression) != nil,
               let decoded = path.removingPercentEncoding,
               decoded.rangeOfCharacter(from: CharacterSet(charactersIn: "?#\\%").union(.controlCharacters)) == nil,
@@ -72,7 +73,7 @@ actor TarkeebAPI {
         if !logout, started == generation, let field = http.value(forHTTPHeaderField: "Set-Cookie") {
             let current = try cookie.header()
             if signingIn || (sent != nil && current == sent) {
-                try cookie.save(field)
+                try cookie.save(field, renewing: signingIn ? nil : sent)
                 if signingIn { generation += 1 }
             }
         }

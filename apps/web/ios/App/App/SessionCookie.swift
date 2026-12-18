@@ -21,11 +21,11 @@ struct SessionCookie {
         try Self.check(SecItemDelete(query as CFDictionary))
     }
 
-    func save(_ field: String) throws {
+    func save(_ field: String, renewing sent: String? = nil) throws {
         guard field.hasPrefix(Self.name + "=") else { return }
-        // Hono deletes with an empty value and Max-Age=0 (without Secure or HttpOnly).
+        if field.hasPrefix(Self.name + "=;") { return try clear() }
+        guard let header = Self.parse(field, now: Date()), sent == nil || header == sent else { return }
         try clear()
-        guard Self.parse(field, now: Date()) != nil else { return }
         var item = query
         item[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
         item[kSecValueData as String] = Data(field.utf8)
@@ -45,7 +45,8 @@ struct SessionCookie {
         let origin = TarkeebAPI.origin
         let cookies = HTTPCookie.cookies(withResponseHeaderFields: ["Set-Cookie": field], for: origin)
         guard let cookie = cookies.first, cookie.name == name, !cookie.value.isEmpty,
-              cookie.isHTTPOnly, cookie.isSecure, cookie.domain == origin.host, cookie.path == "/",
+              cookie.isHTTPOnly, cookie.isSecure, cookie.sameSitePolicy == .sameSiteLax,
+              cookie.domain == origin.host, cookie.path == "/",
               let expires = cookie.expiresDate, expires > now else { return nil }
         return "\(name)=\(cookie.value)"
     }

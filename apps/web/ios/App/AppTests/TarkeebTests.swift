@@ -40,6 +40,9 @@ final class TarkeebTestProtocol: URLProtocol {
         case "/api/renew":
             XCTAssertEqual(cookie, "tarkeeb_session=example")
             respond(200, "renewed", cookie: Self.cookie(days: 30))
+        case "/api/switch":
+            XCTAssertEqual(cookie, "tarkeeb_session=example")
+            respond(200, "replaced?", cookie: Self.cookie(days: 30).replacingOccurrences(of: "=example;", with: "=another;"))
         case "/api/slow":
             XCTAssertEqual(cookie, "tarkeeb_session=example")
             Self.holdRenewal!(self)
@@ -141,6 +144,9 @@ final class TarkeebTests: XCTestCase {
         _ = try await invoke(webView, "request", ["method": "GET", "path": "/api/renew"])
         XCTAssertEqual(try store.header(now: later), "tarkeeb_session=example")
 
+        _ = try await invoke(webView, "request", ["method": "GET", "path": "/api/switch"])
+        XCTAssertEqual(try store.header(), "tarkeeb_session=example")
+
         let started = expectation(description: "renewal in flight")
         var held: TarkeebTestProtocol?
         TarkeebTestProtocol.holdRenewal = { held = $0; started.fulfill() }
@@ -162,7 +168,7 @@ final class TarkeebTests: XCTestCase {
     @MainActor func testOnlyValidAPIRequestsReachTransport() async throws {
         let webView = try await launchedApp()
         let paths = ["", "//attacker.invalid/api/a", "https://attacker.invalid/api/a", "/api", "/other", "/api/.",
-                     "/api/../a", "/api/x%2F..%2Fz", "/api/%2e", "/api/%2E/a", "/api/%252e", "/api/\\a", "/api/%5C",
+                     "/api/../a", "/api/a%2Fb", "/api//x", "/api/x%2F..%2Fz", "/api/%2e", "/api/%2E/a", "/api/%252e", "/api/\\a", "/api/%5C",
                      "/api/a?b", "/api/#a", "/api/%00", "/api/%FF", "/api/a b", "/api/%", "/api/%1g"]
         let invalid: [[String: Any]] = [[:], ["method": "get", "path": "/api/x"], ["method": "PATCH", "path": "/api/x"],
                                         ["method": "POST", "path": "/api/x", "body": 2], ["method": "GET", "path": "/api/x", "body": "x"]]
@@ -198,8 +204,8 @@ final class TarkeebTests: XCTestCase {
     }
 
     func testJSONAndRedirectPolicy() throws {
-        let request = try XCTUnwrap(TarkeebAPI.makeRequest(path: "/api/books/a%2Fb", method: "PUT", body: "\"ن\""))
-        XCTAssertEqual(request.url?.absoluteString, "https://tarkeeb.nasirk.ca/api/books/a%2Fb")
+        let request = try XCTUnwrap(TarkeebAPI.makeRequest(path: "/api/notes/a%3Ab", method: "PUT", body: "\"ن\""))
+        XCTAssertEqual(request.url?.absoluteString, "https://tarkeeb.nasirk.ca/api/notes/a%3Ab")
         XCTAssertEqual(request.httpBody, Data("\"ن\"".utf8))
         let session = TarkeebAPI.session
         XCTAssertNil(session.configuration.httpCookieStorage)
@@ -226,6 +232,7 @@ final class TarkeebTests: XCTestCase {
         try store.save("tarkeeb_session=; Max-Age=0; Path=/")
         XCTAssertNil(try store.header())
         for unsafe in [cookie.replacingOccurrences(of: "Secure", with: ""), cookie.replacingOccurrences(of: "HttpOnly", with: ""),
+                       cookie.replacingOccurrences(of: "SameSite=Lax", with: "SameSite=None"),
                        TarkeebTestProtocol.cookie(days: -1), cookie + "; Domain=example.invalid", "other=unrelated"] {
             try store.save(unsafe)
             XCTAssertNil(try store.header())
