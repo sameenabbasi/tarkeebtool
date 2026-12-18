@@ -28,11 +28,11 @@ for package in root.findall('package'):
 if not expected or expected - reported:
     raise SystemExit(f'Missing production sources in {report}: {expected - reported}')
 failed = False
-for metric in ('LINE', 'BRANCH'):
+for metric in ('LINE', 'BRANCH', 'INSTRUCTION', 'METHOD', 'CLASS'):
     counter = root.find(f"counter[@type='{metric}']")
     covered, missed = int(counter.get('covered')), int(counter.get('missed'))
     print(f'{metric}: {covered}/{covered + missed}')
     failed |= not covered or missed != 0
 if failed:
-    raise SystemExit('Android requires 100% line and branch coverage')
+    raise SystemExit('Android requires 100% coverage of the app module')
 PY

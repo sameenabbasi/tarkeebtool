@@ -1814,6 +1814,22 @@ agent's own report in `docs/latin-search-REPORT.md`, which can be deleted once r
     (user, 2026-12-17)**: "Labelling flow v3" above.
 21. The audit items listed under "Not done yet" in the Tasheel section above.
 
+## Android and iOS (2026-12-18)
+
+- Both council members chose Capacitor 9 with the Vite build inside the app. The phone editor
+  already handles touch, Arabic shaping, SVG measurement, and the Grammar map's layout worker.
+  Expo or Flutter would require a second editor or a WebView inside another framework.
+  A home-screen web app lacks the two store projects. A hosted WebView would give remote code
+  access to native plugins. [Build and test the apps](mobile-app.md).
+- Keep the server's cookie policy. A native plugin sends requests only to the production HTTPS
+  API and never returns headers. Android uses OkHttp 5 and private preferences. iOS uses
+  URLSession and the device Keychain. Browser requests still use same-origin fetch.
+- Send queued edits in order and flush on pause. A late response must not clear changes in
+  another sentence. Export through the system share sheet instead of a browser download.
+- Use Vitest V8 5 to require all four coverage metrics per file. Check the reports against
+  tracked source paths so an unimported module cannot disappear. The Python, shell, Android,
+  and iOS checks use their own coverage tools. [Verification log](mobile-decisions.tsv).
+
 ## Major versions at init (2026-11-20)
 
 Node 24 · npm 11 · TypeScript 7 · React 19 · React Router 8 · Vite 8 · @vitejs/plugin-react 6 ·
