@@ -25,9 +25,9 @@ jobs:
       - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
 
       # From this flake's nixpkgs: the same Node and Postgres as devenv.nix.
-      - name: Node 24 and Postgres 17
+      - name: Node 24, Postgres 17 and kcov
         run: |
-          nix build --inputs-from . 'nixpkgs#nodejs_24^out' 'nixpkgs#postgresql_17^out' \
+          nix build --inputs-from . 'nixpkgs#nodejs_24^out' 'nixpkgs#postgresql_17^out' 'nixpkgs#kcov^out' \
             --no-link --print-out-paths | sed 's|$|/bin|' >> "$GITHUB_PATH"
 
       # A throwaway Postgres on the runner for the API tests, which migrate, empty and seed their
@@ -50,9 +50,10 @@ jobs:
       - run: npm run coverage
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.14'
+          python-version: "3.14"
       - run: python -m pip install -r tests/python/requirements.txt
       - run: npm run coverage:python
+      - run: npm run coverage:shell
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           if-no-files-found: error
@@ -127,6 +128,11 @@ jobs:
       - name: Test on iPhone Simulator and check coverage
         working-directory: apps/web/ios
         run: bash verify.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: iOS-test-coverage
+          path: ${{ runner.temp }}/tarkeeb-ios.*/coverage.json
       - name: Package simulator build
         run: ditto -c -k --keepParent "$RUNNER_TEMP/Tarkeeb.app" Tarkeeb.app.zip
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
