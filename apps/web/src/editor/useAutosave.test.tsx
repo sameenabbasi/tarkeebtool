@@ -32,6 +32,7 @@ function open(sentenceId: string | null = 's1') {
   if (!part) throw new Error('Expected a word');
   loadDoc(sentenceId, doc);
   const client = new QueryClient();
+  client.setQueryData(['me'], { user: { id: 'alice' } });
   const send = vi.spyOn(api, 'saveAnalysis').mockImplementation(respond);
   const { unmount } = renderHook(() => useAutosave(sentenceId), {
     wrapper: ({ children }) => (
@@ -58,7 +59,7 @@ describe('useAutosave', () => {
     const { doc, unsaved } = useDoc.getState();
     expect(unsaved.map((step) => step.kind)).toEqual(['do', 'undo']);
     await vi.advanceTimersByTimeAsync(1);
-    expect(send).toHaveBeenCalledExactlyOnceWith('s1', doc, unsaved);
+    expect(send).toHaveBeenCalledExactlyOnceWith('s1', doc, unsaved, 'alice');
     expect(useDoc.getState().unsaved).toEqual([]);
     expect(useUi.getState().save.state).toBe('saved');
     expect(client.getQueryData(['analysis', 's1'])).toMatchObject({ doc, lastSeq: 2 });
@@ -68,9 +69,12 @@ describe('useAutosave', () => {
     useDoc.getState().redo();
     expect(useUi.getState().save.state).toBe('idle');
     await saveNow();
-    expect(send).toHaveBeenLastCalledWith('s1', useDoc.getState().doc, [
-      expect.objectContaining({ kind: 'redo', seq: 3 }),
-    ]);
+    expect(send).toHaveBeenLastCalledWith(
+      's1',
+      useDoc.getState().doc,
+      [expect.objectContaining({ kind: 'redo', seq: 3 })],
+      'alice',
+    );
   });
 
   it('can pause with no edits and no save in flight', async () => {
@@ -126,10 +130,56 @@ describe('useAutosave', () => {
     await vi.advanceTimersByTimeAsync(1000);
     await paused;
     expect(send).toHaveBeenCalledTimes(2);
-    expect(send).toHaveBeenLastCalledWith('s1', latest, expect.any(Array));
+    expect(send).toHaveBeenLastCalledWith('s1', latest, expect.any(Array), 'alice');
     expect(client.getQueryData(['analysis', 's1'])).toMatchObject({ doc: latest, lastSeq: 2 });
     expect(useDoc.getState().unsaved).toEqual([]);
     expect(useUi.getState().save.state).toBe('saved');
+  });
+
+  it('keeps sign-out waiting on both writes after leaving for the Library', async () => {
+    const { send, edit, unmount } = open();
+    send.mockImplementationOnce(async (...args) => {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      return respond(...args);
+    });
+    edit();
+    vi.advanceTimersByTime(600);
+    useDoc.getState().undo();
+    unmount();
+    const logout = vi.fn();
+    const pending = saveNow().then(logout);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(logout).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1000);
+    await pending;
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(logout).toHaveBeenCalledOnce();
+    expect(send).toHaveBeenCalledBefore(logout);
+  });
+
+  it('discards old responses and queued writes if the account changes during a request', async () => {
+    const { client, send, edit, unmount } = open();
+    edit();
+    vi.advanceTimersByTime(600);
+    useDoc.getState().undo();
+    unmount();
+    client.setQueryData(['me'], { user: { id: 'bob' } });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(send).toHaveBeenCalledOnce();
+    expect(client.getQueryData(['analysis', 's1'])).toBeUndefined();
+  });
+
+  it('warns before closing a tab with queued work even after leaving the editor', async () => {
+    const { edit, unmount } = open();
+    const close = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+    expect(close()).toBe(true);
+    edit();
+    vi.advanceTimersByTime(600);
+    useDoc.getState().undo();
+    unmount();
+    expect(close()).toBe(false);
+    await saveNow();
+    expect(close()).toBe(true);
   });
 
   it('does not acknowledge another sentence’s unsaved log when leaving during a save', async () => {
@@ -168,7 +218,7 @@ describe('useAutosave', () => {
     expect(useUi.getState().save).toEqual({ state: 'error', error: 'offline' });
     expect(useDoc.getState().unsaved).toEqual(unsaved);
     await saveNow();
-    expect(send).toHaveBeenNthCalledWith(2, 's1', doc, unsaved);
+    expect(send).toHaveBeenNthCalledWith(2, 's1', doc, unsaved, 'alice');
     expect(useUi.getState().save.state).toBe('saved');
   });
 
@@ -180,7 +230,7 @@ describe('useAutosave', () => {
       loadDoc('s1', next);
       if (event === 'unload') unload();
       else unmount();
-      expect(send).toHaveBeenCalledExactlyOnceWith('s1', next, []);
+      expect(send).toHaveBeenCalledExactlyOnceWith('s1', next, [], 'alice');
       await vi.advanceTimersByTimeAsync(600);
       expect(send).toHaveBeenCalledOnce();
       expect(useUi.getState().save.state).toBe('saved');

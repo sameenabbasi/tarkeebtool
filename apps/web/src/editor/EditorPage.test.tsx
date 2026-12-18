@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { applyOp, makeView, newDoc, partsInOrder, setClassOp } from '@tarkeeb/core';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Link, MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type AnalysisResponse, api, type SentenceResponse } from '../app/api.ts';
@@ -11,7 +11,7 @@ import { useFlow } from './label/runtime.ts';
 import { useDoc, useUi } from './store.ts';
 
 vi.mock('../app/api.ts', () => ({
-  api: { sentence: vi.fn(), analysis: vi.fn(), savePosition: vi.fn() },
+  api: { sentence: vi.fn(), analysis: vi.fn(), savePosition: vi.fn(), saveAnalysis: vi.fn() },
 }));
 
 // Keep routing, queries and the editor stores live; only the diagram and its controls sit out.
@@ -52,8 +52,11 @@ const saved: AnalysisResponse = {
   updatedAt: null,
 };
 
-function open(path = '/books/practice/1') {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function open(
+  path = '/books/practice/1',
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
+  client.setQueryData(['me'], { user: { id: 'alice' } });
   client.setQueryData(['books'], []);
   const page = render(
     <QueryClientProvider client={client}>
@@ -159,6 +162,39 @@ describe('EditorPage', () => {
     );
     expect(api.savePosition).toHaveBeenLastCalledWith('practice', 2);
     expect(client.getQueryState(['books'])?.isInvalidated).toBe(false);
+  });
+
+  it('waits for the last queued snapshot before reopening a cached sentence', async () => {
+    const { client, unmount } = open();
+    await screen.findByRole('heading');
+    let firstSave!: (result: AnalysisResponse) => void;
+    let secondSave!: (result: AnalysisResponse) => void;
+    vi.mocked(api.saveAnalysis)
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            firstSave = resolve;
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            secondSave = resolve;
+          }),
+      );
+    useDoc.getState().undo();
+    window.dispatchEvent(new Event('beforeunload'));
+    useDoc.getState().redo();
+    unmount();
+    expect(api.saveAnalysis).toHaveBeenCalledOnce();
+    open('/books/practice/1', client);
+    expect(screen.getByText('Loading…')).toBeTruthy();
+    await act(async () => firstSave({ ...saved, doc: bare, lastSeq: 8 }));
+    expect(api.saveAnalysis).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('Loading…')).toBeTruthy();
+    await act(async () => secondSave({ ...saved, lastSeq: 9 }));
+    await screen.findByRole('heading');
+    expect(useDoc.getState()).toMatchObject({ lastSeq: 9, doc, unsaved: [] });
   });
 
   it('discards an invalid stored document and its undo history but retains the server sequence', async () => {

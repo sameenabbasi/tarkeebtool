@@ -205,6 +205,12 @@ describe('accounts', () => {
     };
     expect((await a.request('/api/terms', json('PUT', term))).status).toBe(200);
 
+    // A delayed autosave from A must not write to B after the browser changes accounts.
+    const stale = await b.request(
+      `/api/analyses/${s.id}`,
+      json('PUT', { doc, log: [], ownerId: a.user.id }),
+    );
+    expect(stale.status).toBe(409);
     // B sees none of it…
     const seen = (await (await b.request(`/api/analyses/${s.id}`)).json()) as {
       doc: unknown;
@@ -230,7 +236,10 @@ describe('accounts', () => {
 
     // B may use the same term id and save the same sentence without touching A's.
     expect((await b.request('/api/terms', json('PUT', { ...term, ar: 'لي' }))).status).toBe(200);
-    expect((await b.request(`/api/analyses/${s.id}`, json('PUT', doc))).status).toBe(200);
+    expect(
+      (await b.request(`/api/analyses/${s.id}`, json('PUT', { doc, log: [], ownerId: b.user.id })))
+        .status,
+    ).toBe(200);
     expect(
       (
         (await (await a.request(`/api/vocab/particles/${entryId}`)).json()) as {

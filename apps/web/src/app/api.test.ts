@@ -53,7 +53,12 @@ describe('API requests', () => {
     ],
     ['PUT', '/books/one%2Ftwo/position', { position: 5 }, () => api.savePosition('one/two', 5)],
     ['PUT', '/analyses/s1/notes/n%2F2', note, () => api.saveNote('s1', 'n/2', note)],
-    ['PUT', '/analyses/s1', { doc, log: [] }, () => api.saveAnalysis('s1', doc)],
+    [
+      'PUT',
+      '/analyses/s1',
+      { doc, log: [], ownerId: 'alice' },
+      () => api.saveAnalysis('s1', doc, [], 'alice'),
+    ],
     ['PUT', '/terms', term, () => api.saveTerm(term)],
     ['POST', '/vocab/particles', { entry }, () => api.createVocab('particles', entry)],
     [

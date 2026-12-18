@@ -176,8 +176,8 @@ export const api = {
   deleteTerm: (id: string) => send<null>('DELETE', `/terms/${id.slice('user/'.length)}`),
   /** Role id → how often it is used across the learner's saved analyses (gap G17). */
   roleUsage: () => get<Record<string, number>>('/analyses/role-usage'),
-  saveAnalysis: (sentenceId: string, doc: AnalysisDoc, log: LogEntry[] = []) =>
-    send<AnalysisResponse>('PUT', `/analyses/${sentenceId}`, { doc, log }),
+  saveAnalysis: (sentenceId: string, doc: AnalysisDoc, log: LogEntry[], ownerId: string) =>
+    send<AnalysisResponse>('PUT', `/analyses/${sentenceId}`, { doc, log, ownerId }),
 
   vocabCounts: () => get<Record<BankSlug, number>>('/vocab/counts'),
   vocab: <B extends BankSlug>(bank: B) => get<VocabRecord<B>[]>(`/vocab/${bank}`),

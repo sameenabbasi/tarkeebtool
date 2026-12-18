@@ -2,9 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { saveNow } from '../editor/useAutosave.ts';
 import { type Account, api } from './api.ts';
 import { forgetSentence } from './lastSentence.ts';
-import { queryClient } from './queryClient.ts';
-
-const ME = ['me'] as const;
+import { ME, queryClient } from './queryClient.ts';
 
 /** Who is signed in: `undefined` while asking the server, `null` when no one is. */
 export function useAccount() {

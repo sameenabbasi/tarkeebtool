@@ -1824,8 +1824,11 @@ agent's own report in `docs/latin-search-REPORT.md`, which can be deleted once r
 - Keep the server's cookie policy. A native plugin sends requests only to the production HTTPS
   API and never returns headers. Android uses OkHttp 5 and private preferences. iOS uses
   URLSession and the device Keychain. Browser requests still use same-origin fetch.
-- Send queued edits in order and flush on pause. A late response must not clear changes in
-  another sentence. Export through the system share sheet instead of a browser download.
+- Send queued edits in order and flush on pause. Sign-out waits for saves from earlier screens,
+  and reopening a sentence waits for its latest history. A save sends the learner's ID as a
+  precondition, never as authorization. If another tab changes the session, reject the write
+  rather than overwrite the new learner's work.
+- Export through the system share sheet instead of a browser download.
 - Use Vitest V8 5 to require all four coverage metrics per file. Check the reports against
   tracked source paths so an unimported module cannot disappear. The Python, shell, Android,
   and iOS checks use their own coverage tools. [Verification log](mobile-decisions.tsv).

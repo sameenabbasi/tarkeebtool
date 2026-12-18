@@ -4,6 +4,8 @@ The app bundles the same editor, Arabic fonts, and Grammar map as the website.
 **Use a test account.** The installed app connects to `https://tarkeeb.nasirk.ca/api`.
 Signing in, opening books, and saving changes require a connection.
 The app has no offline edit queue. Wait for **Saved** before you quit.
+If you reopen a sentence while its last save is in progress, the editor waits for the
+updated undo history. Signing out also waits for pending saves.
 
 ## Try the builds from GitHub
 
@@ -18,6 +20,10 @@ The app has no offline edit queue. Wait for **Saved** before you quit.
 For a physical iPhone, open the Xcode project below and select your signing team.
 For Google Play, sign the release bundle in **Tarkeeb-Android-unsigned** with your upload key.
 The workflow neither signs store releases nor submits them.
+
+Before distributing the clients, deploy the matching API. It checks the account on
+analysis saves and returns HTTP 409 if a different learner has since signed in.
+Older servers accept the request but do not check that precondition.
 
 ## Build from source
 

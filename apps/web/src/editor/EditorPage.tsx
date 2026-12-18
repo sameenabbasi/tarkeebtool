@@ -10,7 +10,7 @@ import { arrived } from './goTo.ts';
 import { resetFlow } from './label/runtime.ts';
 import { resetPass } from './sarf/passRuntime.ts';
 import { loadDoc, useDoc, useUi } from './store.ts';
-import { useAutosave } from './useAutosave.ts';
+import { useAutosave, usePendingSave } from './useAutosave.ts';
 
 export function EditorPage() {
   const { bookSlug = '', position: raw = '1' } = useParams();
@@ -21,10 +21,11 @@ export function EditorPage() {
     queryFn: () => api.sentence(bookSlug, position),
   });
   const sentenceId = sentence.data?.sentence.id;
+  const saving = usePendingSave(sentenceId);
   const analysis = useQuery({
     queryKey: ['analysis', sentenceId],
     queryFn: () => api.analysis(sentenceId as string),
-    enabled: sentenceId !== undefined,
+    enabled: sentenceId !== undefined && !saving,
     staleTime: Number.POSITIVE_INFINITY,
   });
 
@@ -32,7 +33,7 @@ export function EditorPage() {
   const [loaded, setLoaded] = useState<string | null>(null);
   const text = sentence.data?.sentence.text;
   useEffect(() => {
-    if (!sentenceId || !text || !analysis.data || loaded === sentenceId) return;
+    if (!sentenceId || !text || !analysis.data || loaded === sentenceId || saving) return;
     const stored = analysis.data.doc;
     loadDoc(
       sentenceId,
@@ -48,9 +49,9 @@ export function EditorPage() {
     resetFlow();
     resetPass();
     setLoaded(sentenceId);
-  }, [sentenceId, text, analysis.data, loaded]);
+  }, [sentenceId, text, analysis.data, loaded, saving]);
 
-  useAutosave(loaded);
+  useAutosave(loaded === sentenceId ? loaded : null);
   const ready =
     loaded !== null && loaded === sentenceId && useDoc.getState().sentenceId === sentenceId;
 
