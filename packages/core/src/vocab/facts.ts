@@ -218,11 +218,10 @@ export function entryUse(
   facts: AttrMap,
 ): EntryUse | null {
   const op = entryOps(nodeId, cls, have, facts);
-  if (op?.op !== 'batch') return null;
+  if (!op) return null;
   const sets: FactPhrase[] = [];
   const replaces: FactPhrase[] = [];
   for (const o of op.ops) {
-    if (o.op !== 'attr.set' || o.value === undefined) continue;
     sets.push(factPhrase(o.attr, o.value));
     const old = have?.[o.attr];
     if (old !== undefined) replaces.push(factPhrase(o.attr, old));

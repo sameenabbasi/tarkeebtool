@@ -156,7 +156,7 @@ export function narrative(doc: AnalysisDoc, spec: ViewSpec | View = {}): Narrati
     const mine = facts.get(id)?.edge?.role;
     if (other.kind === 'group' && !(role && roleOf(mine)?.of?.includes(role))) return '';
     const word = quoted(other.node);
-    const label = (role ? s.form(role, 'join') : undefined) ?? s.label(role);
+    const label = s.form(role, 'join') ?? s.label(role);
     return label
       ? s.t('of', { term: term(label, s.t('of_note', { gloss: s.gloss(role), word })) })
       : s.t('of_word', { word });

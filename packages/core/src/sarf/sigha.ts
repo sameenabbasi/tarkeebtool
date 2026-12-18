@@ -116,8 +116,8 @@ export function sighaCellOps(view: View, verbId: Id, cell: SighaCell | null, new
     if (mine) ops.push({ op: 'node.delete', nodeId: mine.id, mode: 'cascade' });
   } else if (mine) {
     if (mine.text !== cell.pronoun) ops.push(renameOp(mine, cell.pronoun));
-  } else if (!handPronounAfter(view, verbId)) {
-    const segmentId = (n as { segmentId: Id }).segmentId;
+  } else if (!handPronounAfter(view, n.segmentId)) {
+    const { segmentId } = n;
     const holder = view.parentOf.get(verbId);
     const id = newId();
     ops.push(
@@ -147,13 +147,11 @@ export function sighaCellOps(view: View, verbId: Id, cell: SighaCell | null, new
 }
 
 /** An implied pronoun anchored right after the verb that the learner added by hand. */
-function handPronounAfter(view: View, verbId: Id): boolean {
-  const v = view.doc.nodes[verbId];
-  if (v?.kind !== 'leaf') return false;
+function handPronounAfter(view: View, segmentId: Id): boolean {
   return Object.values(view.doc.nodes).some(
     (n) =>
       n.kind === 'implicit' &&
-      n.anchor?.segmentId === v.segmentId &&
+      n.anchor?.segmentId === segmentId &&
       (n.implicitKind === 'mustatir' || n.implicitKind === 'contained') &&
       n.attrs?.[SIGHA_OF] === undefined,
   );

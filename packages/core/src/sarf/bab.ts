@@ -34,7 +34,7 @@ function lastLetter(word: string): { head: string; letter: string; marks: string
   while (i > 0 && MARK.test(chars[i] as string)) i--;
   return {
     head: chars.slice(0, i).join(''),
-    letter: chars[i] ?? '',
+    letter: chars[i] as string, // conjugateForms requires a nonempty base
     marks: chars.slice(i + 1).join(''),
   };
 }

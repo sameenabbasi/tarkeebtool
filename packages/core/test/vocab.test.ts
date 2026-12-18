@@ -7,9 +7,13 @@ import {
   blankEntry,
   entryFacts,
   entryUse,
+  factName,
+  factNameAr,
   factOptions,
   factOrder,
+  factPhrase,
   factValueLabel,
+  hasArabic,
   phraseText,
   recordedFacts,
   wordFactFields,
@@ -257,5 +261,48 @@ describe('"Use this entry"', () => {
     expect(entryUse('n', 'class/harf_jarr', {}, entryFacts(entry))).toBeNull();
     const noun = entryUse('n', 'class/ism', {}, entryFacts({ root: ['ب', 'ي', 'ت'], facts: {} }));
     expect(noun?.sets.map(phraseText)).toEqual(['root ب ي ت']);
+  });
+});
+
+describe('reading bank facts without assuming every field is set', () => {
+  it('has nothing to preview before choosing an entry and permits facts without a root', () => {
+    expect(entryFacts(undefined)).toEqual({});
+    expect(recordedFacts(undefined)).toEqual([]);
+    const facts = { 'attr/lexgroup': 'lex/kana' };
+    expect(entryFacts({ facts })).toEqual(facts);
+    expect(factPhrase('attr/lexgroup', 'lex/kana')).toEqual({ value: 'الأفعال الناقصة' });
+    expect(factPhrase('attr/wazn', 'فَاعِل')).toEqual({ name: 'pattern', value: 'فَاعِل' });
+    expect(factPhrase('attr/irab_sign', 'kasra')).toEqual({ value: 'الكسرة' });
+  });
+
+  it('keeps unfamiliar facts readable when there is no matching field, value or group', () => {
+    expect(factName('attr/number')).toBe('العدد');
+    expect(factName('attr/unknown')).toBe('attr/unknown');
+    expect(factNameAr('attr/unknown')).toBe('');
+    for (const [key, value] of [
+      ['attr/gender', 'other'],
+      ['attr/lexgroup', 'lex/unknown'],
+    ] as const) {
+      expect(factValueLabel(key, value)).toBe(value);
+      expect(factPhrase(key, value)).toEqual({ value });
+    }
+  });
+
+  it('spaces root letters and recognises Arabic in a mixed-language preview', () => {
+    const root = factValueLabel('attr/root', ['ب', 'ي', 'ع']);
+    expect(root).toBe('ب ي ع');
+    expect(hasArabic(`root ${root}`)).toBe(true);
+    expect(hasArabic('form (IV)')).toBe(false);
+  });
+
+  it('a heading without children remains an empty option group, not a choice', () => {
+    expect(
+      factOptions('ism', {
+        id: 'attr/cause',
+        ar: 'سبب',
+        on: 'leaf',
+        values: [{ id: 'group', ar: 'العلمية', heading: true }],
+      }),
+    ).toEqual([{ label: 'العلمية', options: [] }]);
   });
 });
