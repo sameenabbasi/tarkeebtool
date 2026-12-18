@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, renderHook } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { KeyLike } from '../editor/keymap.ts';
-import { gridStep, rovingKey, searchFieldKey } from './roving.ts';
+import { gridStep, rovingKey, searchFieldKey, useSlashToSearch } from './roving.ts';
 
 /** Squares in a grid of `cols` columns, 40px apart, as the Contents panel lays them out. */
 function grid(n: number, cols: number): HTMLElement[] {
@@ -68,4 +69,60 @@ describe('roving keys', () => {
     expect(toList).toHaveBeenLastCalledWith('first');
     expect(down.preventDefault).toHaveBeenCalled();
   });
+});
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+it('gridStep handles an empty grid, entry from outside and a row with no height', () => {
+  for (const move of ['first', 'last', 'down'] as const)
+    expect(gridStep([], null, move)).toBeNull();
+  const items = grid(2, 1);
+  expect(gridStep(items, null, 'down')).toBe(items[0]);
+  expect(gridStep(items, items[1] as HTMLElement, 'first')).toBe(items[0]);
+  const hidden = document.createElement('button');
+  expect(gridStep([hidden, ...items], hidden, 'down')).toBeNull();
+});
+
+it('leaves horizontal keys alone in a vertical list and does not trap keys at the ends', () => {
+  const items = grid(2, 1);
+  const right = key('ArrowRight', 'ArrowRight', items[0]);
+  expect(rovingKey(right, items, { vertical: true })).toBeNull();
+  expect(right.preventDefault).not.toHaveBeenCalled();
+  const left = key('ArrowLeft', 'ArrowLeft', items[0]);
+  expect(rovingKey(left, items)).toBeNull();
+  expect(left.preventDefault).not.toHaveBeenCalled();
+});
+
+it('searchFieldKey leaves modified keys and a down arrow without results to the field', () => {
+  const clear = vi.fn();
+  const toList = vi.fn(() => false);
+  searchFieldKey({ ...key('Escape', 'Escape'), metaKey: true }, 'text', clear, toList);
+  expect(clear).not.toHaveBeenCalled();
+  const down = key('ArrowDown', 'ArrowDown');
+  searchFieldKey(down, 'text', clear, toList);
+  expect(toList).toHaveBeenCalledWith('first');
+  expect(down.preventDefault).not.toHaveBeenCalled();
+});
+
+it('useSlashToSearch selects the full query, except while typing or behind an active modal', () => {
+  const current = document.createElement('input');
+  current.value = 'verbs';
+  const modal = document.createElement('div');
+  modal.setAttribute('aria-modal', 'true');
+  document.body.append(current, modal);
+  const { unmount } = renderHook(() => useSlashToSearch({ current }));
+  const slash = { key: '/', code: 'Slash' };
+  expect(fireEvent.keyDown(window, slash)).toBe(true);
+  expect(document.activeElement).not.toBe(current);
+  modal.setAttribute('inert', ''); // the sheet is leaving
+  expect(fireEvent.keyDown(window, { ...slash, ctrlKey: true })).toBe(true);
+  expect(fireEvent.keyDown(window, { key: 'a', code: 'KeyA' })).toBe(true);
+  expect(fireEvent.keyDown(window, slash)).toBe(false);
+  expect(document.activeElement).toBe(current);
+  expect([current.selectionStart, current.selectionEnd]).toEqual([0, current.value.length]);
+  expect(fireEvent.keyDown(current, slash)).toBe(true);
+  unmount();
+  expect(fireEvent.keyDown(window, slash)).toBe(true);
 });

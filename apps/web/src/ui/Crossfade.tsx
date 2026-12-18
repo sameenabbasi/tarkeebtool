@@ -23,7 +23,8 @@ export function Crossfade({ text, children }: { text: string; children: ReactNod
     return () => window.clearTimeout(t);
   }, [text]);
   useEffect(() => {
-    if (prev.current.text === text) prev.current.node = children;
+    // The layout effect has already synchronised the text for this commit.
+    prev.current.node = children;
   });
   return (
     <>
