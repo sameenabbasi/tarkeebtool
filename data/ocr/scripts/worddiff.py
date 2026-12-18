@@ -9,7 +9,8 @@ import difflib
 import json
 import sys
 
-rows = json.load(open(sys.argv[1], encoding="utf-8"))[sys.argv[2]]["rows"]
+with open(sys.argv[1], encoding="utf-8") as scores:
+    rows = json.load(scores)[sys.argv[2]]["rows"]
 for r in rows:
     if r["quran"] or r["exact_full"]:
         continue
