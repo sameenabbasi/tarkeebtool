@@ -1,6 +1,6 @@
 import { assembleBook } from '@tarkeeb/core';
-import { describe, expect, it } from 'vitest';
-import { countCheck, loopFlags, reconcilePages } from '../src/book-ai/guards.ts';
+import { describe, expect, it, vi } from 'vitest';
+import { countCheck, loopFlags, reconcilePages, textFlags } from '../src/book-ai/guards.ts';
 import { chat, OpenRouterError, retryDelay } from '../src/book-ai/openrouter.ts';
 import { PageReading, type ReadLineT, type StructureT } from '../src/book-ai/schemas.ts';
 import {
@@ -9,8 +9,9 @@ import {
   paragraphs,
   placeSentences,
   splitDoubts,
+  structureChapter,
 } from '../src/book-ai/structure.ts';
-import { skeletonCount, toWesternDigits } from '../src/book-ai/text.ts';
+import { markWordDiff, similarity, skeletonCount, toWesternDigits } from '../src/book-ai/text.ts';
 import {
   alignLines,
   disputesOf,
@@ -18,6 +19,7 @@ import {
   normalizeReading,
   type PageTranscript,
   resolve,
+  transcribePage,
 } from '../src/book-ai/transcribe.ts';
 import { chapterJson, diffTexts, scratchBookJson, withChapter } from '../src/book-ai/write.ts';
 
@@ -30,8 +32,19 @@ const line = (text: string, more: Partial<ReadLineT> = {}): ReadLineT => ({
 });
 
 describe('text helpers', () => {
-  it('reads Arabic-Indic digits', () => {
-    expect(toWesternDigits('١٢')).toBe('12');
+  it('reads Arabic-Indic and Persian digits', () => {
+    expect(toWesternDigits('١٢۳۴')).toBe('1234');
+  });
+  it('compares only letters, even if one or both lines are punctuation', () => {
+    expect(similarity('؟', '.')).toBe(1);
+    expect(similarity('؟', 'نعم')).toBe(0);
+    expect(similarity('نعم', '.')).toBe(0);
+  });
+  it('marks insertions and deletions around the words the readings share', () => {
+    expect(markWordDiff('قال أحمد اليوم', 'ثم قال أحمد')).toEqual({
+      a: 'قال أحمد ⟦اليوم⟧',
+      b: '⟦ثم⟧ قال أحمد',
+    });
   });
   it('counts letters without the alef and hamza family, ignoring marks', () => {
     expect(skeletonCount('قَبْل أيّام')).toBe(skeletonCount('قبل ايام'));
@@ -80,6 +93,68 @@ describe('two readings', () => {
     expect(disputes[0]?.after).toBe('كان في قرية رجل.');
   });
 
+  it('keeps unmatched lines on either side of an agreement until adjudicated', () => {
+    const common = line('قال أحمد.');
+    const x = line('نعم');
+    const y = line('بيت');
+    const pairs = alignLines([x, common], [y, common, x]);
+    expect(pairs).toEqual([
+      { a: x, b: null },
+      { a: null, b: y },
+      { a: common, b: common },
+      { a: null, b: x },
+    ]);
+    expect(resolve(pairs, disputesOf(pairs))).toEqual([x, y, common, x]);
+  });
+
+  it('reads both resolutions and sends only disagreements with their context for a third look', async () => {
+    const common = line('قال أحمد.');
+    const first = line('من هنا؟');
+    const last = line('سكت.');
+    const verdict = { id: 'd1', choice: 'a', line: null, confidence: 'high', reason: 'clear' };
+    const answers = [
+      { printedPage: ' ', lines: [common, { ...first, number: ' ' }] },
+      { printedPage: '٧', lines: [common, line('مَن هنا؟'), last] },
+      { verdicts: [verdict] },
+    ];
+    const fetch = vi.fn<typeof globalThis.fetch>(async () =>
+      Response.json({
+        choices: [{ message: { content: JSON.stringify(answers.shift()) } }],
+        usage: {
+          prompt_tokens: 2,
+          completion_tokens: 3,
+          completion_tokens_details: { reasoning_tokens: 1 },
+        },
+      }),
+    );
+    const result = await transcribePage(
+      { apiKey: 'k', model: 'm', fetch },
+      4,
+      Buffer.from('a'),
+      Buffer.from('b'),
+    );
+    const requests = fetch.mock.calls.map(([, init]) => JSON.parse(String(init?.body)));
+    expect(
+      requests.map((r) => [r.seed, r.reasoning.effort, r.messages[1].content[1].image_url.url]),
+    ).toEqual([
+      [1, 'low', 'data:image/png;base64,YQ=='],
+      [2, 'low', 'data:image/png;base64,Yg=='],
+      [undefined, 'high', 'data:image/png;base64,Yg=='],
+    ]);
+    const prompt = requests[2].messages[1].content[0].text;
+    expect(JSON.parse(prompt.slice(prompt.indexOf('[')))).toEqual([
+      { id: 'd1', after: common.text, a: first, b: line('مَن هنا؟') },
+      { id: 'd2', after: common.text, a: null, b: last },
+    ]);
+    expect(result).toMatchObject({
+      pdfPage: 4,
+      printedPage: '٧',
+      lines: [common, first, last],
+      disputes: [{ verdict }, { verdict: null }],
+      usage: { promptTokens: 6, completionTokens: 9, reasoningTokens: 3 },
+    });
+  });
+
   it('takes agreed lines and follows the verdicts on the rest', () => {
     const pairs = alignLines(a, b);
     const disputes = disputesOf(pairs);
@@ -114,6 +189,15 @@ describe('guards', () => {
     expect(loopFlags(1, [line('كان رجل مشهور مشهور جدّا.')])).toEqual([]);
     expect(loopFlags(1, [line('م م م م م')])[0]?.code).toBe('loop');
     expect(loopFlags(1, [line('قال لا أعرف قال لا أعرف قال لا أعرف')])[0]?.code).toBe('loop');
+  });
+
+  it('reports the page and line for runaway output and invalid text', () => {
+    expect(loopFlags(4, [line('ك'.repeat(3000)), line('ك'.repeat(3001))])).toEqual([
+      { page: 4, level: 'error', code: 'loop', message: 'line 2 is 3001 characters long' },
+    ]);
+    expect(textFlags(4, [line('نص'), line('123')])).toEqual([
+      { page: 4, level: 'error', code: 'text:no-arabic', message: 'line 2: No Arabic letters' },
+    ]);
   });
 
   it('compares letter counts with the text layer, and skips a page without one', () => {
@@ -207,6 +291,69 @@ describe('structure', () => {
     expect(!r2.ok && r2.problem).toContain('stop before the end');
     const noSpace = structure([s('بائع', 'heading'), s('الأصنا'), s('م')]);
     expect(placeSentences(paras, noSpace, 'm').ok).toBe(false);
+  });
+
+  it('assigns unmarked citations to the last piece and flags non-punctuation splits', () => {
+    const input = paragraphs(
+      [page(2, '٧', [line('قال ثم سكت.', { citations: ['مرجع', 'مرجع'] })])],
+      new Map(),
+    );
+    const result = placeSentences(input, structure([s('قال'), s(' '), s('ثم سكت.')]), 'm');
+    if (!result.ok) throw new Error(result.problem);
+    const section = result.sections[0];
+    if (!section) throw new Error('missing section');
+    expect(section.sentences.map((x) => [x.origin, x.quote])).toEqual([
+      ['m p.2 l.1 (1/2)', null],
+      ['m p.2 l.1 (2/2)', 'مرجع'],
+    ]);
+    const manual = { ...s('هذا. وذاك.'), origin: 'manual', page: '2', quote: null };
+    expect(splitDoubts([{ ...section, sentences: [...section.sentences, manual] }])).toEqual([
+      'p.2 l.1: split as “قال” · “ثم سكت.”; a plain cut after . ؟ ! gives “قال ثم سكت.”',
+    ]);
+  });
+
+  const input = {
+    apiKey: 'k',
+    model: 'm',
+    settings: { slug: 'qisas' },
+    chapterFile: '01.json',
+    pdfName: 'story.pdf',
+    paras,
+  };
+  const answer = (data: StructureT) =>
+    Response.json({
+      choices: [{ message: { content: JSON.stringify(data) } }],
+      usage: { prompt_tokens: 5 },
+    });
+
+  it('requests a full correction for a truncated split and counts both attempts', async () => {
+    const truncated = {
+      ...good,
+      sections: good.sections.map((sec) => ({ ...sec, sentences: sec.sentences.slice(0, -1) })),
+    };
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(answer(truncated))
+      .mockResolvedValueOnce(answer(good));
+    const r = await structureChapter({ ...input, fetch });
+    expect(r).toMatchObject({
+      data: good,
+      attempts: 2,
+      usage: { promptTokens: 10 },
+      placement: { ok: true },
+    });
+    const second = JSON.parse(String(fetch.mock.calls[1]?.[1]?.body)).messages[1].content[0].text;
+    expect(second).toContain('the rest is missing from: …');
+    expect(second).toContain('⟨here⟩ وكان إبراهيم');
+    expect(second).toContain(JSON.stringify(truncated));
+  });
+
+  it('stops when a second proposed split also changes the text', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => answer(structure([s('تغيير')])));
+    await expect(structureChapter({ ...input, fetch })).rejects.toThrow(
+      /changed the text, twice; stopping.\nsentence 1/,
+    );
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it('merges verse citations into one reference', () => {
@@ -322,6 +469,65 @@ describe('the OpenRouter client', () => {
     expect(retryDelay(0, null, body, 1_000_000)).toBe(12_500);
     expect(retryDelay(0, new Response('', { headers: { 'retry-after': '3' } }), '')).toBe(3_500);
     expect(retryDelay(9, null, '')).toBe(70_000);
+  });
+
+  it('uses the retry timer for transient HTTP errors and preserves the final status', async () => {
+    vi.useFakeTimers();
+    try {
+      const fetch = vi.fn<typeof globalThis.fetch>(
+        async () => new Response('down', { status: 503 }),
+      );
+      const failure = expect(chat({ ...base, fetch, sleep: undefined })).rejects.toMatchObject({
+        status: 503,
+        message: 'OpenRouter 503: down',
+      });
+      await vi.advanceTimersByTimeAsync(34_999);
+      expect(fetch).toHaveBeenCalledTimes(3);
+      await vi.advanceTimersByTimeAsync(1);
+      await failure;
+      expect(fetch).toHaveBeenCalledTimes(4);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('still reports a non-transient status when the body cannot be read', async () => {
+    const response = new Response('denied', { status: 403 });
+    await response.text();
+    await expect(chat({ ...base, fetch: async () => response })).rejects.toMatchObject({
+      status: 403,
+      message: 'OpenRouter 403: ',
+    });
+  });
+
+  it('retries a rate limit inside a successful HTTP response and repairs a missing answer', async () => {
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(Response.json({ error: { code: 429 } }))
+      .mockResolvedValueOnce(Response.json({}))
+      .mockResolvedValueOnce(Response.json({ choices: [{ message: { content: ok } }] }));
+    const sleep = vi.fn(async () => {});
+    const r = await chat({ ...base, fetch, sleep });
+    expect(sleep).toHaveBeenCalledWith(5000);
+    expect(r.provider).toBeNull();
+    expect(r.usage.cost).toBe(0);
+    expect(r.data.printedPage).toBe('٤');
+    expect(
+      JSON.parse(String(fetch.mock.calls[2]?.[1]?.body)).messages[3].content[0].text,
+    ).toContain('finish_reason ?');
+  });
+
+  it.each([
+    { error: {}, status: null, message: 'unknown', attempts: 1 },
+    { error: { code: 502, message: 'offline' }, status: 502, message: 'offline', attempts: 4 },
+    { error: { code: 429, message: 'busy' }, status: 429, message: 'busy', attempts: 9 },
+  ])('bounds provider retries for $message', async ({ error, status, message, attempts }) => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => Response.json({ error }));
+    await expect(chat({ ...base, fetch })).rejects.toMatchObject({
+      status,
+      message: `OpenRouter error: ${message}`,
+    });
+    expect(fetch).toHaveBeenCalledTimes(attempts);
   });
 
   it('gives up after a second answer that does not fit', async () => {

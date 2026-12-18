@@ -113,7 +113,9 @@ const prompts = {
 function parsePages(spec: string | undefined, n: number): Set<number> {
   const out = new Set<number>();
   for (const part of (spec ?? '').split(',').filter(Boolean)) {
-    const [a = Number.NaN, b = a] = part.split('-').map(Number);
+    const [start, end] = part.split('-');
+    const a = Number(start);
+    const b = Number(end ?? start);
     for (let p = a; p <= b && p <= n; p++) if (p >= 1) out.add(p);
   }
   return out;
