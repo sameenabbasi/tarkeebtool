@@ -4,7 +4,7 @@ import { analyses, books, createDb, sentences, vocabOccurrences } from '@tarkeeb
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.ts';
-import { signUp } from './learner.ts';
+import { json, signUp } from './learner.ts';
 
 const examplesDir = new URL('../../../docs/tarkib-spec/examples/', import.meta.url).pathname;
 const exampleNames = readdirSync(examplesDir)
@@ -41,6 +41,12 @@ describe('api', () => {
     expect(await res.json()).toEqual({ ok: true, db: 'up' });
   });
 
+  it('returns a JSON 404 for unknown routes', async () => {
+    const res = await app.request('/api/no-such-route');
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: 'Not found' });
+  });
+
   it('GET /api/books lists the practice book', async () => {
     const res = await me.request('/api/books');
     const books = (await res.json()) as { slug: string; sentenceCount: number }[];
@@ -61,17 +67,44 @@ describe('api', () => {
   });
 
   const put = (sentenceId: string, body: unknown) =>
-    me.request(`/api/analyses/${sentenceId}`, {
-      method: 'PUT',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-    });
+    me.request(`/api/analyses/${sentenceId}`, json('PUT', body));
   const practice = async () =>
     (
       (await (await me.request('/api/books/practice-sentences/sentences/1')).json()) as {
         sentence: { id: string; text: string };
       }
     ).sentence;
+
+  it('rejects reads, saves and notes for a missing sentence', async () => {
+    const path = '/api/analyses/00000000-0000-4000-8000-000000000000';
+    for (const res of [
+      await me.request(path),
+      await me.request(path, json('PUT', { doc: newDoc('ذَهَبَ زَيْدٌ') })),
+      await me.request(`${path}/notes/n1`, json('PUT', { text: 'note', highlight: false })),
+    ]) {
+      expect(res.status).toBe(404);
+      expect(await res.json()).toEqual({ error: 'No such sentence' });
+    }
+  });
+
+  it('reports malformed JSON at the document root without overwriting the saved analysis', async () => {
+    const s = await practice();
+    const doc = newDoc(s.text);
+    const saved = await put(s.id, { doc });
+    expect(await saved.json()).toMatchObject({
+      doc,
+      lastSeq: 0,
+      history: { past: [], future: [] },
+    });
+    const path = `/api/analyses/${s.id}`;
+    const res = await me.request(path, { method: 'PUT', body: '{' });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({
+      error: 'Invalid analysis document',
+      issues: [{ path: '(root)' }],
+    });
+    expect(await (await me.request(path)).json()).toMatchObject({ doc });
+  });
 
   it('PUT with a malformed document returns 400 and a readable error (I8)', async () => {
     const res = await put('00000000-0000-4000-8000-000000000000', { schema: 'x', nodes: 'x' });

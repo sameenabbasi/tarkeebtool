@@ -42,6 +42,37 @@ describe('/api/terms', () => {
     );
   });
 
+  it('keeps only the applicable relationships for custom classes and constructions', async () => {
+    const term = { id: 'user/class/apitest_name', kind: 'class', ar: 'اسم', parent: 'class/ism' };
+    const roleFields = { family: 'fam/umda', case: 'rafa', parents: ['cx/jar_majrur'] };
+    const saved = await put({ ...term, ...roleFields });
+    expect(saved.status).toBe(200);
+    expect(await saved.json()).toEqual({
+      ...term,
+      en: null,
+      family: null,
+      case: null,
+      parents: [],
+    });
+    const cx = { id: 'user/cx/apitest_group', kind: 'cx', ar: 'تركيب', en: 'group' };
+    const group = await put({ ...cx, parent: term.id });
+    expect(await group.json()).toEqual({
+      ...cx,
+      parent: null,
+      family: null,
+      case: null,
+      parents: [],
+    });
+  });
+
+  it('requires a class parent and both role fields before saving', async () => {
+    const term = { id: 'user/class/apitest_name', kind: 'class', ar: 'اسم' };
+    expect((await put(term)).status).toBe(400);
+    const role = { id: 'user/role/apitest_role', kind: 'role', ar: 'خاص' };
+    expect((await put({ ...role, family: 'fam/umda' })).status).toBe(400);
+    expect((await put({ ...role, case: 'rafa' })).status).toBe(400);
+  });
+
   it('refuses ids outside user/, mismatched kinds and roles without a family', async () => {
     expect((await put({ id: 'role/fail', kind: 'role', ar: 'x' })).status).toBe(400);
     expect((await put({ id: 'user/cx/apitest_a', kind: 'role', ar: 'x' })).status).toBe(400);

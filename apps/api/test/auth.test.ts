@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { newDoc, parseDoc } from '@tarkeeb/core';
 import { analyses, createDb, sentences, sessions, users } from '@tarkeeb/db';
 import { eq, isNull } from 'drizzle-orm';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.ts';
 import { json, PASSWORD, sessionCookie, signUp } from './learner.ts';
 
@@ -48,6 +48,33 @@ describe('accounts', () => {
     expect(await db.select().from(sessions).where(eq(sessions.id, token))).toEqual([]);
   });
 
+  it('rejects malformed JSON and distinguishes a non-object sign-up from invalid fields', async () => {
+    const path = '/api/auth/signup';
+    const malformed = await app.request(path, { ...json('POST', {}), body: '{' });
+    expect(malformed.status).toBe(400);
+    expect(await malformed.text()).toBe('Malformed JSON in request body');
+    const wrongShape = await app.request(path, json('POST', []));
+    expect(wrongShape.status).toBe(400);
+    expect(await wrongShape.json()).toMatchObject({
+      error: 'Invalid account',
+      issues: [{ path: '(root)' }],
+    });
+  });
+
+  it('does not start a session or expose internal details if sign-up returns no account', async () => {
+    using transaction = vi.spyOn(db, 'transaction');
+    transaction.mockResolvedValueOnce(undefined);
+    using log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const res = await app.request(
+      '/api/auth/signup',
+      json('POST', { username: 'missing_user', password: PASSWORD }),
+    );
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: 'Internal server error' });
+    expect(res.headers.get('set-cookie')).toBeNull();
+    expect(log).toHaveBeenCalledWith(new Error('sign-up returned nothing'));
+  });
+
   it('refuses a taken username (ignoring case) and a weak sign-up', async () => {
     const { user } = await signUp(app);
     const again = await app.request(
@@ -90,6 +117,12 @@ describe('accounts', () => {
     expect(out.headers.get('set-cookie')).toMatch(/tarkeeb_session=;/);
     expect(await meWith(me.cookie)).toBeNull();
     expect((await me.request('/api/books')).status).toBe(401);
+  });
+
+  it('still clears the cookie when signing out without a session', async () => {
+    const res = await app.request('/api/auth/logout', { method: 'POST' });
+    expect(res.status).toBe(204);
+    expect(res.headers.get('set-cookie')).toMatch(/tarkeeb_session=;/);
   });
 
   it('ends an expired session and renews one that is used near its end', async () => {

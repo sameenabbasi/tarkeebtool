@@ -1,10 +1,17 @@
 import { readFileSync } from 'node:fs';
 import { newDoc } from '@tarkeeb/core';
-import { analyses, createDb, sentences, vocabOccurrences, vocabVerbs } from '@tarkeeb/db';
-import { eq } from 'drizzle-orm';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  analyses,
+  createDb,
+  sentences,
+  vocabIsms,
+  vocabOccurrences,
+  vocabVerbs,
+} from '@tarkeeb/db';
+import { eq, sql } from 'drizzle-orm';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.ts';
-import { signUp } from './learner.ts';
+import { json, signUp } from './learner.ts';
 
 describe('vocab api', () => {
   const { db, client } = createDb();
@@ -23,12 +30,6 @@ describe('vocab api', () => {
     if (!s) return;
     await db.delete(vocabOccurrences).where(eq(vocabOccurrences.sentenceId, s.id));
     await db.delete(analyses).where(eq(analyses.sentenceId, s.id));
-  });
-
-  const json = (method: string, body: unknown) => ({
-    method,
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
   });
 
   it('files a verb, shows where it was seen, and clears the mark on delete', async () => {
@@ -84,6 +85,74 @@ describe('vocab api', () => {
     await db.delete(analyses).where(eq(analyses.sentenceId, sentenceId));
   });
 
+  it('locates a noun in a starting analysis and stops underlining it when its leaf disappears', async () => {
+    const { sentence } = (await (
+      await me.request('/api/books/spec-examples/sentences/1')
+    ).json()) as {
+      sentence: { id: string; text: string };
+    };
+    const path = `/api/analyses/${sentence.id}`;
+    const nodeId = 'ex01:n3';
+    const entry = { singular: 'كِتَاب', note: 'book' };
+    const created = await me.request(
+      '/api/vocab/isms',
+      json('POST', {
+        entry,
+        occurrence: { sentenceId: sentence.id, nodeId },
+      }),
+    );
+    expect(created.status).toBe(201);
+    const { id } = (await created.json()) as { id: string };
+    const read = async () => (await me.request(`/api/vocab/isms/${id}`)).json();
+    expect(await read()).toMatchObject({ entry, seenIn: [{ nodeId, wordIndex: 2 }] });
+    expect(await (await me.request(path)).json()).toMatchObject({
+      vocab: { [nodeId]: { bank: 'ism', entryId: id } },
+    });
+
+    const edited = await me.request(path, json('PUT', newDoc(sentence.text)));
+    expect(edited.status).toBe(200);
+    expect(await read()).toMatchObject({ entry, seenIn: [{ nodeId, wordIndex: null }] });
+    await me.request(`/api/vocab/isms/${id}`, { method: 'DELETE' });
+  });
+
+  it('serves an empty facts map even for a stored JSON null', async () => {
+    const [row] = await db
+      .insert(vocabIsms)
+      .values({ userId: me.user.id, singular: 'كِتَاب', facts: sql`'null'::jsonb` })
+      .returning();
+    if (!row) throw new Error('No test noun');
+    const res = await me.request(`/api/vocab/isms/${row.id}`);
+    expect(await res.json()).toMatchObject({ entry: { singular: 'كِتَاب', facts: {} } });
+    await me.request(`/api/vocab/isms/${row.id}`, { method: 'DELETE' });
+  });
+
+  it('reports malformed JSON at the root on both creation and update', async () => {
+    const bank = '/api/vocab/isms';
+    for (const [method, path] of [
+      ['POST', bank],
+      ['PUT', `${bank}/00000000-0000-4000-8000-000000000000`],
+    ] as const) {
+      const res = await me.request(path, { method, body: '{' });
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({
+        error: 'Invalid vocab entry',
+        issues: [{ path: '(root)' }],
+      });
+    }
+  });
+
+  it('does not report a successful save if no entry was inserted', async () => {
+    using insert = vi.spyOn(db, 'insert');
+    insert.mockReturnValueOnce({
+      values: () => ({ returning: async () => [] }),
+    } as unknown as ReturnType<typeof db.insert>);
+    using log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const res = await me.request('/api/vocab/isms', json('POST', { entry: { singular: 'كِتَاب' } }));
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ error: 'Internal server error' });
+    expect(log).toHaveBeenCalledWith(new Error('insert returned nothing'));
+  });
+
   it('rejects an invalid entry with a readable 400', async () => {
     const res = await me.request(
       '/api/vocab/verbs',
@@ -134,6 +203,11 @@ describe('vocab api', () => {
       )
     ).json()) as Listed;
     expect(particle.entry.facts).toEqual({});
+    expect(await (await me.request('/api/vocab/counts')).json()).toEqual({
+      isms: 1,
+      verbs: 0,
+      particles: 1,
+    });
 
     await me.request(`/api/vocab/isms/${id}`, { method: 'DELETE' });
     await me.request(`/api/vocab/particles/${particle.id}`, { method: 'DELETE' });

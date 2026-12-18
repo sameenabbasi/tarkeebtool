@@ -73,10 +73,10 @@ export function termRoutes(db: Database) {
         kind: t.kind,
         ar: t.ar,
         en: t.en || null,
-        family: t.kind === 'role' ? (t.family ?? null) : null,
-        case: t.kind === 'role' ? (t.case ?? null) : null,
+        family: t.kind === 'role' ? t.family : null,
+        case: t.kind === 'role' ? t.case : null,
         parents: t.kind === 'role' ? t.parents : [],
-        parent: t.kind === 'class' ? (t.parent ?? null) : null,
+        parent: t.kind === 'class' ? t.parent : null,
       };
       const [saved] = await db
         .insert(userTerms)
