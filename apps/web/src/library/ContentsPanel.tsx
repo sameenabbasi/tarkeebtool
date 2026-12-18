@@ -53,10 +53,7 @@ import { ProgressBar } from './ProgressBar.tsx';
 const FILTER_OVER = 12;
 
 /** The square holding the panel's one Tab stop for squares (roving tabindex), by position. */
-const SquareStop = createContext<{ stop: number | null; onFocus: (p: number) => void }>({
-  stop: null,
-  onFocus: () => {},
-});
+const SquareStop = createContext<number | null>(null);
 
 /** Shown: not inside a closed row (closed rows hide their contents, but keep them in the DOM). */
 const shownIn = (root: HTMLElement, selector: string) =>
@@ -372,6 +369,7 @@ function ContentsTab({
         here={here}
         noun={names.sentence.one}
         open={open}
+        onFocus={setActive}
         onGo={onGo}
       />
     );
@@ -485,9 +483,8 @@ function ContentsTab({
       if (m === 'up' || m === 'down') to = at(order.indexOf(t) + (m === 'down' ? 1 : -1));
     } else if (m === 'left' || m === 'right') to = gridStep(squares, t, m);
     else {
-      const block = [
-        ...(t.closest('[data-squares]')?.querySelectorAll<HTMLElement>('[data-square]') ?? []),
-      ];
+      const group = t.closest('[data-squares]');
+      const block = squares.filter((el) => group?.contains(el));
       to = gridStep(block, t, m);
       if (!to && block.length) {
         to =
@@ -503,7 +500,7 @@ function ContentsTab({
   }
 
   return (
-    <SquareStop.Provider value={{ stop, onFocus: setActive }}>
+    <SquareStop.Provider value={stop}>
       <div className={styles.bookHead}>
         <div className={styles.bookTop}>
           <span className={styles.titles}>
@@ -631,6 +628,7 @@ function Squares({
   here,
   noun,
   open,
+  onFocus,
   onGo,
 }: {
   span: { from: number; to: number };
@@ -638,9 +636,10 @@ function Squares({
   here: number | null;
   noun: string;
   open: boolean;
+  onFocus: (position: number) => void;
   onGo: (position: number) => void;
 }) {
-  const { stop, onFocus } = useContext(SquareStop);
+  const stop = useContext(SquareStop);
   const items: ReactNode[] = [];
   for (let p = span.from; p <= span.to; p++) {
     const n = p - span.from + 1;
@@ -713,14 +712,12 @@ function BooksTab({
   const [stop, setStop] = useState(
     books.some((b) => b.slug === reading) ? reading : books[0]?.slug,
   );
-  const root = useRef<HTMLDivElement>(null);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: ↑ ↓ (j k) move along the book buttons.
     <div
-      ref={root}
       className={styles.books}
       onKeyDown={(e) => {
-        const rows = [...(root.current?.querySelectorAll<HTMLElement>('[data-book]') ?? [])];
+        const rows = [...e.currentTarget.querySelectorAll<HTMLElement>('[data-book]')];
         const to = rovingKey(e, rows, { vertical: true });
         if (to) setStop(to.dataset.book);
       }}

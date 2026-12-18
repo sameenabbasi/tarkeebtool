@@ -15,7 +15,10 @@ export function AccountMenu() {
   const menu = usePresence(open, reduced ? 0 : DUR.fast);
   const button = useRef<HTMLButtonElement>(null);
   const width = G.accountMenu.width;
-  const size = button.current?.offsetWidth ?? 0;
+  const { offsetWidth: size, offsetHeight: height } = button.current ?? {
+    offsetWidth: 0,
+    offsetHeight: 0,
+  };
   const close = () => {
     setOpen(false);
     button.current?.focus();
@@ -39,7 +42,7 @@ export function AccountMenu() {
         <Popover
           state={menu.state}
           label="Account"
-          top={(button.current?.offsetHeight ?? 0) + G.contentsPanel.offset}
+          top={height + G.contentsPanel.offset}
           left={size - width}
           width={width}
           caretX={width - size / 2}
