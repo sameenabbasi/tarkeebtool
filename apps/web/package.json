@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
     "preview": "vite preview",
+    "coverage": "vitest run --coverage --coverage.include='src/**/*.{ts,tsx}' --coverage.exclude='**/*.test.*' --coverage.exclude=src/test-setup.ts",
     "test": "vitest run",
     "e2e": "playwright test",
     "e2e:phone": "playwright test --project=phone --project=iphone"

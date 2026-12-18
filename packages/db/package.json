@@ -18,6 +18,7 @@
     "studio": "drizzle-kit studio",
     "reset-test": "tsx src/reset.ts",
     "books-ai": "tsx src/books-ai.ts",
+    "coverage": "vitest run --coverage --coverage.include='src/**/*.{ts,tsx}' --coverage.exclude='**/*.test.*' --coverage.allowExternal --coverage.include='../../docs/tarkib-spec/schema/*.ts'",
     "test": "vitest run"
   },
   "dependencies": {
