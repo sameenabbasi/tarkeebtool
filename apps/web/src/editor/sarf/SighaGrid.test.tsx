@@ -2,7 +2,7 @@ import { absentCells } from '@tarkeeb/core';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DIGIT_WAIT } from '../../ui/motion.ts';
-import { partialNote, SighaGrid, type SighaGridProps } from './SighaGrid.tsx';
+import { gridLayout, partialNote, SighaGrid, type SighaGridProps } from './SighaGrid.tsx';
 
 function grid(props: Partial<SighaGridProps> = {}) {
   const onPick = vi.fn();
@@ -174,5 +174,74 @@ describe('SighaGrid: a partial record', () => {
     expect(partialNote({ 'attr/gender': 'muannath' })).toBe(
       'Recorded: Feminine; the person and number are not.',
     );
+  });
+});
+
+describe('SighaGrid: keyboard boundaries', () => {
+  it('returns to the plural column after moving down to the wide first-person cell', () => {
+    const g = grid({ value: 12 });
+    cell(12).focus();
+    key('ArrowDown');
+    expect(focused()).toBe(14);
+    key('ArrowUp');
+    expect(focused()).toBe(12);
+    expect(g.onPick).not.toHaveBeenCalled();
+  });
+
+  it('ignores a lone zero but accepts it as the second digit in #10', () => {
+    vi.useFakeTimers();
+    const g = grid({ value: 3 });
+    cell(3).focus();
+    digit(0);
+    expect(focused()).toBe(3);
+    expect(g.onPick).not.toHaveBeenCalled();
+    expect(g.onClear).not.toHaveBeenCalled();
+    digit(1);
+    digit(0);
+    expect(g.onPick).toHaveBeenCalledWith(10);
+    expect(focused()).toBe(10);
+  });
+
+  it('settles #1 on blur or a non-completing key, but cancels it on unmount', () => {
+    vi.useFakeTimers();
+    const g = grid({ compact: true });
+    cell(1).focus();
+    key('1');
+    cell(1).blur();
+    expect(g.onPick).toHaveBeenCalledWith(1);
+    cell(1).focus();
+    digit(1);
+    key('ArrowLeft');
+    expect(focused()).toBe(2);
+    expect(g.onPick).toHaveBeenCalledTimes(2);
+    digit(1);
+    g.unmount();
+    vi.advanceTimersByTime(DIGIT_WAIT);
+    expect(g.onPick).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves shortcuts, Tab and an empty Delete alone and never picks a disabled cell', () => {
+    const g = grid({ disabled: Array.from({ length: 14 }, (_, i) => i + 1) });
+    expect(table().querySelector('[tabindex="0"]')).toBeNull();
+    expect(fireEvent.keyDown(cell(1), { key: 'Tab' })).toBe(true);
+    expect(fireEvent.keyDown(cell(1), { key: 'Enter', ctrlKey: true })).toBe(true);
+    for (const k of ['Enter', 'Delete', 'End']) fireEvent.keyDown(cell(1), { key: k });
+    expect(g.onClear).not.toHaveBeenCalled();
+    expect(g.onPick).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('shows the recorded names when a registry lacks the corresponding labels or cell', () => {
+    const old = { person: 'speaker', gender: 'common', number: 'many' };
+    const layout = gridLayout([{ ...old, n: 1, en: 'We', pronoun: 'نحن' }]);
+    expect(layout.cols).toEqual(['many']);
+    expect(layout.rows[0]).toMatchObject({ full: 'speaker, common', cells: [{ col: 0, span: 1 }] });
+    expect(
+      partialNote({
+        'attr/person': old.person,
+        'attr/gender': old.gender,
+        'attr/number': old.number,
+      }),
+    ).toBe('Recorded: speaker, common, many.');
   });
 });

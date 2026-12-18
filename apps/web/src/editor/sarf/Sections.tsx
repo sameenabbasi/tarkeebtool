@@ -6,6 +6,7 @@ import {
   courseLabel,
   type Node,
   newId,
+  type SighaCell,
   sighaCellOps,
   sighaCells,
   type View,
@@ -411,9 +412,9 @@ function SighaField({ node, attr, compact }: { node: Part; attr: Attribute; comp
   const attrs = node.attrs as AttrMap | undefined;
   const nameId = useId();
   // A verb's ṣīgha brings its pronoun as an implied word (core `sighaCellOps`), one undo step.
-  const pickCell = (cell: ReturnType<typeof sighaCells>[number] | null) => {
+  const pickCell = (cell: SighaCell | null | undefined) => {
     const v = currentView();
-    if (v) apply(sighaCellOps(v, node.id, cell, newId));
+    if (v && cell !== undefined) apply(sighaCellOps(v, node.id, cell, newId));
   };
   return (
     <div className={styles.field}>
@@ -424,7 +425,7 @@ function SighaField({ node, attr, compact }: { node: Part; attr: Attribute; comp
         label={pairLabel(attr)}
         compact={compact}
         note={partialNote(attrs)}
-        onPick={(n) => pickCell(sighaCells().find((c) => c.n === n) ?? null)}
+        onPick={(n) => pickCell(sighaCells().find((c) => c.n === n))}
         onClear={() => pickCell(null)}
       />
     </div>

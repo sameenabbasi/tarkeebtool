@@ -200,13 +200,14 @@ export function SighaGrid({
   }, [value, disabledKey]);
 
   const focusAt = (p: Place | undefined) => {
-    if (!p) return;
+    const n = p && cellAt[p.r]?.[p.c];
+    if (!p || n === undefined) return;
+    cells.current.get(n)?.focus();
+    // onFocus may have picked the start of a spanning cell. Keep the column we came from.
     setAt(p);
-    const n = cellAt[p.r]?.[p.c];
-    if (n !== undefined) cells.current.get(n)?.focus();
   };
   const choose = (n: number | undefined) => {
-    if (n === undefined || !enabled(n)) return;
+    if (n === undefined || !enabled(n) || !cells.current.has(n)) return;
     if (n === value) onClear();
     else onPick(n);
   };
@@ -226,8 +227,7 @@ export function SighaGrid({
     [],
   );
 
-  const step = (from: Place | undefined, dr: number, dc: number) => {
-    if (!from) return;
+  const step = (from: Place, dr: number, dc: number) => {
     const here = cellAt[from.r]?.[from.c];
     let { r, c } = from;
     for (;;) {
@@ -238,20 +238,17 @@ export function SighaGrid({
       if (n !== here && enabled(n)) return focusAt({ r, c });
     }
   };
-  const rowEnd = (from: Place | undefined, end: boolean) => {
-    if (!from) return;
-    const row = cellAt[from.r] ?? [];
-    const order = [...row.keys()];
+  const rowEnd = (from: Place, end: boolean) => {
+    const order = [...cols.keys()];
     if (end) order.reverse();
-    const c = order.find((i) => enabled(row[i]));
+    const c = order.find((i) => enabled(cellAt[from.r]?.[i]));
     if (c !== undefined) focusAt({ r: from.r, c });
   };
 
-  const onKey = (e: KeyboardEvent<HTMLElement>) => {
+  const onKey = (e: KeyboardEvent<HTMLElement>, n: number, origin: Place) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     // Where the key was pressed: the focused cell (keeping the column inside a wide one).
-    const n = Number(e.currentTarget.dataset.n);
-    const from = at && cellAt[at.r]?.[at.c] === n ? at : placeOf(n);
+    const from = at && cellAt[at.r]?.[at.c] === n ? at : origin;
     const d = digitOf(e);
     if (one.current !== null) {
       if (d !== undefined && d <= 4 && enabled(10 + d)) {
@@ -368,7 +365,7 @@ export function SighaGrid({
                     tabIndex={n === stop ? 0 : -1}
                     data-n={n}
                     className={`${styles.cell} m-state`}
-                    onKeyDown={onKey}
+                    onKeyDown={(e) => onKey(e, n, { r, c: col })}
                     onFocus={() => {
                       // Tab back in, or a click: rest here (keeping the column inside a wide cell).
                       if (at?.r !== r || cellAt[r]?.[at.c] !== n) setAt({ r, c: col });
