@@ -11,7 +11,7 @@ import type {
   VerbEntry,
 } from '@tarkeeb/core';
 import type { DiagramNotes, VocabMarks } from '../editor/store.ts';
-import { nativeRequest } from './mobile.ts';
+import { nativeRequest, type WriteMethod } from './mobile.ts';
 
 export interface BookSummary {
   id: string;
@@ -86,11 +86,13 @@ export function whenSignedOut(handler: () => void) {
   onSignedOut = handler;
 }
 
+type Path = `/${string}`;
+
 async function request<T>(
-  path: string,
-  init?: { method: string; body: string | undefined },
+  path: Path,
+  init?: { method: WriteMethod; body: string | undefined },
 ): Promise<T> {
-  const endpoint = `/api${path}`;
+  const endpoint = `/api${path}` as const;
   const res = Capacitor.isNativePlatform()
     ? await nativeRequest(endpoint, init?.method, init?.body)
     : await fetch(endpoint, {
@@ -110,8 +112,8 @@ async function request<T>(
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
-const get = <T>(path: string) => request<T>(path);
-const send = <T>(method: string, path: string, body?: unknown) =>
+const get = <T>(path: Path) => request<T>(path);
+const send = <T>(method: WriteMethod, path: Path, body?: unknown) =>
   request<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
 
 export type BankSlug = 'isms' | 'verbs' | 'particles';

@@ -17,23 +17,34 @@ export function saveNow(): Promise<void> {
   return saveOpenEditor?.() ?? Promise.resolve();
 }
 
+function saveQueue() {
+  let pending: { doc: AnalysisDoc; done: Promise<void> } | null = null;
+  return {
+    enqueue(doc: AnalysisDoc, send: () => Promise<void>) {
+      if (pending?.doc === doc) return;
+      const save = pending ? pending.done.then(send) : send();
+      const done = save.finally(() => {
+        if (pending?.done === done) pending = null;
+      });
+      pending = { doc, done };
+    },
+    drain: () => pending?.done ?? Promise.resolve(),
+  };
+}
+
 /** Save the analysis shortly after each edit, and once more when leaving the sentence. */
 export function useAutosave(sentenceId: string | null) {
   const qc = useQueryClient();
   useEffect(() => {
     if (!sentenceId) return;
     let saved: AnalysisDoc | null = useDoc.getState().doc;
-    let pending: AnalysisDoc | null = null;
+    const queue = saveQueue();
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let inFlight: Promise<void> | null = null;
 
     const flush = () => {
       clearTimeout(timer);
-      const { doc: graph, unsaved } = useDoc.getState();
-      if (!graph || graph === pending || (graph === saved && !unsaved.length)) return;
-      if (useDoc.getState().sentenceId !== sentenceId) return;
-      const sending = graph;
-      pending = sending;
+      const { doc: sending, unsaved, sentenceId: open } = useDoc.getState();
+      if (!sending || (sending === saved && !unsaved.length) || open !== sentenceId) return;
       // The document and the new entries of its edit history (spec §13.1), in one request.
       const log = [...unsaved];
       const { setSave } = useUi.getState();
@@ -56,17 +67,11 @@ export function useAutosave(sentenceId: string | null) {
           .catch((e: Error) => {
             if (useDoc.getState().doc === sending) setSave({ state: 'error', error: e.message });
           });
-      const save = inFlight ? inFlight.then(send) : send();
-      inFlight = save.finally(() => {
-        if (pending === sending) {
-          pending = null;
-          inFlight = null;
-        }
-      });
+      queue.enqueue(sending, send);
     };
     saveOpenEditor = () => {
       flush();
-      return inFlight ?? Promise.resolve();
+      return queue.drain();
     };
 
     const unsubscribe = useDoc.subscribe((s, prev) => {

@@ -33,11 +33,23 @@ summary,
 /* viewport-fit=cover (index.html): a phone on its side keeps the page clear of its notch; bars
    pinned to an edge pad by the edge's own inset. Zero everywhere else. */
 body {
+  padding-block-start: var(--safe-top);
   padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   font: var(--text-body);
   color: var(--text-ink);
   background: var(--surface-workspace);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Keep scrolling text out of the status bar, behind the editor's sticky header. */
+body::before {
+  content: "";
+  position: fixed;
+  z-index: 24;
+  inset: 0 0 auto;
+  height: var(--safe-top);
+  background: var(--surface-workspace);
+  pointer-events: none;
 }
 
 button,

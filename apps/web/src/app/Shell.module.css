@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
-  min-height: 100dvh;
+  min-height: calc(100dvh - var(--safe-top));
   padding: var(--space-xl) clamp(var(--space-md), 3vw, var(--space-2xl)) var(--space-3xl);
   background-color: var(--surface-workspace);
   background-image: radial-gradient(var(--workspace-dot) 1px, transparent 1px);

@@ -58,6 +58,7 @@ describe('bundled API transport', () => {
       [{ path: '/api/auth/me', method: 'GET' }],
       [{ path: '/api/auth/logout', method: 'POST' }],
     ]);
+    expect(device.request.mock.calls[1]?.[0]).not.toHaveProperty('body');
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -87,13 +88,16 @@ it('flushes on iOS pause, not resume, without installing an Android Back handler
   device.platform = 'ios';
   const save = vi.fn();
   watchNative(save);
+  watchNative(vi.fn());
   expect(device.listeners.has('backButton')).toBe(false);
   device.listeners.get('pause')?.();
   device.listeners.get('resume')?.();
   expect(save).toHaveBeenCalledOnce();
 });
 
-it('uses the router and sheets’ history for Android Back, minimizing only at the root', () => {
+it('uses the router and sheets’ history for Android Back, minimizing only at the root', async () => {
+  vi.resetModules();
+  const { watchNative } = await import('./mobile.ts');
   const back = vi.spyOn(history, 'back').mockImplementation(() => {});
   watchNative(vi.fn());
   device.listeners.get('backButton')?.({ canGoBack: true });
