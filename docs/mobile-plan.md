@@ -1,5 +1,7 @@
 # Tarkeeb on phones and tablets: the plan
 
+For the Android and iOS projects, see [Build and test Tarkeeb on a phone](mobile-app.md).
+
 Branch `mobile-ui` (2026-11-27). Make the whole app, labelling included, work on a phone and with
 touch. Decisions and why: `docs/decisions.md`, "Phones and touch". UI rules: the `tarkeeb-ui`
 skill; motion: `docs/HANDOFF-labelling-flow.md` §5. **The spec for phases 2–5:
