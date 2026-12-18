@@ -1,0 +1,129 @@
+name: mobile
+
+on:
+  push:
+    branches: [mobile-app, master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
+
+      # From this flake's nixpkgs: the same Node and Postgres as devenv.nix.
+      - name: Node 24 and Postgres 17
+        run: |
+          nix build --inputs-from . 'nixpkgs#nodejs_24^out' 'nixpkgs#postgresql_17^out' \
+            --no-link --print-out-paths | sed 's|$|/bin|' >> "$GITHUB_PATH"
+
+      # A throwaway Postgres on the runner for the API tests, which migrate, empty and seed their
+      # *_test database themselves (apps/api/test/global-setup.ts). TCP only: no socket directory.
+      - name: Start a test database
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5433
+          PGUSER: tarkeebtool
+        run: |
+          initdb -D "$RUNNER_TEMP/pgdata" -U "$PGUSER" --auth=trust > /dev/null
+          pg_ctl -D "$RUNNER_TEMP/pgdata" -l "$RUNNER_TEMP/postgres.log" \
+            -o "-c listen_addresses=$PGHOST -c unix_socket_directories=" -w start
+          createdb tarkeebtool_test
+          echo "TEST_DATABASE_URL=postgresql://$PGUSER@$PGHOST:$PGPORT/tarkeebtool_test" >> "$GITHUB_ENV"
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run coverage
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - run: python -m pip install -r tests/python/requirements.txt
+      - run: npm run coverage:python
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          if-no-files-found: error
+          name: coverage
+          path: |
+            apps/*/coverage/coverage-summary.json
+            packages/*/coverage/coverage-summary.json
+            coverage/python.json
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run mobile:sync
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: sdkmanager 'platforms;android-37' 'build-tools;37.0.0'
+      - name: Build APK
+        working-directory: apps/web/android
+        run: ./gradlew :app:assembleDebug
+      - name: Allow the runner to use hardware virtualization
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -no-snapshot -gpu swiftshader -noaudio -no-boot-anim -camera-back none
+          working-directory: apps/web/android
+          script: bash verify.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          if-no-files-found: error
+          name: Tarkeeb-Android-debug
+          path: apps/web/android/app/build/outputs/apk/debug/app-debug.apk
+
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run mobile:sync
+      - name: Test on iPhone Simulator and check coverage
+        working-directory: apps/web/ios
+        run: bash verify.sh
+      - name: Package simulator build
+        run: ditto -c -k --keepParent "$RUNNER_TEMP/Tarkeeb.app" Tarkeeb.app.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          if-no-files-found: error
+          name: Tarkeeb-iOS-simulator
+          path: Tarkeeb.app.zip
