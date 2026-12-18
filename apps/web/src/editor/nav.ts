@@ -125,27 +125,22 @@ export function buildNav(S: Scene, view: View): NavGraph {
   // Reading order: parts right to left (RTL), then groups bottom row first, each with its holes,
   // then relation labels.
   const rtl = (a: NavNode, b: NavNode) => b.cx - a.cx;
-  const parts = nodes.filter((n) => n.kind === 'part' || n.kind === 'folded').sort(rtl);
+  const ordered = nodes.filter((n) => n.kind === 'part' || n.kind === 'folded').sort(rtl);
   const groups = nodes.filter((n) => n.kind === 'group').sort((a, b) => a.y - b.y || rtl(a, b));
-  const order: string[] = parts.map((n) => n.key);
   for (const g of groups) {
-    order.push(g.key);
-    for (const h of holes.filter((x) => x.parent === g.key).sort(rtl)) order.push(h.key);
+    ordered.push(g);
+    for (const h of holes.filter((x) => x.parent === g.key).sort(rtl)) ordered.push(h);
   }
-  for (const a of nodes.filter((n) => n.kind === 'arc').sort(rtl)) order.push(a.key);
-  order.forEach((k, i) => {
-    const n = byKey.get(k);
-    if (n) n.index = i;
-  });
+  for (const a of nodes.filter((n) => n.kind === 'arc').sort(rtl)) ordered.push(a);
 
-  // Children in reading order; the head is the child in the construction's head role.
-  for (const n of nodes) {
+  // Visiting in reading order also gives every parent its children in reading order.
+  const order = ordered.map((n, i) => {
+    n.index = i;
     if (n.parent) byKey.get(n.parent)?.children.push(n.key);
-  }
-  for (const g of nodes) {
-    if (g.kind !== 'group' || !g.nodeId) continue;
-    g.children.sort((a, b) => (byKey.get(a)?.index ?? 0) - (byKey.get(b)?.index ?? 0));
-    const node = view.doc.nodes[g.nodeId];
+    return n.key;
+  });
+  for (const g of groups) {
+    const node = view.doc.nodes[g.key];
     const headRole = node?.kind === 'composition' ? constructionOf(node.construction)?.head : null;
     if (headRole) {
       g.head =
@@ -214,10 +209,11 @@ export function move(
     case 'down':
       return here.parent;
     case 'up': {
-      if (!here.children.length) return null;
+      const first = here.children[0];
+      if (first === undefined) return null;
       const back = cameFrom[here.key];
       if (back && here.children.includes(back)) return back;
-      return here.head ?? here.children[0] ?? null;
+      return here.head ?? first;
     }
   }
 }
@@ -318,12 +314,10 @@ export function sentenceTodo(g: NavGraph, view: View, from: string | null): stri
   }
   const mine = k ? g.byKey.get(k) : undefined;
   if (mine && needsWork(view, mine)) return mine.key;
-  const tops = g.order.filter((key) => {
+  return nextAround(g.order, k, (key) => {
     const node = g.byKey.get(key);
     return node?.kind === 'group' && isTopGroup(view, node.nodeId) && needsWork(view, node);
   });
-  const after = mine?.index ?? -1;
-  return tops.find((key) => (g.byKey.get(key)?.index ?? 0) > after) ?? tops[0] ?? null;
 }
 
 /**
