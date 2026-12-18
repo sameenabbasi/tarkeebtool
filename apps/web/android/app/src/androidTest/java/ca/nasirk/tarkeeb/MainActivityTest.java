@@ -26,7 +26,7 @@ public class MainActivityTest {
             // Wait for the local document, then send a real promise through Capacitor in both directions.
             String probe = """
                 (() => {
-                    if (!document.getElementById('root') || !window.Capacitor?.Plugins?.Tarkeeb) return false;
+                    if (!document.querySelector('#root form[aria-label="Sign in"]')) return false;
                     if (!window.probing) {
                         window.probing = true;
                         Capacitor.Plugins.Tarkeeb.request({path:'/api/auth/me',method:'GET'})
@@ -42,7 +42,7 @@ public class MainActivityTest {
                 if ("true".equals(result.poll(2, SECONDS))) return;
                 SystemClock.sleep(100);
             }
-            fail("Bundled app did not complete the Tarkeeb bridge request");
+            fail("Bundled app did not render sign-in and complete the Tarkeeb bridge request");
         }
     }
 }

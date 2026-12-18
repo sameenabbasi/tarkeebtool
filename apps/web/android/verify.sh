@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 
 report, = Path('app/build/reports/coverage').glob('**/connected/report.xml')
 root = ET.parse(report).getroot()
+print(f"JaCoCo report: {report}")
 source = Path('app/src/main')
 expected = {p.relative_to(source / lang).as_posix() for lang in ('java', 'kotlin')
             for p in (source / lang).rglob('*') if p.suffix in ('.java', '.kt')}
