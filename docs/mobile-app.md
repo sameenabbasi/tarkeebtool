@@ -82,7 +82,20 @@ A percentage in one row cannot compensate for a miss in another.
 | Android app module | JaCoCo, 100% lines, branches, instructions, methods, and classes | `Android-test-reports` |
 | Swift sources in the iOS app target | Xcode, 100% executable lines | `iOS-test-coverage` |
 
-The inventory checks source paths against the reports. The counts cover first-party application
-and tool code, not tests, benchmarks, build and verification scripts, project configuration,
-third-party code, or assets. Playwright checks browser behavior separately. Its phone projects
+The **proof** job checks all three reports against the tracked application and tool sources.
+It excludes tests, benchmarks, build and verification scripts, project configuration,
+third-party code, and assets. Playwright checks behavior separately. Its phone projects
 simulate the OS callbacks in `e2e/phone/native.spec.ts`. They do not measure native coverage.
+
+To check an existing run without an Android SDK or Xcode, use a checkout of the commit
+shown on the run. Set `RUN_ID` to the number at the end of its GitHub Actions URL.
+From the repository root, run:
+
+```sh
+reports=$(mktemp -d)
+gh run download "$RUN_ID" -D "$reports" -n coverage -n Android-test-reports -n iOS-test-coverage
+python3 tests/coverage-inventory.py --artifacts "$reports"
+```
+
+A missing file, a duplicate, or a missed count fails the check. The command without
+`--artifacts` checks the local TypeScript, Python and shell reports only.
