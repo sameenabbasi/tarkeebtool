@@ -390,3 +390,153 @@ describe('label flow (§3b, unchanged rules)', () => {
     expect(gone.selectedId).toBeNull();
   });
 });
+
+describe('label flow: changing the question mid-walk', () => {
+  it('keeps the query on a repeat click or Select; toggling Ask both clears it', () => {
+    const a = setType(A, min, 'harf');
+    const { state } = run(a, [
+      { type: 'OPEN_ROLE', id: min },
+      { type: 'SET_QUERY', query: 'jar' },
+      { type: 'CLICK_PART', id: min, again: true },
+      { type: 'TOOL', tool: 'select' },
+    ]);
+    expect(state.popover).toMatchObject({ step: 'role', query: 'jar', phase: 'enter' });
+    const both = run(a, [{ type: 'TOGGLE_BOTH' }], state);
+    expect(both.state.popover).toMatchObject({ step: 'role', query: '', dir: 'none' });
+    const single = run(a, [{ type: 'TOGGLE_BOTH' }], both.state);
+    expect(single.state.popover).toMatchObject({ step: 'label', dir: 'fwd' });
+    expect(single.effects).toContainEqual({ kind: 'announce', text: 'One label per part.' });
+  });
+
+  it('the toolbar moves an open type menu forward but never replays the role transition', () => {
+    const a = setType(A, tu, 'ism');
+    const first = run(a, [
+      { type: 'TOGGLE_BOTH' },
+      { type: 'CLICK_PART', id: dhahab },
+      { type: 'TOOLBAR_TYPE', wordType: 'fiil' },
+    ]);
+    expect(first.state.popover).toMatchObject({ step: 'role', dir: 'fwd' });
+    const typed = commitAll(a, first.effects);
+    const again = run(
+      typed,
+      [
+        { type: 'SET_QUERY', query: 'subject' },
+        { type: 'TOOLBAR_TYPE', wordType: 'fiil' },
+      ],
+      first.state,
+    );
+    expect(again.state.popover).toMatchObject({ step: 'role', dir: 'none', query: '' });
+    const picked = run(typed, [{ type: 'PICK_ROLE', roleId: 'role/fiil' }], again.state);
+    expect(picked.effects).toContainEqual({
+      kind: 'announce',
+      text: 'ذَهَبْ: فعل. Next: تُ, its role.',
+    });
+  });
+
+  it('a type shortcut on a fully labelled part closes without advancing, even with Ask both', () => {
+    const a = setRole(A, tu, 'role/fail');
+    const { state, effects } = run(a, [
+      { type: 'CLICK_PART', id: tu },
+      { type: 'CLICK_PART', id: tu, again: true },
+      { type: 'TOGGLE_BOTH' },
+      { type: 'TOOLBAR_TYPE', wordType: 'ism', open: true },
+    ]);
+    expect(state.popover?.phase).toBe('exit');
+    expect(state.advancing).toBeNull();
+    expect(commitAll(a, effects)).toBe(a);
+  });
+
+  it('reopening a left-out part in Ask both lets the learner give a type and then a role', () => {
+    const left = commitAll(
+      A,
+      run(A, [{ type: 'CLICK_PART', id: tu }, { type: 'LEAVE_OUT' }]).effects,
+    );
+    const { state, effects } = run(
+      left,
+      [
+        { type: 'CLICK_PART', id: tu },
+        { type: 'CLICK_PART', id: tu, again: true },
+        { type: 'PICK_TYPE', wordType: 'ism' },
+      ],
+      BOTH,
+    );
+    expect(state.popover).toMatchObject({ step: 'role', dir: 'fwd' });
+    expect(state.advancing).toBeNull();
+    expect(partType(commitAll(left, effects), tu)).toBe('ism');
+  });
+
+  it('deselect ends Ask both and closes the split, even on an already split word', () => {
+    const opened = run(A, [{ type: 'CLICK_PART', id: tu }, { type: 'SPLIT' }], BOTH);
+    expect(opened.state.split?.wordIndex).toBe(0);
+    const { state } = run(A, [{ type: 'DESELECT' }], opened.state);
+    expect(state).toMatchObject({
+      selectedId: null,
+      split: null,
+      both: false,
+      popover: { phase: 'exit' },
+    });
+  });
+});
+
+describe('label flow: out-of-context commands', () => {
+  it('ignores menu commands without a menu and label commands without a part', () => {
+    const events: FlowEvent[] = [
+      { type: 'CLICK_PART', id: 'missing' },
+      { type: 'OPEN_ROLE', id: 'missing' },
+      { type: 'TOOLBAR_TYPE', wordType: 'ism' },
+      { type: 'SET_QUERY', query: 'jar' },
+      { type: 'PICK_TYPE', wordType: 'fiil' },
+      { type: 'PICK_ROLE', roleId: 'role/fail' },
+      { type: 'PICK_CLASS', classId: 'class/ism' },
+      { type: 'LEAVE_OUT' },
+      { type: 'BACK' },
+      { type: 'CLOSE' },
+      { type: 'SPLIT' },
+      { type: 'OPEN_SPLIT', wordIndex: 99 },
+      { type: 'SPLIT_MADE' },
+      { type: 'SPLIT_CLOSE' },
+    ];
+    for (const event of events) {
+      expect(reduce(initialFlow, event, v(A)), event.type).toEqual({
+        state: initialFlow,
+        effects: [],
+      });
+    }
+  });
+
+  it('does not commit unknown terms, or step back from the standalone role menu', () => {
+    const { state } = run(A, [{ type: 'OPEN_ROLE', id: min }]);
+    expect(
+      run(
+        A,
+        [
+          { type: 'PICK_CLASS', classId: 'unknown' },
+          { type: 'PICK_ROLE', roleId: 'unknown' },
+          { type: 'BACK' },
+          { type: 'SPLIT' },
+          { type: 'PICK_TYPE', wordType: 'ism' },
+        ],
+        state,
+      ),
+    ).toEqual({ state, effects: [] });
+  });
+
+  it('does not apply a late type pick to a replacement part after a split is undone', () => {
+    const { state } = run(A, [{ type: 'CLICK_PART', id: tu }]);
+    const merged = newDoc('ذَهَبْتُ');
+    const { effects } = run(merged, [{ type: 'PICK_TYPE', wordType: 'ism' }], state);
+    expect(commitAll(merged, effects)).toBe(merged);
+    expect(effects).toContainEqual({
+      kind: 'announce',
+      text: expect.stringContaining('Next: ذَهَبْتُ.'),
+    });
+  });
+
+  it('cannot split a single letter, even with a vowel mark', () => {
+    const a = newDoc('وَ');
+    const first = partsInOrder(v(a))[0] as { id: string };
+    const { state } = run(a, [{ type: 'CLICK_PART', id: first.id }, { type: 'SPLIT' }]);
+    expect(state.split).toBeNull();
+    expect(state.popover?.phase).toBe('enter');
+  });
+});
