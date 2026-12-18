@@ -37,6 +37,18 @@ describe('registry search', () => {
     expect(cxs(q)).toContain('cx/jar_majrur');
   });
 
+  it('indexes a single lexical group on an acceptance, ignoring unspecified groups', () => {
+    const pred = 'pred/filler_lexgroup';
+    const limited = {
+      id: 'role/limited',
+      ar: 'فعل',
+      accepts: [{ requires: [{ pred, lexgroup: 'lex/zanna' }] }],
+    };
+    const plain = { id: 'role/plain', ar: 'فعل', accepts: [{ requires: [{ pred }] }] };
+    expect(searchTerms([plain, limited], 'ظن وأخواتها')).toEqual([limited]);
+    expect(searchTerms([plain], 'فعل')).toEqual([plain]);
+  });
+
   it('mudaf ilayh finds مضاف إليه first', () => {
     expect(roles('mudaf ilayh')[0]).toBe('role/mudaf_ilayh');
     expect(roles('mudaf_ilayh')[0]).toBe('role/mudaf_ilayh');

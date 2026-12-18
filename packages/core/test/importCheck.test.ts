@@ -10,6 +10,13 @@ describe('import check (gap G31)', () => {
     expect(codes('قال إبراهيم: ﴿مَا لَكُمْ لَا تَنْطِقُونَ﴾')).toEqual([]);
     for (const n of exampleNames) expect(codes(loadExample(n).source.text), n).toEqual([]);
   });
+  it.each([
+    ['َقال', 0],
+    ['تت َكلم', 3],
+    ['قال،ِ', 4],
+  ] as const)('points at the stray mark, not its separator: %s', (text, at) => {
+    expect(checkImportText(text)).toMatchObject([{ code: 'stray-mark', at }]);
+  });
   it('flags what PDF extraction breaks', () => {
     expect(codes('ﻻ')).toContain('presentation-form');
     expect(codes('قال ')).toContain('private-use');

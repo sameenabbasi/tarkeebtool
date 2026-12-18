@@ -122,6 +122,12 @@ describe('digraphs: one letter, or two', () => {
     expect(tier('ghq', 'غهق')).toBe(0);
   });
 
+  it('folds a doubled digraph as one letter, without doubling its split reading', () => {
+    expect(reading('shsh')).toBe('ش');
+    expect(tier('shsh', 'شّ')).toBe(0);
+    expect(tier('shsh', 'سهسه')).toBeNull();
+  });
+
   it('three digraphs in a row are found without a combinatorial search', () => {
     expect(tier('shthkh', 'شثخ')).toBe(0);
     expect(tier('shthkh', 'سهتهكه')).toBe(0);
@@ -478,6 +484,9 @@ describe('what is not a transliteration', () => {
   it('too long a query is not read (a bound, not a guess)', () => {
     expect(latinQuery('fa3l'.repeat(20))).toBeNull();
     expect(latinQuery('a'.repeat(65))).toBeNull();
+    // Even a short spelling is bounded at 40 letters after folding digraphs and doubles.
+    expect(latinQuery('kb'.repeat(20))?.letters).toBe(40);
+    expect(latinQuery(`${'kb'.repeat(20)}t`)).toBeNull();
   });
 
   it('3 and 7 next to a letter are letters', () => {
@@ -512,6 +521,12 @@ describe('separators and mixed queries', () => {
     expect(tier('مبتدأ khbr', 'مبتدأ خبر')).toBe(0);
     expect(tier('جمله mfd', 'جملة مفيدة')).toBe(4); // the ي of مفيدة is not typed: close
     expect(tier('مبتدأ khbr', 'مبتدأ وخبر')).toBe(4); // the و between the two words is free
+  });
+
+  it('a mixed query finds the bare carrier of a typed hamza', () => {
+    expect(tier('mؤمن', 'مؤمن')).toBe(0);
+    expect(tier('mؤمن', 'مومن')).toBe(0);
+    expect(tier('bئر', 'بير')).toBe(0);
   });
 
   it('tashkeel typed in the query is ignored', () => {
@@ -572,6 +587,19 @@ describe('matchers', () => {
     expect(latinQuery('subject')).toBeNull();
     for (let i = 0; i < 40; i++) latinQuery(`fa3l${'b'.repeat(i + 1)}`);
     expect(latinQuery('fa3l')?.match('فاعل')?.tier).toBe(0);
+  });
+
+  it('keeps prefix ranks and lengths stable across a large list and a repeated search', () => {
+    const q = latinQuery('fa3l');
+    const before = q?.match('فاعل');
+    const labels = Array.from({ length: 4100 }, (_, i) => `فاعل ${i}`);
+    expect(
+      labels.every((label) => {
+        const match = q?.match(label);
+        return match?.tier === 1 && match.len === label.length - 1;
+      }),
+    ).toBe(true);
+    expect(q?.match('فاعل')).toEqual(before);
   });
 
   it('an empty label matches nothing', () => {

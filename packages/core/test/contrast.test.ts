@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   type Case,
   caseColours,
+  caseOfPosition,
+  caseVar,
   contrast,
   gold,
   highlight,
@@ -67,6 +69,12 @@ describe('token contrast (HANDOFF §7)', () => {
 
   it.each(nonTextPairs)('%s ≥ 3:1', (_, fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(NON_TEXT);
+  });
+
+  it('names CSS tokens for recorded and unknown positions', () => {
+    expect(caseVar(caseOfPosition('rafa'), 'text')).toBe('--case-raf-text');
+    expect(caseVar(caseOfPosition('jarr'), 'fill')).toBe('--case-jarr-fill');
+    expect(caseVar(caseOfPosition(undefined), 'edge')).toBe('--case-none-edge');
   });
 
   it('keeps nasb (red) and jazm (teal) apart in hue', () => {

@@ -4,7 +4,14 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { assembleBook, BOOK_FORMAT, CHAPTER_FORMAT } from '../src/books/index.ts';
-import { type BookContents, bodyOf, bookMeta, locate, where } from '../src/books/outline.ts';
+import {
+  type BookContents,
+  bodyOf,
+  bookMeta,
+  capitalise,
+  locate,
+  where,
+} from '../src/books/outline.ts';
 
 const book = (extra: Record<string, unknown>) => ({
   format: BOOK_FORMAT,
@@ -69,6 +76,75 @@ describe('assembleBook', () => {
     expect(r.book.contents.total).toBe(4);
     expect(r.book.sortOrder).toBe(100);
     expect(r.book.shortTitle).toBe('Story');
+  });
+
+  it('uses the slug for a short title and respects an explicitly cleared reference', () => {
+    expect(
+      assembleBook({
+        format: BOOK_FORMAT,
+        slug: 'qisas',
+        titleAr: 'قصص',
+        sentences: [s('ذهب', { page: '4', reference: '' })],
+      }),
+    ).toMatchObject({
+      ok: true,
+      book: { shortTitle: 'qisas', sentences: [{ reference: null }] },
+    });
+  });
+
+  it('reports unusable legacy identifiers without guessing a slug', () => {
+    expect(assembleBook({ slug: 4, title: 'Old', sentences: [{ text: 'ذهب' }] })).toMatchObject({
+      ok: false,
+      slug: null,
+      issues: [{ path: 'slug' }, { path: 'sentences › 0 › position' }],
+    });
+  });
+
+  it('collects both read and validation errors under the offending chapter files', () => {
+    const result = assembleBook(
+      book({ chapters: [{ file: 'lost.json' }, { file: 'bad.json' }] }),
+      (file) => {
+        if (file === 'lost.json') throw new Error('not found');
+        return { format: CHAPTER_FORMAT, key: 'two', sentences: [s('')] };
+      },
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      slug: 'story',
+      issues: [
+        { path: 'story › lost.json', message: 'cannot read: not found' },
+        { path: 'story › bad.json › sentences › 0 › text' },
+      ],
+    });
+  });
+
+  it('checks the book shape and titles, and reports duplicate section keys within a chapter', () => {
+    const result = assembleBook(
+      book({
+        title: undefined,
+        sentences: [s('ذهب')],
+        chapters: [
+          {
+            key: 'one',
+            title: 'One',
+            sections: [
+              { key: 'a', title: 'A', sentences: [s('ذهب')] },
+              { key: 'a', num: '2', sentences: [s('قال')] },
+            ],
+          },
+        ],
+      }),
+    );
+    expect(result).toEqual({
+      ok: false,
+      slug: 'story',
+      issues: [
+        { path: 'story', message: 'a book has either chapters or sentences, not both' },
+        { path: 'story', message: 'a book needs a title or titleAr' },
+        { path: 'story › story one › part 2', message: 'section key "a" repeats' },
+        { path: 'story › story one › part 2', message: 'a section needs a title or titleAr' },
+      ],
+    });
   });
 
   it('reads the old flat shape, keeping its references and starting analyses', () => {
@@ -244,6 +320,21 @@ describe('where', () => {
       'Practice sentences',
     ]);
   });
+  it('uses the book name for unnumbered Arabic-only chapters and the position for unknown totals', () => {
+    const chapter = {
+      key: 'a',
+      titleAr: 'قصص',
+      title: null,
+      num: null,
+      from: 1,
+      to: 2,
+      sections: [],
+    };
+    const book = { ...qisas, contents: { ...contents, total: 2, chapters: [chapter] } };
+    expect(where(book, 2).phrase).toBe('Qisas');
+    expect(where({ ...book, title: 'Stories' }, 2).phrase).toBe('Stories');
+    expect(where({ ...book, contents: null }, 7).line).toBe('Sentence 7 of 7');
+  });
   it('locates positions', () => {
     expect(locate(contents, 3).section?.key).toBe('1');
     expect(locate(contents, 121).chapter).toBeNull();
@@ -271,6 +362,9 @@ describe('contents helpers', () => {
       from: 1,
       to: 60,
     });
+  });
+  it('leaves an empty heading empty', () => {
+    expect(capitalise('')).toBe('');
   });
   it('describes a book', () => {
     expect(bookMeta(contents, 120)).toBe('2 stories · 120 sentences');

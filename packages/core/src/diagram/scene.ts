@@ -14,7 +14,16 @@
  */
 
 import { headChild, isDiscontinuous, positionOf, segmentText } from '../model/derive.ts';
-import type { AnalysisDoc, CompositionNode, Id, Node, Position, Segment } from '../model/doc.ts';
+import type {
+  AnalysisDoc,
+  CompositionNode,
+  Id,
+  ImplicitNode,
+  LeafNode,
+  Node,
+  Position,
+  Segment,
+} from '../model/doc.ts';
 import { makeView, type View, type ViewChild, type ViewSpec } from '../model/view.ts';
 import { isLeftOut, isPartDone } from '../ops/edit.ts';
 import {
@@ -336,15 +345,23 @@ export function scene(
   const segIndex = new Map(segs.map((s, i) => [s.id, i]));
 
   // ---- 1. terminals: leaves on their segments; implicit nodes at their anchors
-  const leafOf = new Map<Id, Node>();
-  const implicits: Node[] = [];
+  const leafOf = new Map<Id, LeafNode>();
+  const implicits: ImplicitNode[] = [];
   for (const n of view.reached) {
     if (n.kind === 'leaf') leafOf.set(n.segmentId, n);
     if (n.kind === 'implicit') implicits.push(n);
   }
-  type Slot = { node?: Node; seg?: Segment; wordIndex: number; implicit: boolean; order: number };
+  type Slot = {
+    node?: LeafNode | ImplicitNode;
+    seg?: Segment;
+    text: string;
+    wordIndex: number;
+    implicit: boolean;
+    order: number;
+  };
   const slots: Slot[] = segs.map((s, i) => ({
     node: leafOf.get(s.id),
+    text: segmentText(doc, s),
     seg: s,
     wordIndex: s.wordIndex,
     implicit: false,
@@ -352,7 +369,6 @@ export function scene(
   }));
   const wordCount = segs.length ? Math.max(...segs.map((s) => s.wordIndex)) + 1 : 0;
   implicits.forEach((n, k) => {
-    if (n.kind !== 'implicit') return;
     const a = n.anchor ? segIndex.get(n.anchor.segmentId) : undefined;
     const anchorSeg = a !== undefined ? segs[a] : undefined;
     const side = n.anchor?.side ?? 'after';
@@ -366,14 +382,8 @@ export function scene(
           : side === 'inside'
             ? a + 0.25 + k * 0.001
             : // after: after the anchor's whole word
-              Math.max(
-                ...segs
-                  .filter((s) => s.wordIndex === anchorSeg?.wordIndex)
-                  .map((s) => segIndex.get(s.id) ?? a),
-              ) +
-              0.5 +
-              k * 0.001;
-    slots.push({ node: n, wordIndex, implicit: true, order });
+              segs.findLastIndex((s) => s.wordIndex === anchorSeg?.wordIndex) + 0.5 + k * 0.001;
+    slots.push({ node: n, text: `(${n.text ?? '∅'})`, wordIndex, implicit: true, order });
   });
   slots.sort((x, y) => x.order - y.order);
 
@@ -396,7 +406,7 @@ export function scene(
     for (const g of outer) cover(g, g);
   }
   const folded = new Set<Id>(); // collapsed groups drawn as a tile
-  type Shown = Slot & { group?: CompositionNode; texts?: { text: string; wordIndex: number }[] };
+  type Shown = Slot & { group?: { node: CompositionNode; parts: Slot[] } };
   const shownSlots: Shown[] = [];
   for (const sl of slots) {
     const g = sl.node ? coveredBy.get(sl.node.id) : undefined;
@@ -404,17 +414,14 @@ export function scene(
       shownSlots.push(sl);
       continue;
     }
-    const text = sl.implicit
-      ? `(${sl.node?.kind === 'implicit' ? (sl.node.text ?? '∅') : ''})`
-      : segmentText(doc, sl.seg as Segment);
-    const first = shownSlots.find((x) => x.group?.id === g.id);
-    if (first) first.texts?.push({ text, wordIndex: sl.wordIndex });
+    const first = shownSlots.find((x) => x.group?.node.id === g.id)?.group;
+    if (first) first.parts.push(sl);
     else {
-      shownSlots.push({ ...sl, node: g, group: g, texts: [{ text, wordIndex: sl.wordIndex }] });
+      shownSlots.push({ ...sl, group: { node: g, parts: [sl] } });
       folded.add(g.id);
     }
   }
-  const foldedText = (texts: { text: string; wordIndex: number }[]) =>
+  const foldedText = (texts: Slot[]) =>
     texts
       .map((t, i) => (i > 0 && texts[i - 1]?.wordIndex !== t.wordIndex ? ' ' : '') + t.text)
       .join('');
@@ -434,30 +441,21 @@ export function scene(
 
   const choiceOf = (id: Id) => view.parentOf.get(id)?.child.choiceId;
   const tileData = shownSlots.map((s) => {
-    const n = s.node;
-    const text = s.group
-      ? foldedText(s.texts ?? [])
-      : s.implicit
-        ? `(${n?.kind === 'implicit' ? (n.text ?? '∅') : ''})`
-        : segmentText(doc, s.seg as Segment);
+    const n = s.group?.node ?? s.node;
+    const text = s.group ? foldedText(s.group.parts) : s.text;
     const parent = n ? view.parentOf.get(n.id) : undefined;
-    const cls =
-      n && n.kind !== 'composition' && n.kind !== 'choice' ? classOf(n.wordClass) : undefined;
+    const wordClass = s.node?.wordClass;
     const classLabel = s.group
-      ? constructionLabel(s.group)
-      : (cls?.ar ??
-        (n && n.kind !== 'composition' && n.kind !== 'choice' && n.wordClass
-          ? termLabel(n.wordClass)
-          : ''));
+      ? constructionLabel(s.group.node)
+      : (classOf(wordClass)?.ar ?? termLabel(wordClass));
     const roleLabel = roleText(parent?.child);
     const rolePlaceholder = false;
     const chip = roleLabel;
-    const done = s.group
-      ? !!classLabel || !!roleLabel
-      : !!roleLabel ||
-        (!!n &&
-          (n.kind === 'leaf' || n.kind === 'implicit') &&
-          isPartDone({ node: n, wordClass: n.wordClass, role: parent?.child.role ?? null }));
+    const done =
+      !!roleLabel ||
+      (s.group
+        ? !!classLabel
+        : !!s.node && isPartDone({ node: s.node, wordClass, role: parent?.child.role ?? null }));
     const width = ceil8(
       Math.max(
         geo.minPartWidth,
@@ -483,10 +481,11 @@ export function scene(
   });
 
   // ---- 2. place words right to left (parts of one word touch; words are spaced)
-  const runs: (typeof tileData)[] = [];
+  type Run = [(typeof tileData)[number], ...typeof tileData];
+  const runs: Run[] = [];
   for (const t of tileData) {
     const last = runs.at(-1);
-    if (last && last[0]?.s.wordIndex === t.s.wordIndex) last.push(t);
+    if (last && last[0].s.wordIndex === t.s.wordIndex) last.push(t);
     else runs.push([t]);
   }
   const runWidth = (r: typeof tileData) =>
@@ -541,7 +540,7 @@ export function scene(
     const left = cursor - w;
     if (r.length > 1 && !r.every((t) => t.s.implicit)) {
       tints.push({
-        wordIndex: r[0]?.s.wordIndex ?? 0,
+        wordIndex: r[0].s.wordIndex,
         x: left - geo.wordTint.inset,
         y: geo.wordTint.top,
         width: w + 2 * geo.wordTint.inset,
@@ -551,10 +550,10 @@ export function scene(
     let x = cursor;
     for (const t of r) {
       x -= t.width;
-      if (t.n && (t.n.kind === 'leaf' || t.n.kind === 'implicit' || t.s.group)) {
+      if (t.n) {
         tiles.push({
           nodeId: t.n.id,
-          kind: t.s.group ? 'group' : (t.n.kind as 'leaf' | 'implicit'),
+          kind: t.n.kind === 'composition' ? 'group' : t.n.kind,
           ...(t.s.seg ? { segmentId: t.s.seg.id } : {}),
           wordIndex: t.s.wordIndex,
           edgeId: t.edgeId,
@@ -567,7 +566,7 @@ export function scene(
           roleLabel: t.roleLabel,
           rolePlaceholder: t.rolePlaceholder,
           done: t.done,
-          ...(t.n && isLeftOut(t.n) ? { leftOut: true } : {}),
+          ...(isLeftOut(t.n) ? { leftOut: true } : {}),
           position: t.position,
           ...(t.choiceId ? { choiceId: t.choiceId } : {}),
         });
@@ -628,14 +627,8 @@ export function scene(
       for (const o of groups) {
         if (o.id === g.id || mine.has(o.id) || descendants(o).has(g.id)) continue;
         const f = extent(o);
-        if (
-          e &&
-          f &&
-          f.x1 < e.x2 &&
-          e.x1 < f.x2 &&
-          (level.get(o.id) ?? 0) >= (level.get(g.id) ?? 0)
-        ) {
-          level.set(g.id, (level.get(o.id) ?? 0) + 1);
+        if (e && f && f.x1 < e.x2 && e.x1 < f.x2 && levelOf(o) >= levelOf(g)) {
+          level.set(g.id, levelOf(o) + 1);
           changed = true;
         }
       }
@@ -646,7 +639,7 @@ export function scene(
         .children(g)
         .map((c) => (c.node.kind === 'composition' ? (level.get(c.node.id) ?? 0) : 0));
       const need = 1 + Math.max(0, ...kids);
-      if ((level.get(g.id) ?? 0) < need) {
+      if (levelOf(g) < need) {
         level.set(g.id, need);
         changed = true;
       }
@@ -673,18 +666,18 @@ export function scene(
       hi: Math.max(e.x2, centre + w / 2),
     };
   };
-  const byLevel = new Map<number, CompositionNode[]>();
-  for (const g of groups) {
-    const l = level.get(g.id) ?? 1;
-    byLevel.set(l, [...(byLevel.get(l) ?? []), g]);
+  const placed = groups.map((g) => ({ g, row: 0 }));
+  const byLevel = new Map<number, typeof placed>();
+  for (const item of placed) {
+    const l = levelOf(item.g);
+    byLevel.set(l, [...(byLevel.get(l) ?? []), item]);
   }
-  const rowOf = new Map<Id, number>();
   let nextRow = 0;
-  for (const l of [...byLevel.keys()].sort((a, b) => a - b)) {
+  for (const [, gs] of [...byLevel].sort(([a], [b]) => a - b)) {
     const rows: { lo: number; hi: number }[][] = [];
-    const gs = (byLevel.get(l) ?? []).sort((a, b) => labelsOf(b).centre - labelsOf(a).centre);
-    for (const g of gs) {
-      const L = labelsOf(g);
+    gs.sort((a, b) => labelsOf(b.g).centre - labelsOf(a.g).centre);
+    for (const item of gs) {
+      const L = labelsOf(item.g);
       let r = rows.findIndex((row) =>
         row.every((x) => L.hi + geo.labelGap <= x.lo || x.hi + geo.labelGap <= L.lo),
       );
@@ -693,7 +686,7 @@ export function scene(
         r = rows.length - 1;
       }
       rows[r]?.push({ lo: L.lo, hi: L.hi });
-      rowOf.set(g.id, nextRow + r);
+      item.row = nextRow + r;
     }
     nextRow += Math.max(1, rows.length);
   }
@@ -726,27 +719,24 @@ export function scene(
       : [{ r, x1: at, x2: at - 48, stub: name(a === undefined ? r.from : r.to) }];
   });
   drafts.sort((p, q) => Math.abs(p.x2 - p.x1) - Math.abs(q.x2 - q.x1));
-  const arcLevels: { lo: number; hi: number; level: number }[] = [];
-  const arcLevel = new Map<Id, number>();
+  const arcLevels: { draft: ArcDraft; lo: number; hi: number; level: number }[] = [];
   for (const d of drafts) {
     const lo = Math.min(d.x1, d.x2);
     const hi = Math.max(d.x1, d.x2);
     let lv = 1;
     for (const o of arcLevels) if (o.lo < hi && lo < o.hi && o.level >= lv) lv = o.level + 1;
-    arcLevels.push({ lo, hi, level: lv });
-    arcLevel.set(d.r.id, lv);
+    arcLevels.push({ draft: d, lo, hi, level: lv });
   }
-  const maxArc = Math.max(0, ...arcLevel.values());
+  const maxArc = Math.max(0, ...arcLevels.map((a) => a.level));
   const top = maxArc ? maxArc * geo.arcLevel + geo.arcLabelHeight + geo.labelGap : 0;
 
   // ---- 5. brackets
   const brackets: Bracket[] = [];
   const anchors = new Map<Id, { x: number; y: number }>();
   for (const t of tiles) anchors.set(t.nodeId, { x: t.centre, y: top + geo.barY + geo.barHeight });
-  const sorted = [...groups].sort((a, b) => (rowOf.get(a.id) ?? 0) - (rowOf.get(b.id) ?? 0));
-  for (const g of sorted) {
+  placed.sort((a, b) => a.row - b.row); // keep view order within a row
+  for (const { g, row } of placed) {
     const L = labelsOf(g);
-    const row = rowOf.get(g.id) ?? 0;
     const y = top + geo.bracketTop + row * geo.rowStep;
     // Solid over each member's extent, dashed across gaps between members (§15.3).
     const members = view.children(g).flatMap((c) => {
@@ -809,7 +799,7 @@ export function scene(
       nodeId: g.id,
       edgeId: parent?.child.edge.id ?? null,
       construction: g.construction,
-      level: level.get(g.id) ?? 1,
+      level: levelOf(g),
       row,
       y,
       pieces,
@@ -828,8 +818,7 @@ export function scene(
   }
 
   // ---- 6. arcs (above the tiles: y grows upward from the tile top)
-  const arcs: Arc[] = drafts.map((d) => {
-    const lv = arcLevel.get(d.r.id) ?? 1;
+  const arcs: Arc[] = arcLevels.map(({ draft: d, level: lv }) => {
     const y0 = top + geo.tileY;
     const yTop = y0 - lv * geo.arcLevel;
     const text = relationTypeOf(d.r.type)?.ar ?? termLabel(d.r.type);

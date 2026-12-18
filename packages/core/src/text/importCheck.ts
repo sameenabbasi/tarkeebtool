@@ -21,7 +21,7 @@ const PRESENTATION = /[\uFB50-\uFD3D\uFD40-\uFDFF\uFE70-\uFEFF]/u;
 const PRIVATE_USE = /[\uE000-\uF8FF]/u;
 /** A combining mark with no letter before it: at the start, or after a space or punctuation. */
 const STRAY_MARK =
-  /(^|[\s.,\u060C\u061B:!?\u061F\u00AB\u00BB()\uFD3E\uFD3F"'-])[\u064B-\u065F\u0670]/u;
+  /(?:^|[\s.,\u060C\u061B:!?\u061F\u00AB\u00BB()\uFD3E\uFD3F"'-])[\u064B-\u065F\u0670]/u;
 /** Corruptions seen in the Qiṣaṣ PDF's text layer (spec §13.5): لا → ال, the أ after ال lost. */
 const KNOWN = [/(^|\s)الصنام/u, /(^|\s)االصنام/u];
 
@@ -49,7 +49,7 @@ export function checkImportText(text: string): ImportIssue[] {
     out.push({
       code: 'stray-mark',
       message: 'A vowel mark has no letter to sit on',
-      at: stray.index + (stray[1] ?? '').length,
+      at: stray.index + stray[0].length - 1, // The mark is the last code unit of the match.
     });
   for (const re of KNOWN) {
     const m = re.exec(text);
