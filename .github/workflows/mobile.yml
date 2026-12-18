@@ -81,9 +81,25 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
-      - name: Build APK
+      - name: Use Google's Maven Central mirror on shared runners
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/central.gradle <<'GRADLE'
+          beforeProject { p ->
+              [p.buildscript.repositories, p.repositories].each { repos ->
+                  repos.withType(MavenArtifactRepository).configureEach { repo ->
+                      if (repo.url.host == 'repo.maven.apache.org') {
+                          repo.url = p.uri('https://maven-central.storage-download.googleapis.com/maven2/')
+                      }
+                  }
+              }
+          }
+          GRADLE
+      - name: Build APK before instrumenting the test variant
         working-directory: apps/web/android
-        run: ./gradlew :app:assembleDebug
+        run: |
+          ./gradlew :app:assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/Tarkeeb.apk"
       - name: Allow the runner to use hardware virtualization
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -109,7 +125,7 @@ jobs:
         with:
           if-no-files-found: error
           name: Tarkeeb-Android-debug
-          path: apps/web/android/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ runner.temp }}/Tarkeeb.apk
 
   ios:
     runs-on: macos-26
