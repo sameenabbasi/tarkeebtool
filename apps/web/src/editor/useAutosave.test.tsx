@@ -73,6 +73,12 @@ describe('useAutosave', () => {
     ]);
   });
 
+  it('can pause with no edits and no save in flight', async () => {
+    const { send } = open();
+    await saveNow();
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it('waits on sign-out and only acknowledges the edits in the sent snapshot', async () => {
     const { send, edit } = open();
     send.mockImplementationOnce(async (...args) => {
@@ -93,6 +99,63 @@ describe('useAutosave', () => {
     expect(useDoc.getState().unsaved.map((e) => e.seq)).toEqual([2]);
     await vi.advanceTimersByTimeAsync(600);
     expect(useUi.getState().save.state).toBe('saved');
+    expect(useDoc.getState().unsaved).toEqual([]);
+  });
+
+  it('does not send a second copy if the app pauses while the same edit is being saved', async () => {
+    const { send, edit } = open();
+    edit();
+    vi.advanceTimersByTime(600);
+    await saveNow();
+    expect(send).toHaveBeenCalledOnce();
+    expect(useUi.getState().save.state).toBe('saved');
+  });
+
+  it('queues a pause snapshot behind a slow save so older edits cannot overwrite it', async () => {
+    const { client, send, edit } = open();
+    send.mockImplementationOnce(async (...args) => {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      return respond(...args);
+    });
+    edit();
+    vi.advanceTimersByTime(600);
+    useDoc.getState().undo();
+    const latest = useDoc.getState().doc;
+    const paused = saveNow();
+    expect(send).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(1000);
+    await paused;
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send).toHaveBeenLastCalledWith('s1', latest, expect.any(Array));
+    expect(client.getQueryData(['analysis', 's1'])).toMatchObject({ doc: latest, lastSeq: 2 });
+    expect(useDoc.getState().unsaved).toEqual([]);
+    expect(useUi.getState().save.state).toBe('saved');
+  });
+
+  it('does not acknowledge another sentence’s unsaved log when leaving during a save', async () => {
+    const { edit, unmount } = open();
+    edit();
+    const saving = saveNow();
+    unmount();
+    loadDoc('s2', newDoc('قَرَأَ'));
+    const next = useDoc.getState().doc;
+    if (!next) throw new Error('Expected the new sentence');
+    const part = partsInOrder(makeView(next))[0];
+    if (!part) throw new Error('Expected a word');
+    useDoc.getState().apply({ op: 'class.set', nodeId: part.id, wordClass: 'class/fiil' });
+    await saving;
+    expect(useDoc.getState().unsaved.map((e) => e.seq)).toEqual([1]);
+  });
+
+  it('does not show an older snapshot’s error over a newer edit', async () => {
+    const { send, edit } = open();
+    send.mockRejectedValueOnce(new Error('offline'));
+    edit();
+    const first = saveNow();
+    useDoc.getState().undo();
+    await first;
+    expect(useUi.getState().save.state).not.toBe('error');
+    await saveNow();
     expect(useDoc.getState().unsaved).toEqual([]);
   });
 

@@ -23,38 +23,53 @@ export function useAutosave(sentenceId: string | null) {
   useEffect(() => {
     if (!sentenceId) return;
     let saved: AnalysisDoc | null = useDoc.getState().doc;
+    let pending: AnalysisDoc | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let inFlight: Promise<void> = Promise.resolve();
+    let inFlight: Promise<void> | null = null;
 
     const flush = () => {
       clearTimeout(timer);
       const { doc: graph, unsaved } = useDoc.getState();
-      if (!graph || (graph === saved && !unsaved.length)) return;
+      if (!graph || graph === pending || (graph === saved && !unsaved.length)) return;
       if (useDoc.getState().sentenceId !== sentenceId) return;
+      // An app pause may arrive just after the debounce fired. Don't send the same edit twice.
       const sending = graph;
+      pending = sending;
       // The document and the new entries of its edit history (spec §13.1), in one request.
       const log = [...unsaved];
       const { setSave } = useUi.getState();
       setSave({ state: 'saving' });
-      const save = api
-        .saveAnalysis(sentenceId, sending, log)
-        .then((res) => {
-          saved = sending;
-          const last = log.at(-1);
-          if (last) useDoc.getState().markSaved(last.seq);
-          // A newer edit is waiting for its own save: leave the state to that one.
-          if (useDoc.getState().doc === sending) setSave({ state: 'saved' });
-          qc.setQueryData(['analysis', sentenceId], res);
-          void qc.invalidateQueries({ queryKey: ['books'] });
-          void qc.invalidateQueries({ queryKey: ['progress'] });
-          void qc.invalidateQueries({ queryKey: ['role-usage'] });
-        })
-        .catch((e: Error) => setSave({ state: 'error', error: e.message }));
-      inFlight = Promise.all([inFlight, save]).then(() => undefined);
+      const send = () =>
+        api
+          .saveAnalysis(sentenceId, sending, log)
+          .then((res) => {
+            saved = sending;
+            const last = log.at(-1);
+            if (last && useDoc.getState().sentenceId === sentenceId)
+              useDoc.getState().markSaved(last.seq);
+            // A newer edit is waiting for its own save: leave the state to that one.
+            if (useDoc.getState().doc === sending) setSave({ state: 'saved' });
+            qc.setQueryData(['analysis', sentenceId], res);
+            void qc.invalidateQueries({ queryKey: ['books'] });
+            void qc.invalidateQueries({ queryKey: ['progress'] });
+            void qc.invalidateQueries({ queryKey: ['role-usage'] });
+          })
+          .catch((e: Error) => {
+            if (useDoc.getState().doc === sending) setSave({ state: 'error', error: e.message });
+          });
+      // The server accepts the latest PUT it receives. Order the snapshots, including the
+      // last one sent at pause/exit; overlapping log entries are idempotent by sequence.
+      const save = inFlight ? inFlight.then(send) : send();
+      inFlight = save.finally(() => {
+        if (pending === sending) {
+          pending = null;
+          inFlight = null;
+        }
+      });
     };
     saveOpenEditor = () => {
       flush();
-      return inFlight;
+      return inFlight ?? Promise.resolve();
     };
 
     const unsubscribe = useDoc.subscribe((s, prev) => {

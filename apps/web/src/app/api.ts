@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import type {
   AnalysisDoc,
   AnalysisStatus,
@@ -10,6 +11,7 @@ import type {
   VerbEntry,
 } from '@tarkeeb/core';
 import type { DiagramNotes, VocabMarks } from '../editor/store.ts';
+import { nativeRequest } from './mobile.ts';
 
 export interface BookSummary {
   id: string;
@@ -84,13 +86,19 @@ export function whenSignedOut(handler: () => void) {
   onSignedOut = handler;
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/api${path}`, {
-    ...init,
-    // A delete sent as the page closes (Remove with Undo) must still reach the server.
-    keepalive: init?.method === 'DELETE',
-    headers: init?.body ? { 'content-type': 'application/json' } : undefined,
-  });
+async function request<T>(
+  path: string,
+  init?: { method: string; body: string | undefined },
+): Promise<T> {
+  const endpoint = `/api${path}`;
+  const res = Capacitor.isNativePlatform()
+    ? await nativeRequest(endpoint, init?.method, init?.body)
+    : await fetch(endpoint, {
+        ...init,
+        // A delete sent as the page closes (Remove with Undo) must still reach the server.
+        keepalive: init?.method === 'DELETE',
+        headers: init?.body ? { 'content-type': 'application/json' } : undefined,
+      });
   if (res.status === 401 && !path.startsWith('/auth/')) onSignedOut();
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as {
