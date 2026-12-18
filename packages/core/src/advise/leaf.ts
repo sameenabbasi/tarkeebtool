@@ -22,7 +22,6 @@ import {
 } from '../registry/index.ts';
 import { choosableValues, coversClass, staleAttrs, valuesFor } from '../sarf/attributes.ts';
 import {
-  allowsSign,
   declensionOf,
   estimateFor,
   expectedSign,
@@ -45,7 +44,7 @@ const registryClass = (n: Node) =>
     : undefined;
 
 const or = (xs: string[]) =>
-  xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} or ${xs.at(-1)}`;
+  xs.length <= 2 ? xs.join(' or ') : `${xs.slice(0, -1).join(', ')} or ${xs.at(-1)}`;
 
 /** Every advisory on one word. */
 export function wordAdvisories(view: View, n: Word): Advisory[] {
@@ -120,10 +119,12 @@ function signAdvisories(view: View, n: Word): Advisory[] {
   const sign = str(n, 'attr/irab_sign');
   if (!state || !sign) return [];
   const hit = declensionOf(view, n.id, state);
-  if (!hit?.certain || allowsSign(hit.decl, state, sign) !== false) return [];
+  if (!hit?.certain) return [];
   const e = expectedSign(hit.decl, state);
   if (!e) return [];
-  const takes = or([e.sign, ...e.also].map((s) => valueLabel('attr/irab_sign', s)));
+  const signs = [e.sign, ...e.also];
+  if (signs.includes(sign)) return [];
+  const takes = or(signs.map((s) => valueLabel('attr/irab_sign', s)));
   return [
     {
       rule: 'attr/irab_sign#declension',
