@@ -12,7 +12,11 @@ actor TarkeebAPI {
     static let shared = TarkeebAPI()
     static let origin = URL(string: "https://tarkeeb.nasirk.ca")!
     private var generation = 0
-    private let cookie = SessionCookie(service: TarkeebAPI.testProtocol ?? "ca.nasirk.tarkeeb")
+    private let cookie = SessionCookie(service: keychainService(for: testProtocol))
+
+    static func keychainService(for testProtocol: String?) -> String {
+        testProtocol ?? Bundle.main.bundleIdentifier!
+    }
 
     #if DEBUG
     private static let testProtocol = ProcessInfo.processInfo.environment["TARKEEB_TEST_PROTOCOL"]

@@ -223,6 +223,11 @@ final class TarkeebTests: XCTestCase {
         XCTAssertTrue(handled)
     }
 
+    func testHostedTestsDoNotShareTheInstalledAppsKeychain() {
+        XCTAssertEqual(TarkeebAPI.keychainService(for: nil), "ca.nasirk.tarkeeb")
+        XCTAssertEqual(TarkeebAPI.keychainService(for: "TarkeebTestProtocol"), "TarkeebTestProtocol")
+    }
+
     func testSessionStorageOnlyAcceptsTheAPICookie() throws {
         let store = SessionCookie(service: UUID().uuidString)
         defer { try? store.clear() }
