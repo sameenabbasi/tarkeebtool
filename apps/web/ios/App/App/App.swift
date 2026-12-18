@@ -1,5 +1,4 @@
 import SwiftUI
-import Capacitor
 
 @main
 struct CapacitorApp: App {
@@ -9,12 +8,8 @@ struct CapacitorApp: App {
         WindowGroup {
             CapacitorView()
                 .ignoresSafeArea()
-                .onOpenURL { url in
-                    SceneDelegateProxy.shared.handle(openURL: url)
-                }
-                .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
-                    SceneDelegateProxy.shared.handle(userActivity: activity)
-                }
+                .onOpenURL(perform: SceneDelegate.openURL)
+                .onContinueUserActivity(NSUserActivityTypeBrowsingWeb, perform: SceneDelegate.continueActivity)
         }
     }
 }
