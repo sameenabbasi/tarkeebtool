@@ -107,6 +107,28 @@ describe('label dispatcher', () => {
 });
 
 describe('focus one frame after closing the label menu', () => {
+  it('leaves focus in a role menu reopened before the next paint', () => {
+    render(
+      <>
+        <button type="button" data-nav={verb}>
+          ذهب
+        </button>
+        <div role="dialog">
+          <input aria-label="Search" />
+        </div>
+      </>,
+    );
+    const field = screen.getByRole('textbox');
+    dispatch({ type: 'OPEN_ROLE', id: verb });
+    field.focus();
+    dispatch({ type: 'CLOSE' });
+    screen.getByText('ذهب').focus();
+    dispatch({ type: 'OPEN_ROLE', id: verb });
+    field.focus();
+    vi.advanceTimersToNextFrame();
+    expect(document.activeElement).toBe(field);
+  });
+
   it.each(['body', 'dialog', 'elsewhere'])('when focus is on %s', (target) => {
     render(
       <>

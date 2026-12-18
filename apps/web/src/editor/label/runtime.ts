@@ -50,10 +50,12 @@ const run = (e: Effect) => {
     case 'cancelAdvance':
       window.clearTimeout(timer);
       return;
-    case 'focusTile':
+    case 'focusTile': {
+      const closing = useFlow.getState().popover;
       // Only if focus is lost or still in the closing popover: never over a key that already
       // moved the cursor (w pressed in the same frame as Esc), nor the menu's opener (Role ▾).
       requestAnimationFrame(() => {
+        if (useFlow.getState().popover !== closing) return;
         const a = document.activeElement;
         const lost = !a || a === document.body || !a.isConnected || !!a.closest('[inert]');
         if (lost || a.closest('[role="dialog"]')) {
@@ -61,6 +63,7 @@ const run = (e: Effect) => {
         }
       });
       return;
+    }
     case 'announce':
       announce(e.text);
       return;

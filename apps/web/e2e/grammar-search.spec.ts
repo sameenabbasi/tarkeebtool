@@ -108,6 +108,7 @@ test('an address with a question answers it and lights its path', async ({ page:
 
 test('f on a hovered map node opens its focus view', async ({ page: p }) => {
   await freshMap(p);
+  await expect(p.locator('[data-graph-canvas]')).toHaveAttribute('data-graph-phase', 'idle');
   // A construction the map shows on screen (hovering one off the canvas would scroll it).
   const id = await p.evaluate(() => {
     const canvas = document.querySelector('[data-graph-canvas]')?.getBoundingClientRect();
