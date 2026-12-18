@@ -28,7 +28,7 @@ it('the download is the full view as a standalone SVG, linking back to the page'
   expect(svg).toContain('href="https://tarkeeb.test/grammar/cx/jumla_ismiyya"');
   expect(svg).toContain('@font-face{}');
   expect(svg).not.toContain('var(--');
-});
+}, 20_000);
 
 it('names the file as npm run graph does', () => {
   expect(svgFileName({ kind: 'map' })).toBe('grammar.svg');

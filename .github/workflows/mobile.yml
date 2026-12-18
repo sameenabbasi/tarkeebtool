@@ -54,6 +54,7 @@ jobs:
       - run: python -m pip install -r tests/python/requirements.txt
       - run: npm run coverage:python
       - run: npm run coverage:shell
+      - run: npm run coverage:check
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           if-no-files-found: error
@@ -62,6 +63,7 @@ jobs:
             apps/*/coverage/coverage-summary.json
             packages/*/coverage/coverage-summary.json
             coverage/python.json
+            coverage/shell.xml
 
   android:
     runs-on: ubuntu-latest

@@ -41,3 +41,5 @@ for name, lines in sorted(files.items()):
         failed = True
 sys.exit(failed)
 PY
+mkdir -p coverage
+cp "$sandbox/coverage/cov.xml" coverage/shell.xml
