@@ -473,9 +473,10 @@ function run(d: AnalysisDoc, op: Op): void {
     case 'slot.fill': {
       const e = findEdge(d, op.edgeId) ?? fail(op, 'no such edge');
       if (!d.nodes[op.childId]) fail(op, 'no such node');
+      // Unlinking a child already in this slot would remove the slot itself.
+      if (e.edge.childId === op.childId) return;
       unlink(d, op.childId);
-      const again = findEdge(d, op.edgeId) ?? e;
-      again.edge.childId = op.childId;
+      e.edge.childId = op.childId;
       return;
     }
 

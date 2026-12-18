@@ -25,6 +25,10 @@ describe('history from the op log', () => {
     expect(h.past.map((s) => s.op)).toEqual([op(1), op(3)]);
     expect(h.future.map((s) => s.op)).toEqual([op(4)]);
   });
+  it('ignores unmatched undo and redo entries without manufacturing steps', () => {
+    const h = historyFromLog([entry(1, 'undo', 1), entry(2, 'do', 2), entry(3, 'redo', 1)]);
+    expect(h).toEqual({ past: [{ op: op(2), inverse: op(-2) }], future: [] });
+  });
   it('is order-independent of the input array and keeps only the newest steps', () => {
     const h = historyFromLog([entry(2, 'do', 2), entry(1, 'do', 1), entry(3, 'do', 3)], 2);
     expect(h.past.map((s) => s.op)).toEqual([op(2), op(3)]);
