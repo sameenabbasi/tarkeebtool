@@ -255,9 +255,12 @@ function Canvas({
     const fade = Boolean(target.walk && prev && !seen);
     // Opening or closing in place: the new layout moves so the clicked node stays exactly where it
     // was, and the camera need not move in step with the glide.
-    const a = target.hold && !fade && anchor && prev ? holdPoint(prev.flow, anchor) : undefined;
-    const b = a ? holdPoint(next, target.anchorTo ?? anchor ?? '') : undefined;
-    if (a && b) next = shifted(next, a.x - b.x, a.y - b.y);
+    let a: ReturnType<typeof holdPoint>;
+    if (target.hold && !fade && anchor && prev) {
+      a = holdPoint(prev.flow, anchor);
+      const b = holdPoint(next, target.anchorTo ?? anchor);
+      if (a && b) next = shifted(next, a.x - b.x, a.y - b.y);
+    }
     setOldCaptions(
       prev && prev.target.view.kind === 'focus' && target.view.kind === 'focus'
         ? columnCaptions(prev.flow)
@@ -393,28 +396,35 @@ function Canvas({
 
   useEffect(
     () => () => {
+      // A remount starts at rest; no late move should be saved for a detached canvas.
+      shown.current = null;
       for (const c of cancel.current) c();
     },
     [],
   );
 
   // The canvas changing size (full screen on or off, the window resized) keeps the camera's place.
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    let last: Size | null = null;
-    const ro = new ResizeObserver(() => {
-      const now = { w: el.clientWidth, h: el.clientHeight };
-      const was = last;
-      last = now;
-      const s = shown.current;
-      if (!s || !was?.w || !was.h || !now.w || !now.h) return;
-      if (was.w === now.w && was.h === now.h) return;
-      void rf.setViewport(resized(rf.getViewport(), was, now, s.flow, FIT_PADDING));
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [rf]);
+  const observeCanvas = useCallback(
+    (el: HTMLDivElement) => {
+      box.current = el;
+      let last: Size | null = null;
+      const ro = new ResizeObserver(() => {
+        const now = { w: el.clientWidth, h: el.clientHeight };
+        const was = last;
+        last = now;
+        const s = shown.current;
+        if (!s || !was?.w || !was.h || !now.w || !now.h) return;
+        if (was.w === now.w && was.h === now.h) return;
+        void rf.setViewport(resized(rf.getViewport(), was, now, s.flow, FIT_PADDING));
+      });
+      ro.observe(el);
+      return () => {
+        ro.disconnect();
+        box.current = null;
+      };
+    },
+    [rf],
+  );
 
   const near = useMemo(() => (flow ? neighbourhoods(flow.edges) : new Map()), [flow]);
   const phase = frame?.phase ?? 'idle';
@@ -520,7 +530,7 @@ function Canvas({
 
   return (
     <div
-      ref={box}
+      ref={observeCanvas}
       className={styles.canvas}
       style={GEOMETRY}
       tabIndex={-1}
@@ -546,7 +556,7 @@ function Canvas({
           ))}
         </defs>
       </svg>
-      {ui && frame && (
+      {ui && frame && flow && (
         <GraphUiContext.Provider value={ui}>
           <ReactFlow<GraphFlowNode>
             nodes={frame.nodes}
@@ -598,9 +608,7 @@ function Canvas({
                   iconOnly
                   aria-label="Fit the whole graph"
                   icon={<Icon name="fit" />}
-                  onClick={() => {
-                    if (flow) void rf.setViewport(whole(flow), reduced ? undefined : glide);
-                  }}
+                  onClick={() => void rf.setViewport(whole(flow), reduced ? undefined : glide)}
                 />
                 <span className={styles.controlsRule} aria-hidden="true" />
                 <Button

@@ -1,7 +1,8 @@
 import type { GraphView } from '@tarkeeb/core';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   allOpen,
+  asMapOpen,
   flip,
   loadOpen,
   loadViewport,
@@ -26,6 +27,11 @@ describe('addresses', () => {
     expect(viewFromPath(viewPath(v).replace(/^\/grammar\/?/, ''))).toEqual(v);
   });
 
+  it('an absent router splat means the map, not a focus view', () => {
+    expect(viewFromPath(undefined)).toEqual({ kind: 'map' });
+    expect(isFocusPath(undefined)).toBe(false);
+  });
+
   it('a focus view lives at /grammar/focus/<term id>, its question in ?can=', () => {
     expect(viewPath({ kind: 'focus', id: 'role/majrur' })).toBe('/grammar/focus/role/majrur');
     expect(focusPath('role/maful_bih', 'cat/jumla')).toBe(
@@ -33,6 +39,20 @@ describe('addresses', () => {
     );
     expect(focusPath('role/majrur', null)).toBe('/grammar/focus/role/majrur');
     expect(askedOf('?can=cat/jumla', 'role/maful_bih')).toBe('cat/jumla');
+  });
+
+  it.each<[GraphView, string, string]>([
+    [{ kind: 'map' }, 'Map', 'Back to the map'],
+    [{ kind: 'overview' }, 'Overview', 'Back to the overview'],
+    [
+      { kind: 'construction', id: 'cx/jumla_ismiyya' },
+      'nominal sentence',
+      'Back to nominal sentence',
+    ],
+    [{ kind: 'construction', id: 'user/cx/gone' }, 'user/cx/gone', 'Back to its diagram'],
+  ])('labels a walk from %o', (origin, crumb, back) => {
+    expect(originLabel(origin)).toBe(crumb);
+    expect(backToLabel(origin)).toBe(back);
   });
 
   it('word forms live at /grammar/sarf, a walk from there comes back to it', () => {
@@ -82,6 +102,26 @@ describe('what the map keeps open', () => {
     saveOpen(o);
     expect(loadOpen().families.has('fam/umda')).toBe(true);
     expect(flip(o, 'family', 'fam/umda').families.size).toBe(0);
+  });
+
+  it('keeps open classes independent of families and survives corrupt or blocked storage', () => {
+    sessionStorage.setItem('tarkeeb.grammar-map', '{');
+    expect(loadOpen()).toEqual(noneOpen());
+    const open = flip(noneOpen(), 'class', 'class/ism');
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    try {
+      saveOpen(open);
+      expect(loadOpen()).toEqual(noneOpen());
+      saveOpen(open);
+      expect(asMapOpen(loadOpen())).toEqual({
+        families: new Set(),
+        classes: new Set(['class/ism']),
+      });
+    } finally {
+      vi.restoreAllMocks();
+    }
   });
 
   it('Open all opens every family and every word class with subclasses', () => {

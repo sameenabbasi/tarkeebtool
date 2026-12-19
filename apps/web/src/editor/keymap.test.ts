@@ -76,6 +76,8 @@ describe('keymap', () => {
     expect(listMotion(press('KeyH', 'ا'))).toBe('left'); // Arabic layout
     expect(listMotion(press('ArrowUp', 'ArrowUp'))).toBe('up');
     expect(listMotion(press('End', 'End'))).toBe('last');
+    expect(listMotion(press('Enter', 'Enter'))).toBeNull(); // open, not a motion
+    expect(listMotion(press('KeyX', 'x'))).toBeNull();
     expect(listMotion(press('KeyJ', 'j'), true)).toBeNull();
     expect(listMotion(press('ArrowLeft', 'ArrowLeft'), true)).toBeNull();
     expect(listMotion(press('ArrowDown', 'ArrowDown'), true)).toBe('down');
@@ -180,6 +182,8 @@ describe('keymap', () => {
     expect(ariaKeys('left')).toBe('H ArrowLeft');
     expect(ariaKeys('undo')).toBe('U Control+Z');
     expect(ariaKeys('escape')).toBe('Escape');
+    expect(ariaKeys('redo')).toBe('Control+R Control+Shift+Z');
+    expect(hintChar(press('KeyD', 'd', { metaKey: true }))).toBeNull();
     expect(hintChar(press('KeyD', 'ي'))).toBe('d');
     expect(hintChar(press('Semicolon', 'ك'))).toBe(';');
     expect(hintChar(press('Digit1', '1'))).toBeNull();
@@ -197,6 +201,13 @@ describe('keymap', () => {
       'v select',
       '? keys',
     ]);
+    expect(labels('normal', 'none')).toContain('0 first word');
+    expect(labels('normal', 'labelledPart')).toContain('x clear');
+    expect(labels('normal', 'implicit')).toContain('x remove');
+    expect(labels('normal', 'hole')).toContain('Enter fill it');
+    expect(labels('normal', 'arc')).toContain('x remove the relation');
+    expect(labels('hints', 'part')).toContain('Esc cancel');
+    expect(labels('relate', 'part')).toContain('Enter relate to it');
     expect(labels('visual', 'part')).toContain('g group them');
     expect(labels('normal', 'group')).toContain('Enter construction');
     expect(labels('normal', 'sentence')[0]).toBe('Enter label the sentence');
@@ -224,15 +235,25 @@ describe('tapHint (the hint line on touch, mobile §4i)', () => {
   const say = (patch: Partial<TapHintState>) => tapHint({ ...base, ...patch });
 
   it('does not repeat the labels and controls in the word picker', () => {
+    expect(say({ menu: 'label' })).toBe('');
     expect(say({ menu: 'type' })).toBe('');
     expect(say({ menu: 'role', nothingLabelled: true })).toBe('');
     expect(say({ menu: 'class' })).toBe('');
+    expect(say({ menu: 'review' })).toBe('');
   });
 
   it('offers guidance for the structure tool already in use', () => {
     expect(say({ menu: 'construction' })).toBe('Tap what the group is: the best fit is first.');
     expect(say({ menu: 'groupRole' })).toBe('Tap the group’s role.');
     expect(say({ menu: 'split' })).toBe('Tap the first letter of a part, then its last.');
+    expect(say({ menu: 'preset' })).toBe('Tap a preset for the picked words.');
+  });
+
+  it('distinguishes choosing a target for a tool from choosing in its menu', () => {
+    expect(say({ tool: 'relate' })).toContain('then the one it relates to');
+    expect(say({ tool: 'relate', menu: 'relation' })).toContain('Tap the relation');
+    expect(say({ tool: 'implicit' })).toContain('add an implied word beside it');
+    expect(say({ tool: 'implicit', menu: 'implicit' })).toContain('Tap the implied word');
   });
 
   it('then picking, by how many are picked', () => {

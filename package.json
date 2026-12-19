@@ -11,7 +11,12 @@
   "scripts": {
     "dev": "concurrently -k -n api,web -c blue,yellow \"npm run dev -w @tarkeeb/api\" \"npm run dev -w @tarkeeb/web\"",
     "build": "npm run build --workspaces --if-present",
+    "mobile:sync": "npm run mobile:sync -w @tarkeeb/web",
     "test": "npm run test --workspaces --if-present",
+    "coverage:shell": "bash tests/shell/verify.sh",
+    "coverage:check": "python3 tests/coverage-inventory.py",
+    "coverage:python": "python -m coverage run --branch --source=data/ai/scripts,data/ocr/scripts,docs/tarkib-spec/tools -m unittest discover -s tests/python && python -m coverage report -m --fail-under=100 && python -m coverage json -o coverage/python.json",
+    "coverage": "npm run coverage --workspaces -- --coverage.thresholds.100 --coverage.thresholds.perFile --coverage.reporter=text --coverage.reporter=json --coverage.reporter=json-summary --coverage.reportOnFailure --testTimeout=60000 --maxWorkers=6",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "typecheck": "npm run typecheck --workspaces --if-present",
@@ -33,6 +38,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.8",
     "@types/node": "^26.6.6",
+    "@vitest/coverage-v8": "5.1.1",
     "concurrently": "^10.0.7",
     "typescript": "^7.0.2"
   }

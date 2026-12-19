@@ -43,7 +43,7 @@ test_url="${base_test%/*}/${name}_test"
 
 # 3. .env: the main checkout's .env (if any) without our keys, then ours.
 keys='^(WT_SLOT|API_PORT|WEB_PORT|E2E_API_PORT|E2E_WEB_PORT|DATABASE_URL|TEST_DATABASE_URL)='
-{
+write_env() {
   [ -f "$root/.env" ] && grep -Ev "$keys" "$root/.env" || true
   echo "# worktree $handle (scripts/worktree-setup.sh)"
   echo "WT_SLOT=$slot"
@@ -53,7 +53,8 @@ keys='^(WT_SLOT|API_PORT|WEB_PORT|E2E_API_PORT|E2E_WEB_PORT|DATABASE_URL|TEST_DA
   echo "E2E_WEB_PORT=$((5174 + 10 * slot))"
   echo "DATABASE_URL=$db_url"
   echo "TEST_DATABASE_URL=$test_url"
-} >.env.tmp
+}
+write_env >.env.tmp
 mv .env.tmp .env
 direnv allow .
 
@@ -72,14 +73,15 @@ json.dump(d, open(p, "w"), indent=2)
 open(p, "a").write("\n")
 PY
 line="@$memdir/MEMORY.md"
+append_memory() {
+  echo ""
+  echo "# Shared project memory (read-only in this worktree; see CLAUDE.md, \"Parallel worktrees\")"
+  echo "The repo's auto-memory index, imported. Read the linked files in $memdir/ when relevant;"
+  echo "never write there from a worktree. Branch-specific notes go in this branch's BENCHMARK.md."
+  echo "$line"
+}
 if ! grep -qxF "$line" CLAUDE.local.md 2>/dev/null; then
-  {
-    echo ""
-    echo "# Shared project memory (read-only in this worktree; see CLAUDE.md, \"Parallel worktrees\")"
-    echo "The repo's auto-memory index, imported. Read the linked files in $memdir/ when relevant;"
-    echo "never write there from a worktree. Branch-specific notes go in this branch's BENCHMARK.md."
-    echo "$line"
-  } >>CLAUDE.local.md
+  append_memory >>CLAUDE.local.md
 fi
 
 # 5. Dependencies (its own node_modules: workspace links must point at this worktree).
@@ -102,8 +104,7 @@ if ! ready; then
   fi
 fi
 for db in "$name" "${name}_test"; do
-  exists=$(direnv exec . psql -U "$USER" -h 127.0.0.1 -p 5433 -d postgres -tAc \
-    "select 1 from pg_database where datname = '$db'")
+  exists=$(direnv exec . psql -U "$USER" -h 127.0.0.1 -p 5433 -d postgres -tAc "select 1 from pg_database where datname = '$db'")
   [ "$exists" = 1 ] || direnv exec . createdb -U "$USER" -h 127.0.0.1 -p 5433 -O tarkeebtool "$db"
 done
 direnv exec . sh -c 'npm run db:migrate && npm run db:seed'

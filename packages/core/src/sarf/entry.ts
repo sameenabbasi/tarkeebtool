@@ -5,7 +5,7 @@
  * Notes card fills in only the word as written; the learner applies an entry by their own action).
  */
 
-import type { Id, TermId } from '../model/doc.ts';
+import type { AttrValue, Id, TermId } from '../model/doc.ts';
 import type { Op } from '../ops/ops.ts';
 import { attributeOf, babOf, findValue, registry } from '../registry/index.ts';
 import { type AttrMap, appliesTo, choosableValues, valuesFor } from './attributes.ts';
@@ -48,6 +48,8 @@ export function entryFactsErrors(bank: BankKind, facts: AttrMap): string[] {
   return errors;
 }
 
+type EntrySet = Extract<Op, { op: 'attr.set' }> & { value: AttrValue };
+
 /**
  * "Use this entry": the entry's facts that a word of class `cls` takes, as one batch (one undo
  * step). Facts already on the word with the same value are left alone; null when nothing changes.
@@ -57,8 +59,8 @@ export function entryOps(
   cls: TermId | undefined,
   have: AttrMap | undefined,
   facts: AttrMap,
-): Op | null {
-  const ops: Op[] = [];
+): { op: 'batch'; label: 'entry'; ops: EntrySet[] } | null {
+  const ops: EntrySet[] = [];
   for (const [attr, value] of Object.entries(facts)) {
     const a = attributeOf(attr);
     if (!a?.lexical || value === undefined || !appliesTo(a, cls, have)) continue;

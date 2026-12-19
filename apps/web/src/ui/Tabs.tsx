@@ -1,4 +1,4 @@
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useState } from 'react';
 import { Link } from 'react-router';
 import { rovingKey } from './roving.ts';
 import styles from './Tabs.module.css';
@@ -36,53 +36,53 @@ export function Tabs({
   label: string;
   className?: string;
 }) {
-  const list = useRef<HTMLDivElement>(null);
   const [pill, setPill] = useState<(Box & { moving: boolean }) | null>(null);
   // The tab holding the Tab stop: the chosen one, or the one arrowed to since it was chosen.
   const [arrowed, setArrowed] = useState<{ id: string; from: string } | null>(null);
   const focusId = arrowed?.from === value ? arrowed.id : null;
-  const setFocusId = (id: string | null) => setArrowed(id ? { id, from: value } : null);
+  const setFocusId = (id?: string) => setArrowed(id ? { id, from: value } : null);
   const stop = items.some((t) => t.id === focusId) ? focusId : value;
 
-  useLayoutEffect(() => {
-    const root = list.current;
-    if (!root) return;
-    const measure = (from?: Box) => {
-      const el = root.querySelector<HTMLElement>(`[data-tab="${CSS.escape(value)}"]`);
-      // No tab is chosen (a construction's or a term's own view): no pill, not a stale one.
-      if (!el) {
-        setPill(null);
-        return;
-      }
-      const to = { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth };
-      lastPill.set(label, to);
-      if (!from || (from.x === to.x && from.y === to.y && from.w === to.w)) {
-        setPill((p) => ({ ...to, moving: p !== null }));
-        return;
-      }
-      // Start where it was, then slide.
-      setPill({ ...from, moving: false });
-      requestAnimationFrame(() => setPill({ ...to, moving: true }));
-    };
-    measure(lastPill.get(label));
-    const ro = new ResizeObserver(() => measure());
-    ro.observe(root);
-    return () => ro.disconnect();
-  }, [value, label]);
+  const observeList = useCallback(
+    (root: HTMLDivElement) => {
+      const measure = (from?: Box) => {
+        const el = root.querySelector<HTMLElement>(`[data-tab="${CSS.escape(value)}"]`);
+        // No tab is chosen (a construction's or a term's own view): no pill, not a stale one.
+        if (!el) {
+          setPill(null);
+          return;
+        }
+        const to = { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth };
+        lastPill.set(label, to);
+        if (!from || (from.x === to.x && from.y === to.y && from.w === to.w)) {
+          setPill((p) => ({ ...to, moving: p !== null }));
+          return;
+        }
+        // Start where it was, then slide.
+        setPill({ ...from, moving: false });
+        requestAnimationFrame(() => setPill({ ...to, moving: true }));
+      };
+      measure(lastPill.get(label));
+      const ro = new ResizeObserver(() => measure());
+      ro.observe(root);
+      return () => ro.disconnect();
+    },
+    [value, label],
+  );
 
   return (
     <div
-      ref={list}
+      ref={observeList}
       role="tablist"
       aria-label={label}
       className={[styles.tabs, className].filter(Boolean).join(' ')}
       onKeyDown={(e) => {
-        const tabs = [...(list.current?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [])];
+        const tabs = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')];
         const to = rovingKey(e, tabs, { horizontal: true });
-        if (to) setFocusId(to.dataset.tab ?? null);
+        if (to) setFocusId(to.dataset.tab);
       }}
       onBlur={(e) => {
-        if (!list.current?.contains(e.relatedTarget as Node | null)) setFocusId(null);
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusId();
       }}
     >
       {pill && (

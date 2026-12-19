@@ -46,7 +46,7 @@ import { Sheet, SheetHead, SheetScroll, sheetPanel } from '../ui/Sheet.tsx';
 import { Switch } from '../ui/Switch.tsx';
 import styles from './Inspector.module.css';
 import { dispatch } from './label/runtime.ts';
-import { PartSections } from './sarf/Sections.tsx';
+import { PartSections } from './sarf/PartSections.tsx';
 import { useDoc, useUi } from './store.ts';
 import { focusHome } from './vimRuntime.ts';
 
@@ -496,6 +496,7 @@ function EdgeFields({ view, id }: { view: View; id: Id }) {
   const p = view.parentOf.get(id);
   if (!p) return null;
   const edge = p.child.edge;
+  const qualifiers = edge.qualifiers ?? [];
   const role = roleOf(p.child.role);
   // A retired qualifier shows only where it is already recorded.
   const quals = registry.qualifiers.filter(
@@ -560,7 +561,7 @@ function EdgeFields({ view, id }: { view: View; id: Id }) {
         <legend className={styles.label}>Qualifiers</legend>
         <div dir="rtl" className={styles.qualList}>
           {quals.map((q) => {
-            const on = (edge.qualifiers ?? []).includes(q.id);
+            const on = qualifiers.includes(q.id);
             return (
               <button
                 key={q.id}
@@ -573,9 +574,7 @@ function EdgeFields({ view, id }: { view: View; id: Id }) {
                   apply({
                     op: 'qualifiers.set',
                     edgeId: edge.id,
-                    qualifiers: on
-                      ? (edge.qualifiers ?? []).filter((x) => x !== q.id)
-                      : [...(edge.qualifiers ?? []), q.id],
+                    qualifiers: on ? qualifiers.filter((x) => x !== q.id) : [...qualifiers, q.id],
                   })
                 }
               >
@@ -655,7 +654,7 @@ function AlternativeFields({ view, id, spotlight }: { view: View; id: Id; spotli
     if (!spotlight || !title) return;
     title.focus({ preventScroll: true });
     const panel = title.closest('[data-panel="inspector"]');
-    const target = panel ? (title.closest('section') ?? title) : title;
+    const target = (panel && title.closest('section')) ?? title;
     let observer: ResizeObserver | undefined;
     const reveal = () => {
       // Scrolling before the desktop card grows is clamped to the old page height.

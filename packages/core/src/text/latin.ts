@@ -171,7 +171,6 @@ const MAX_ATOMS = 40;
 
 /** The query as words of atoms, or null when it is not a transliteration (see the file header). */
 function read(query: string): Atom[][] | null {
-  if (query.length > MAX_QUERY) return null;
   const chars = [...query.normalize('NFC')];
   const words: Atom[][] = [[]];
   let latin = false;

@@ -34,7 +34,7 @@ import styles from './Sheet.module.css';
 // ---------------------------------------------------------------- the phone's Back
 
 /** Dismiss callbacks of the sheets that are up, the newest last. */
-const up: (() => void)[] = [];
+let up: (() => void)[] = [];
 const KEY = 'tarkeebSheet';
 let pushed = false;
 let ignorePops = 0;
@@ -90,8 +90,7 @@ export function useBackDismiss(active: boolean, dismiss: () => void) {
     up.push(entry);
     reconcile();
     return () => {
-      const i = up.indexOf(entry);
-      if (i >= 0) up.splice(i, 1);
+      up = up.filter((item) => item !== entry);
       reconcile();
     };
   }, [active]);

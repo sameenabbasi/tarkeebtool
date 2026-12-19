@@ -1,5 +1,6 @@
+import * as core from '@tarkeeb/core';
 import { canFill, focusGraph, graphTermOf, searchGraph } from '@tarkeeb/core';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   askable,
   askedNodes,
@@ -10,6 +11,7 @@ import {
   crumbsOf,
   flipFocus,
   focusOpenKey,
+  isOpenIn,
   keptQuestion,
   litPath,
   newlyOpened,
@@ -26,7 +28,15 @@ import {
 
 const term = (id: string) => graphTermOf(id) as NonNullable<ReturnType<typeof graphTermOf>>;
 
+afterEach(() => vi.restoreAllMocks());
+
 describe('results', () => {
+  it('announces nothing for a missing term and omits absent translations and summaries', () => {
+    expect(pickLine('user/role/missing')).toBe('');
+    vi.spyOn(core, 'focusSummary').mockReturnValueOnce('');
+    expect(pickLine('role/khabar_la')).toBe('خبر لا التي لنفي الجنس.');
+  });
+
   it('only close matches: one group, "Close matches for “majoor”"', () => {
     const groups = resultGroups('majoor', searchGraph('majoor'));
     expect(groups).toHaveLength(1);
@@ -172,6 +182,15 @@ describe('what the focus view has open', () => {
     expect(focusOpenKey(o)).not.toBe(focusOpenKey(closedFocus()));
   });
 
+  it('keeps manual toggles if a reveal omits their sets or returns the all sentinel', () => {
+    const open = flipFocus(flipFocus(closedFocus(), 'family', 'fam/umda'), 'class', 'class/ism');
+    vi.spyOn(core, 'focusReveal').mockReturnValueOnce({ families: 'all' });
+    const next = revealed('role/maful_bih', ['role/maful_bih', 'cat/jumla'], open);
+    expect(isOpenIn(next, 'class', 'class/ism')).toBe(true);
+    expect(isOpenIn(next, 'family', 'fam/umda')).toBe(true);
+    expect(newlyOpened(open, next)).toBeUndefined();
+  });
+
   it('opens what a lit path needs first, and says which toggle that was', () => {
     const closed = closedFocus();
     // From جملة, the path's role is folded into its family.
@@ -216,11 +235,27 @@ describe('nodes', () => {
     );
   });
 
+  it('lights a reversed step, but not a shortcut across the middle of the path', () => {
+    const path = ['role/maful_bih', 'cat/jumla', 'cx/jumla_ismiyya'];
+    const nodes = path.map((term, i) => ({
+      id: String(i),
+      term,
+      side: i === 0 ? ('centre' as const) : ('fills' as const),
+    }));
+    const edges = [
+      { id: 'back', source: '1', target: '0' },
+      { id: 'skip', source: '0', target: '2' },
+    ];
+    expect(litPath(nodes, edges, 'role/maful_bih', path)?.edges).toEqual(new Set(['back']));
+  });
+
   it('from a filler, the path lies on the right', () => {
     const path = canFill('cat/jumla', 'role/maful_bih').paths[0] as string[];
     const g = focusGraph('cat/jumla', revealed('cat/jumla', path, closedFocus()));
     const edges = g.edges.map((e) => ({ ...e, id: `${e.source}>${e.target}` }));
     const lit = litPath(g.nodes, edges, 'cat/jumla', path);
+    expect(askedNodes(g.nodes, 'cat/jumla', null)).toEqual(new Set());
+    expect(askedNodes(g.nodes, 'cat/jumla', 'role/maful_bih')).toEqual(new Set(['role/maful_bih']));
     expect(lit?.nodes).toEqual(new Set(['cat/jumla', 'role/maful_bih']));
     expect(lit?.edges).toEqual(new Set(['role/maful_bih>cat/jumla']));
   });

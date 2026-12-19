@@ -13,7 +13,9 @@ import {
 import { describe, expect, it } from 'vitest';
 import { examples } from '../app/examples.ts';
 import {
+  arcKey,
   buildNav,
+  groupPickStart,
   hintLabels,
   hintStep,
   hintsFor,
@@ -22,6 +24,7 @@ import {
   needsWork,
   nextAround,
   nextTodo,
+  nodeNeedsWork,
   rangeBetween,
   sentenceTodo,
 } from './nav.ts';
@@ -48,6 +51,7 @@ describe('cursor navigation (A · Vim)', () => {
     expect(g.order).toEqual([n(1), n(2), n(3), n(4), n(5), n(8)]);
     expect(g.byKey.get(n(1))?.kind).toBe('part');
     expect(g.byKey.get(n(5))?.kind).toBe('group');
+    expect(g.byKey.get(n(8))?.children).toEqual([n(1), n(2), n(5)]);
   });
 
   it('h/l and arrows move to the neighbour on screen (RTL: left is the next word)', () => {
@@ -94,6 +98,107 @@ describe('cursor navigation (A · Vim)', () => {
   });
 });
 
+describe('navigation when the diagram changes', () => {
+  it('treats a collapsed group as one part and forgets the hidden range endpoint', () => {
+    const view = makeView(ex01);
+    const g = buildNav(scene(ex01, m, view, { collapsed: new Set([n(5)]) }), view);
+    expect(g.order).toEqual([n(1), n(2), n(5), n(8)]);
+    expect(g.byKey.get(n(5))?.kind).toBe('folded');
+    expect(move(g, view, null, 'last')).toBe(n(5));
+    expect(groupPickStart(g, n(5))).toBe(n(5));
+    expect(rangeBetween(g, n(2), n(5))).toEqual([n(2), n(5)]);
+    expect(rangeBetween(g, n(2), n(3))).toEqual([n(2)]);
+    expect(rangeBetween(g, n(3), n(2))).toEqual([]);
+  });
+
+  it('puts visible relations last and never extends a selection from them', () => {
+    const doc = examples.ex02 as AnalysisDoc;
+    const view = makeView(doc);
+    const g = buildNav(scene(doc, m, view, { relations: 'all' }), view);
+    const arc = arcKey('ex02:r16');
+    expect(new Set(g.order.slice(-2))).toEqual(new Set([arc, 'rel:ex02:r17']));
+    expect(g.byKey.get(arc)).toMatchObject({ kind: 'arc', ref: 'ex02:r16', parent: null });
+    expect(rangeBetween(g, arc, 'ex02:n1')).toEqual([arc]);
+    expect(needsWork(view, g.byKey.get(arc))).toBe(false);
+    expect(nodeNeedsWork(view, 'ex02:c13')).toBe(false); // a choice, not a label target
+    expect(sentenceTodo(g, view, arc)).toBeNull();
+  });
+
+  it('keeps a disappearing bracket navigable without its old head after ungrouping', () => {
+    const oldScene = scene(ex01, m);
+    const view = makeView(applyOp(ex01, { op: 'ungroup', nodeId: n(5) }).doc);
+    const g = buildNav(oldScene, view);
+    expect(g.byKey.get(n(5))?.head).toBeNull();
+    expect(move(g, view, n(3), 'down')).toBe(n(8));
+    expect(nodeNeedsWork(view, n(5))).toBe(false);
+    expect(needsWork(view, undefined)).toBe(false);
+    expect(isTopGroup(view, null)).toBe(false);
+  });
+
+  it('falls back to the first child when a construction has no labelled head', () => {
+    const { g, view } = graphOf(
+      applyOp(ex01, { op: 'role.set', edgeId: 'ex01:e6', role: null }).doc,
+    );
+    expect(g.byKey.get(n(5))?.head).toBeNull();
+    expect(move(g, view, n(5), 'up', { [n(5)]: 'gone' })).toBe(n(3));
+  });
+
+  it('skips the hidden untyped sentence bracket until the learner labels a part', () => {
+    const { g, view } = graphOf(newDoc('كتب زيد'));
+    const first = g.order[0] as string;
+    expect(g.order).toHaveLength(2);
+    expect(view.parentOf.has(first)).toBe(true);
+    expect(move(g, view, first, 'down')).toBeNull();
+  });
+
+  it('has no destinations on an empty diagram and can start on a bracket without tiles', () => {
+    const { g, view } = graphOf(newDoc('…'));
+    expect(move(g, view, null, 'first')).toBeNull();
+    expect(move(g, view, null, 'last')).toBeNull();
+    expect(move(g, view, null, 'left')).toBeNull();
+    expect(nextTodo(g, view, null)).toBeNull();
+    const full = makeView(ex01);
+    const brackets = buildNav({ ...scene(ex01, m, full), tiles: [] }, full);
+    expect(move(brackets, full, null, 'next')).toBe(n(5));
+    expect(groupPickStart(brackets, n(8))).toBeNull();
+  });
+});
+
+describe('returning to the word row for Group', () => {
+  it('prefers the previous sibling of the labelled group, otherwise the first word under the cursor', () => {
+    const { g } = graphOf(ex01);
+    expect(groupPickStart(g, n(8), n(5))).toBe(n(2));
+    expect(groupPickStart(g, n(5))).toBe(n(3));
+    expect(groupPickStart(g, null)).toBe(n(1));
+  });
+
+  it('skips an empty slot beside the only group and returns to its first word', () => {
+    const doc = newDoc('في البيت');
+    const view = makeView(doc);
+    const childIds = partsInOrder(view).map((p) => p.id);
+    const grouped = applyOp(doc, {
+      op: 'group',
+      nodeId: 'phrase',
+      childIds,
+      edgeIds: ['preposition', 'noun'],
+      construction: 'cx/jar_majrur',
+    }).doc;
+    const phrase = makeView(grouped);
+    const parentId = phrase.parentOf.get('phrase')?.parent.id as string;
+    const labelled = applyOp(grouped, setRoleOp(phrase, 'phrase', 'role/khabar') as Op).doc;
+    const { g } = graphOf(
+      applyOp(labelled, {
+        op: 'slot.add',
+        parentId,
+        edgeId: 'slot',
+        role: 'role/mubtada',
+      }).doc,
+    );
+    expect(g.byKey.get(parentId)?.children).toEqual(['phrase', 'hole:slot']);
+    expect(groupPickStart(g, parentId, 'phrase')).toBe(childIds[0]);
+  });
+});
+
 describe('what still needs work', () => {
   // The practice sentence with مِنَ given a role only: the untyped root group is drawn once a
   // child has a role, and مِنَ is done by its role alone (labelling flow v3: a box may say only
@@ -116,6 +221,9 @@ describe('what still needs work', () => {
     expect(parts).toHaveLength(5);
     expect(root).toBeTruthy();
     expect(move(g, view, null, 'nextTodo')).toBe(todo[0]);
+    expect(move(g, view, null, 'prevTodo')).toBe(root);
+    expect(nextTodo(g, view, 'removed')).toBe(todo[0]);
+    expect(sentenceTodo(g, view, 'removed')).toBe(root);
     // مِنَ has its role: it is passed over.
     expect(nextTodo(g, view, todo[0] as string)).toBe(todo[1]);
     expect(nextTodo(g, view, todo[3] as string)).toBe(root);
@@ -143,6 +251,16 @@ describe('what still needs work', () => {
     expect(isTopGroup(done.view, n(5))).toBe(false);
   });
 
+  it('reads sibling sentences right to left and wraps from a finished one to an unfinished one', () => {
+    const separate = applyOp(ex01, { op: 'reparent', nodeId: n(5), newParentId: n(12) }).doc;
+    const { g, view } = graphOf(
+      applyOp(separate, { op: 'role.set', edgeId: 'ex01:e13', role: null }).doc,
+    );
+    expect(g.order.slice(-2)).toEqual([n(8), n(5)]);
+    expect(move(g, view, n(8), 'left')).toBe(n(5));
+    expect(sentenceTodo(g, view, n(4))).toBe(n(8));
+  });
+
   it('a hole is a stop of its own, right after its group', () => {
     const view0 = makeView(blank);
     const root = view0.roots[0];
@@ -154,6 +272,7 @@ describe('what still needs work', () => {
     expect(hole).toBeTruthy();
     expect(g.order[g.order.indexOf(hole) - 1]).toBe(sentence);
     expect(g.byKey.get(hole)?.parent).toBe(sentence);
+    expect(g.byKey.get(sentence as string)?.children.at(-1)).toBe(hole);
     expect(needsWork(view, g.byKey.get(hole))).toBe(true);
     expect(move(g, view, hole, 'down')).toBe(sentence);
     // The sentence's own slot still counts for the groups' advance.

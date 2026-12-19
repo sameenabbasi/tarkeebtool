@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { GEOMETRY, type Measure, scene } from '../src/diagram/scene.ts';
+import { newDoc, newId } from '../src/model/create.ts';
+import type { AnalysisDoc, CompositionNode } from '../src/model/doc.ts';
 import { makeView } from '../src/model/view.ts';
+import { splitWordOps } from '../src/ops/edit.ts';
+import { applyOp } from '../src/ops/ops.ts';
 import { exampleNames, loadExample } from './examples.ts';
 
 const m: Measure = {
@@ -201,8 +205,7 @@ describe('minimum width (phase 3a: the scroller is the minimum, not 960)', () =>
 });
 
 describe('holes (top-down slots)', () => {
-  it('draws an empty slot as a dashed role chip beside its group label', async () => {
-    const { applyOp } = await import('../src/ops/ops.ts');
+  it('draws an empty slot as a dashed role chip beside its group label', () => {
     const doc = loadExample('ex01');
     const withHole = applyOp(doc, {
       op: 'slot.add',
@@ -246,5 +249,244 @@ describe('collapsed groups (gap G8)', () => {
     expect(both.tiles).toHaveLength(1);
     expect(both.tiles[0]?.nodeId).toBe(clause);
     expect(both.brackets).toHaveLength(0);
+  });
+});
+
+function group(doc: AnalysisDoc, id: string): CompositionNode {
+  const node = doc.nodes[id];
+  if (node?.kind !== 'composition') throw new Error(`Expected group ${id}`);
+  return node;
+}
+
+describe('unfinished diagrams', () => {
+  it('shows only the words until a part is done, including when deliberately left out', () => {
+    const doc = newDoc('قام زيد');
+    const blank = scene(doc, m);
+    expect(blank.rows.map((r) => r.id)).toEqual(['words']);
+    expect(blank.height).toBe(
+      blank.geo.tileY + blank.geo.tileHeight + blank.geo.bottomPaddingWordsOnly,
+    );
+    expect(blank.tiles.map((t) => t.done)).toEqual([false, false]);
+    const leaf = Object.values(doc.nodes).find((n) => n.kind === 'leaf');
+    if (!leaf) throw new Error('Expected first word');
+    leaf.attrs = { 'attr/unlabelled': 'yes' };
+    const started = scene(doc, m);
+    expect(started.tiles[0]).toMatchObject({
+      leftOut: true,
+      done: true,
+      classLabel: '',
+      roleLabel: '',
+    });
+    expect(started.rows.map((r) => r.id)).toEqual(['words', 'groups']);
+    expect(started.brackets[0]).toMatchObject({ untyped: true, label: { text: 'التركيب؟' } });
+    expect(started.height).toBe(started.contentBottom + started.geo.bottomPadding);
+  });
+
+  it('draws an unanchored omission even with no written words', () => {
+    const doc = newDoc('…');
+    doc.nodes.ghost = { id: 'ghost', kind: 'implicit', implicitKind: 'mahdhuf' };
+    doc.roots.push('ghost');
+    expect(scene(doc, m).tiles).toMatchObject([
+      { kind: 'implicit', text: '(∅)', edgeId: null, done: false },
+    ]);
+  });
+
+  it('places an after-anchor past the whole split word and keeps that order when folded', () => {
+    const doc = newDoc('وكتب زيد');
+    const word = Object.values(doc.segments).find((s) => s.wordIndex === 0);
+    const sentence = Object.values(doc.nodes).find(
+      (n) => n.kind === 'composition' && !n.construction,
+    );
+    if (!word || sentence?.kind !== 'composition') throw new Error('Expected a sentence');
+    doc.nodes.ghost = {
+      id: 'ghost',
+      kind: 'implicit',
+      implicitKind: 'mahdhuf',
+      text: 'هو',
+      anchor: { segmentId: word.id, side: 'after' },
+    };
+    sentence.children.push({ id: 'edge', childId: 'ghost', role: null });
+    const split = splitWordOps(makeView(doc), 0, ['و', 'كتب'], newId);
+    if (!split) throw new Error('Expected split');
+    const { doc: parts } = applyOp(doc, split);
+    expect(scene(parts, m).tiles.map((t) => t.text)).toEqual(['و', 'كتب', '(هو)', 'زيد']);
+    const folded = scene(parts, m, {}, { collapsed: new Set([sentence.id]) });
+    expect(folded.tiles).toMatchObject([{ kind: 'group', text: 'وكتب (هو) زيد', done: true }]);
+  });
+
+  it('gives an undrawn child group a short tick and ignores children with only holes', () => {
+    const doc = loadExample('ex01');
+    const clause = group(doc, 'ex01:n8');
+    doc.roots = [clause.id];
+    clause.children = [
+      { id: 'one', childId: 'bare', role: null },
+      { id: 'two', childId: 'empty', role: null },
+      { id: 'hole', childId: null, role: null },
+    ];
+    doc.nodes.bare = {
+      id: 'bare',
+      kind: 'composition',
+      construction: null,
+      children: [{ id: 'three', childId: 'ex01:n5', role: null }],
+    };
+    doc.nodes.empty = {
+      id: 'empty',
+      kind: 'composition',
+      construction: 'cx/murakkab_idafi',
+      children: [{ id: 'slot', role: 'role/mudaf', childId: null }],
+    };
+    const s = scene(doc, m);
+    expect(s.tiles.map((t) => t.nodeId)).toEqual(['ex01:n3', 'ex01:n4']);
+    expect(s.brackets.map((b) => b.nodeId)).toEqual(['ex01:n5', clause.id]);
+    const b = s.brackets[1];
+    expect(b).toMatchObject({
+      edgeId: null,
+      holes: [{ edgeId: 'hole', text: '؟' }],
+      drops: [{ nodeId: 'bare' }],
+    });
+    expect(b?.drops[0]?.y1).toBe((b?.y ?? 0) - s.geo.tick);
+  });
+
+  it('packs colliding sibling labels into separate rows on the same level', () => {
+    const doc = loadExample('ex01');
+    const clause = group(doc, 'ex01:n8');
+    doc.nodes.pair = {
+      id: 'pair',
+      kind: 'composition',
+      construction: 'cx/jumla_fiiliyya',
+      children: clause.children.splice(0, 2),
+    };
+    clause.children.unshift({ id: 'first', childId: 'pair', role: null });
+    const s = scene(doc, { ...m, label: () => 640 });
+    expect(s.brackets.map((b) => [b.nodeId, b.level, b.row])).toEqual([
+      ['pair', 1, 0],
+      ['ex01:n5', 1, 1],
+      ['ex01:n8', 2, 2],
+    ]);
+  });
+});
+
+describe('labels and arcs across readings', () => {
+  it('keeps the chosen leaf marker and readable custom labels without an overlay', () => {
+    const doc = loadExample('ex01');
+    const clause = group(doc, 'ex01:n8');
+    clause.facets = { 'facet/structure': 'خاصة' };
+    group(doc, 'ex01:n5').construction = 'user/cx/my_phrase';
+    const subject = doc.nodes['ex01:n2'];
+    if (subject?.kind !== 'leaf') throw new Error('Expected subject');
+    subject.wordClass = 'user/class/my_noun';
+    doc.nodes.pick = {
+      id: 'pick',
+      kind: 'choice',
+      alternatives: [
+        {
+          id: 'custom',
+          nodeId: subject.id,
+          role: 'user/role/my_subject',
+          qualifiers: ['user/qual/first'],
+        },
+        { id: 'regular', nodeId: subject.id },
+      ],
+    };
+    clause.children[1] = { id: 'subject', childId: 'pick', role: 'role/fail' };
+    const s = scene(doc, m);
+    expect(s.tiles[1]).toMatchObject({
+      choiceId: 'pick',
+      classLabel: 'my noun',
+      roleLabel: 'my subject first',
+    });
+    expect(s.brackets.map((b) => b.label.text)).toEqual(['my phrase', 'جملة خاصة']);
+    expect(scene(doc, m, { select: { pick: 'regular' } }).tiles[1]?.roleLabel).toBe('فاعل');
+  });
+
+  it('filters by relation type, names either end of a stub and omits wholly off-page arcs', () => {
+    const doc = loadExample('ex01');
+    const word = { node: 'ex01:n2' };
+    const outside = { external: { doc: '56:77' } };
+    doc.relations = {
+      cross: { id: 'cross', type: 'rel/xref', from: word, to: outside },
+      governor: {
+        id: 'governor',
+        type: 'rel/amil',
+        from: { abstract: 'abstract/ibtida' },
+        to: word,
+      },
+      hidden: { id: 'hidden', type: 'rel/xref', from: { context: 'elsewhere' }, to: outside },
+      other: { id: 'other', type: 'user/rel/see_also', from: word, to: { context: 'before' } },
+    };
+    const selected = scene(doc, m, {}, { relations: new Set(['rel/xref', 'rel/amil']) });
+    expect(selected.arcs.map((a) => [a.relationId, a.stub])).toEqual([
+      ['cross', '56:77'],
+      ['governor', 'الابتداء'],
+    ]);
+    const all = scene(doc, m, {}, { relations: 'all' });
+    expect(all.arcs.map((a) => a.label.text)).toContain('see also ← before');
+    expect(all.top - selected.top).toBe(all.geo.arcLevel);
+  });
+
+  it('anchors a choice inside a folded group to the group, not to an inactive alternative', () => {
+    const doc = loadExample('ex01');
+    const phrase = group(doc, 'ex01:n5');
+    doc.nodes.also = { id: 'also', kind: 'leaf', segmentId: 'ex01:s3' };
+    doc.nodes.pick = {
+      id: 'pick',
+      kind: 'choice',
+      alternatives: [
+        { id: 'a', nodeId: 'ex01:n3' },
+        { id: 'b', nodeId: 'also' },
+      ],
+    };
+    phrase.children[0] = { id: 'first', childId: 'pick', role: 'role/mudaf' };
+    const from = { node: 'ex01:n2' };
+    doc.relations = {
+      active: { id: 'active', type: 'rel/coref', from, to: { node: 'pick' } },
+      inactive: { id: 'inactive', type: 'rel/coref', from, to: { node: 'also' } },
+    };
+    const s = scene(doc, m, {}, { relations: 'all', collapsed: new Set([phrase.id]) });
+    const centre = s.tiles.find((t) => t.nodeId === phrase.id)?.centre;
+    const arc = s.arcs.find((a) => a.relationId === 'active');
+    expect(arc?.d.endsWith(` ${centre} ${s.top + s.geo.tileY}`)).toBe(true);
+    const inactive = s.arcs.find((a) => a.relationId === 'inactive');
+    expect(inactive?.label.text).toBe('الإحالة');
+    expect(inactive?.d).not.toBe(arc?.d);
+  });
+});
+
+describe('partial documents before integrity repair', () => {
+  it('does not invent endpoints for missing nodes or an unresolved choice', () => {
+    const doc = loadExample('ex01');
+    doc.nodes.pick = { id: 'pick', kind: 'choice', alternatives: [] };
+    doc.relations.link = {
+      id: 'link',
+      type: 'rel/coref',
+      from: { node: 'missing' },
+      to: { node: 'pick' },
+    };
+    const s = scene(doc, m, {}, { relations: 'all' });
+    expect(s.arcs).toEqual([]);
+    expect(s.top).toBe(0);
+    expect(s.tiles).toHaveLength(4);
+  });
+
+  it('keeps a label with a missing span without attaching it to an unrelated word', () => {
+    const doc = loadExample('ex01');
+    delete doc.segments['ex01:s3'];
+    delete doc.segments['ex01:s4'];
+    const s = scene(doc, m);
+    expect(s.brackets[0]).toMatchObject({ nodeId: 'ex01:n5', x1: 0, x2: 0, drops: [], pieces: [] });
+    expect(s.brackets[1]?.drops.map((d) => d.nodeId).sort()).toEqual(['ex01:n1', 'ex01:n2']);
+  });
+
+  it('shows a shared word only under its first parent when both groups are folded', () => {
+    const doc = loadExample('ex01');
+    doc.nodes.copy = {
+      ...group(doc, 'ex01:n5'),
+      id: 'copy',
+      children: [{ id: 'duplicate', childId: 'ex01:n3', role: 'role/mudaf' }],
+    };
+    doc.roots.push('copy');
+    const s = scene(doc, m, {}, { collapsed: new Set(['ex01:n5', 'copy']) });
+    expect(s.tiles.map((t) => t.nodeId)).toEqual(['ex01:n1', 'ex01:n2', 'ex01:n5']);
+    expect(s.tiles[2]?.text).toBe('كِتَابَ النَّحْوِ');
   });
 });

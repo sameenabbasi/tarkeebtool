@@ -474,10 +474,11 @@ export function EditorView(p: EditorViewProps) {
           complete={status === 'complete'}
           hasSelectedWord={!!selectedPart}
           onRole={() => {
-            if (!selectedPart) return;
+            const id = useUi.getState().selected;
+            if (id !== selectedPart?.id) return;
             // More returns focus to its trigger before opening this picker.
             menuOpenedFrom(document.activeElement);
-            dispatch({ type: 'OPEN_ROLE', id: selectedPart.id });
+            dispatch({ type: 'OPEN_ROLE', id });
           }}
           notesOpen={notesOpen}
           notesEnabled={!!selectedPart && !!bank}

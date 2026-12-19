@@ -163,17 +163,18 @@ export function SplitPopover({
   };
 
   /** Merge the last two parts back: undo this session's last cut, else the last boundary. */
-  const undoCut = () => {
-    const last = made.at(-1) ?? (cuts.length ? [Math.max(...cuts)] : []);
-    if (!last.length) return;
-    onSplit(
-      partsFrom(
-        letters,
-        cuts.filter((c) => !last.includes(c)),
-      ),
-    );
-    setMade((m) => m.slice(0, -1));
-  };
+  const undoCut = cuts.length
+    ? () => {
+        const last = made.at(-1) ?? cuts.slice(-1);
+        onSplit(
+          partsFrom(
+            letters,
+            cuts.filter((c) => !last.includes(c)),
+          ),
+        );
+        setMade((m) => m.slice(0, -1));
+      }
+    : undefined;
 
   const clamp = (i: number) => Math.max(0, Math.min(n - 1, i));
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -252,7 +253,7 @@ export function SplitPopover({
           {keys}
           {selected}
           <div className={styles.sheetActions}>
-            {cuts.length > 0 && (
+            {undoCut && (
               <Button variant="secondary" onClick={undoCut}>
                 Undo cut
               </Button>
@@ -348,7 +349,7 @@ export function SplitPopover({
             <span>adjust the selection</span>
           </span>
           <div className={styles.actions}>
-            <Button variant="secondary" disabled={cuts.length === 0} onClick={undoCut}>
+            <Button variant="secondary" disabled={!undoCut} onClick={undoCut}>
               Undo cut
             </Button>
             <Button variant="primary" disabled={newCuts.length === 0} onClick={makePart}>

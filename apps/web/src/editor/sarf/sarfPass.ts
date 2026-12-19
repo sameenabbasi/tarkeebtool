@@ -132,6 +132,9 @@ export const placeOf = (list: readonly Id[], id: Id | null) => {
   return { n: i + 1, m: list.length };
 };
 
+/** The focused row when arriving, moving, or recovering after an edit removed rows. */
+const rowAt = (rows: readonly RowKey[], index: number) => rows.at(index) ?? null;
+
 export function reduce(state: SarfPassState, ev: PassEvent, view: View): PassResult {
   const effects: PassEffect[] = [];
   const say = (text: string) => effects.push({ kind: 'announce', text });
@@ -162,14 +165,14 @@ export function reduce(state: SarfPassState, ev: PassEvent, view: View): PassRes
   /** On word `id`: its first row, the cursor with it. */
   const arrive = (from: SarfPassState, id: Id, arrival: Arrival): SarfPassState => {
     const rows = rowKeys(view, id);
+    const row = rowAt(rows, 0);
     effects.push({ kind: 'select', id });
-    if (arrival === 'glide')
-      say(`${text(id)}, ${place(id)}. ${rowName(view, id, rows[0] ?? null)}.`);
+    if (arrival === 'glide') say(`${text(id)}, ${place(id)}. ${rowName(view, id, row)}.`);
     return {
       ...from,
       phase: 'asking',
       partId: id,
-      row: rows[0] ?? null,
+      row,
       rows,
       list,
       visited: from.visited.includes(id) ? from.visited : [...from.visited, id],
@@ -223,8 +226,7 @@ export function reduce(state: SarfPassState, ev: PassEvent, view: View): PassRes
       from.row && rows.includes(from.row)
         ? from.row
         : (from.rows.slice(from.rows.indexOf(from.row ?? '') + 1).find((r) => rows.includes(r)) ??
-          rows.at(-1) ??
-          null);
+          rowAt(rows, -1));
     return { ...from, list, rows, row, picked: null };
   };
 
@@ -245,13 +247,14 @@ export function reduce(state: SarfPassState, ev: PassEvent, view: View): PassRes
         return done({ ...initialPass });
       }
       const rows = rowKeys(view, start);
+      const row = rowAt(rows, 0);
       effects.push({ kind: 'closeMenus' }, { kind: 'select', id: start });
-      say(`Word forms: ${text(start)}, ${place(start)}. ${rowName(view, start, rows[0] ?? null)}.`);
+      say(`Word forms: ${text(start)}, ${place(start)}. ${rowName(view, start, row)}.`);
       return done({
         ...initialPass,
         phase: 'asking',
         partId: start,
-        row: rows[0] ?? null,
+        row,
         rows,
         list,
         visited: [start],
@@ -289,7 +292,7 @@ export function reduce(state: SarfPassState, ev: PassEvent, view: View): PassRes
       const rows = rowKeys(view, s.partId);
       const i = Math.max(0, rows.indexOf(s.row ?? ''));
       const j = ev.type === 'NEXT_ROW' ? Math.min(rows.length - 1, i + 1) : Math.max(0, i - 1);
-      return done({ ...s, rows, row: rows[j] ?? null });
+      return done({ ...s, rows, row: rowAt(rows, j) });
     }
 
     case 'FOCUS_ROW': {

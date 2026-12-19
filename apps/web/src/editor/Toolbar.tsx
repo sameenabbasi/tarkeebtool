@@ -65,6 +65,7 @@ export interface ToolbarProps {
 
 const FIRST_TOOLS = TOOLS.filter((t) => t.id === 'split' || t.id === 'group');
 const MORE_TOOLS = TOOLS.filter((t) => ['relate', 'implicit', 'erase'].includes(t.id));
+const EMPTY_ANCHOR = { offsetWidth: 0, offsetHeight: 0 };
 
 export function Toolbar(p: ToolbarProps) {
   const [open, setOpen] = useState<'actions' | 'settings' | 'info' | null>(null);
@@ -89,8 +90,8 @@ export function Toolbar(p: ToolbarProps) {
   };
   const pressed = (tool: Tool) => p.tool === tool || (tool === 'relate' && !!p.relating);
   const moreActive = MORE_TOOLS.some((t) => pressed(t.id)) || p.formsOn;
-  const moreWidth = more.current?.offsetWidth ?? 0;
-  const gearWidth = gear.current?.offsetWidth ?? 0;
+  const { offsetWidth: moreWidth, offsetHeight: moreHeight } = more.current ?? EMPTY_ANCHOR;
+  const { offsetWidth: gearWidth, offsetHeight: gearHeight } = gear.current ?? EMPTY_ANCHOR;
   const panelWidth = G.settingsPopover.width;
 
   return (
@@ -154,7 +155,7 @@ export function Toolbar(p: ToolbarProps) {
                 state={actions.state}
                 label="More actions"
                 className={styles.flyout}
-                top={G.popoverGap + (more.current?.offsetHeight ?? 0)}
+                top={G.popoverGap + moreHeight}
                 left={moreWidth - panelWidth}
                 width={panelWidth}
                 caretX={panelWidth - moreWidth / 2}
@@ -268,7 +269,7 @@ export function Toolbar(p: ToolbarProps) {
                 state={settings.state}
                 label="Settings"
                 className={styles.flyout}
-                top={G.popoverGap + (gear.current?.offsetHeight ?? 0)}
+                top={G.popoverGap + gearHeight}
                 left={gearWidth - panelWidth}
                 width={panelWidth}
                 caretX={panelWidth - gearWidth / 2}

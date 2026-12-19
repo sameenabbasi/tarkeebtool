@@ -75,12 +75,10 @@ export function sarf(doc: AnalysisDoc, spec: ViewSpec | View = {}): SarfLine[] {
   const view = 'resolve' in spec ? spec : makeView(doc, spec);
   const s = styleOf(SARF_PROJECTION);
 
-  const wordText = (n: Node) =>
+  const wordText = (n: WordFacts['node']) =>
     n.kind === 'leaf'
       ? segmentWord(doc, doc.segments[n.segmentId] as Segment)
-      : n.kind === 'implicit'
-        ? s.t('implicit_label', { text: n.text ?? s.t('no_text') })
-        : '';
+      : s.t('implicit_label', { text: n.text ?? s.t('no_text') });
 
   /** «اسم فاعل من ملك»; «جمع عالم» for a plural of no stated kind; «من …» otherwise. */
   const kindOf = (n: WordFacts['node']) => {
@@ -92,7 +90,7 @@ export function sarf(doc: AnalysisDoc, spec: ViewSpec | View = {}): SarfLine[] {
     if (said) return s.t('kind', { class: said, lemma });
     if (!lemma) return undefined;
     const number = text(n, 'attr/number');
-    return numberSigha(number) === 'plural' && !COLLECTIVE.has(number ?? '')
+    return number && numberSigha(number) === 'plural' && !COLLECTIVE.has(number)
       ? s.t('plural', { lemma })
       : s.t('lemma', { lemma });
   };

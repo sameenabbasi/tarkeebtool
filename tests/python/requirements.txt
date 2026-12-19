@@ -1,0 +1,4 @@
+coverage==7.17.2
+Pillow==13.0.0
+PyYAML==6.0.3
+RapidFuzz==3.14.6

@@ -6,6 +6,7 @@
     "includes": [
       "**",
       "!**/migrations/meta",
+      "!apps/web/ios/App/App/Assets.xcassets",
       "!skills",
       "!flake.lock",
       "!**/package-lock.json",

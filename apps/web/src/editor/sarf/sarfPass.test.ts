@@ -19,6 +19,7 @@ import {
   PASS_NONE,
   type PassEffect,
   type PassEvent,
+  placeOf,
   reduce,
   type SarfPassState,
 } from './sarfPass.ts';
@@ -437,5 +438,57 @@ describe('the walk (§2c)', () => {
     const p = partsInOrder(v(after.doc)).find((x) => x.id === verb);
     expect(p?.type).toBe('fiil');
     expect(p?.role).toBeNull();
+  });
+});
+
+describe('the walk across document changes', () => {
+  it('ignores late events after closing, with no word selected', () => {
+    expect(placeOf([verb], null)).toEqual({ n: 0, m: 1 });
+    const events: PassEvent[] = [
+      { type: 'CLEAR' },
+      { type: 'NEXT_ROW' },
+      { type: 'FOCUS_ROW', row: CLASS_ROW },
+      { type: 'PREV_WORD' },
+      { type: 'CLICK_PART', id: verb },
+      { type: 'END' },
+      { type: 'CLOSED' },
+      { type: 'SYNC' },
+      { type: 'UNDO' },
+    ];
+    for (const event of events)
+      expect(run(A, [event])).toEqual({ state: initialPass, effects: [] });
+  });
+
+  it('stays in the pause after another word loses its type, then advances past it', () => {
+    const s = run(A, [{ type: 'SKIP_WORD' }], started()).state;
+    const doc = apply(A, { op: 'class.set', nodeId: talib });
+    const synced = run(doc, [{ type: 'SYNC' }], s);
+    expect(synced.state).toMatchObject({ phase: 'advancing', list: [verb, dars, fasl] });
+    expect(synced.effects).toEqual([]);
+    expect(run(doc, [{ type: 'ADVANCE' }], synced.state).state.partId).toBe(dars);
+  });
+
+  it('falls back to the new last row when the old last row no longer applies', () => {
+    const s = run(A, [{ type: 'FOCUS_ROW', row: 'attr/verb_form' }], started()).state;
+    const noun = apply(A, setClassOp(verb, 'class/ism'));
+    expect(run(noun, [{ type: 'SYNC' }], s).state.row).toBe('attr/ending');
+  });
+
+  it('handles row keys after typing was undone and recovers when the rows return', () => {
+    const noRows = run(blank, [{ type: 'NEXT_ROW' }], started()).state;
+    expect(noRows.row).toBeNull();
+    expect(run(blank, [{ type: 'PREV_WORD' }], noRows).state).toEqual(noRows);
+    expect(run(A, [{ type: 'PREV_ROW' }], noRows).state.row).toBe(CLASS_ROW);
+    expect(run(A, [{ type: 'SYNC' }], noRows).state.row).toBe('attr/verb_form');
+  });
+
+  it('ignores a removed click target and does not restore focus to a removed word', () => {
+    const s = started();
+    expect(run(A, [{ type: 'CLICK_PART', id: 'gone' }], s)).toEqual({ state: s, effects: [] });
+    const other = newDoc('خرج');
+    expect(run(other, [{ type: 'END' }], s).effects).toEqual([{ kind: 'startClose' }]);
+    const leaving = run(other, [{ type: 'NEXT_WORD' }], s);
+    expect(said(leaving.effects)[0]).toContain('0 recorded.');
+    expect(run(other, [{ type: 'ADVANCE' }], leaving.state).state.done).toBe(true);
   });
 });

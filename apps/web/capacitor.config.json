@@ -1,0 +1,10 @@
+{
+  "appId": "ca.nasirk.tarkeeb",
+  "appName": "Tarkeeb",
+  "webDir": "dist",
+  "loggingBehavior": "none",
+  "plugins": {
+    "CapacitorHttp": { "disabled": true },
+    "CapacitorCookies": { "disabled": true }
+  }
+}

@@ -17,6 +17,9 @@ devenv.local.nix
 result
 
 # test output
+coverage/
+.coverage
+__pycache__/
 test-results/
 playwright-report/
 apps/web/e2e/.screenshots/

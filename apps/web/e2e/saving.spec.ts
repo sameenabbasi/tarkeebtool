@@ -95,6 +95,62 @@ test('edits are saved, notes reach all three banks, and Remove can be undone', a
   await expect(p.getByText('Words arrive here from Notes in the editor.')).toBeVisible();
 });
 
+test('a delayed edit survives reopening the sentence and cannot follow an account change', async ({
+  page: p,
+}) => {
+  const signup = async (name: string) => {
+    const response = await p.request.post('/api/auth/signup', {
+      data: { username: `${name}_${Date.now()}`, password: 'autosave test password' },
+    });
+    expect(response.status()).toBe(201);
+  };
+  await signup('first');
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let committed = false;
+  let path = '';
+  await p.route('**/api/analyses/*', async (route) => {
+    if (route.request().method() !== 'PUT' || committed) return route.continue();
+    const response = await route.fetch();
+    expect(response.status()).toBe(200);
+    path = new URL(response.url()).pathname;
+    committed = true;
+    await held;
+    await route.fulfill({ response });
+  });
+
+  await p.goto('/books/practice-sentences/1');
+  const word = tile(p, 'ذَهَبْتُ');
+  await word.click();
+  await wordQuestion(p, 'type', 'ذَهَبْتُ').getByRole('button', { name: 'فعل', exact: true }).click();
+  await p.keyboard.press('Escape');
+  await expect.poll(() => committed).toBe(true);
+  await p.keyboard.press('Control+z');
+  await expect(p.getByRole('button', { name: 'Redo' })).toBeEnabled();
+  await p.getByRole('link', { name: 'Library' }).click();
+  await expect(p.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+  const closing = p.waitForEvent('dialog');
+  await p.close({ runBeforeUnload: true });
+  const prompt = await closing;
+  expect(prompt.type()).toBe('beforeunload');
+  await prompt.dismiss();
+  await p.goBack();
+  await expect(p.getByText('Loading…', { exact: true })).toBeVisible();
+  release();
+  await expect(p.getByRole('button', { name: 'Redo' })).toBeEnabled();
+  await expect(p.getByText('Not started')).toBeVisible();
+
+  // Another tab replaces the shared session while the first learner's editor is still open.
+  await signup('second');
+  const stale = p.waitForResponse((r) => r.url().endsWith(path) && r.request().method() === 'PUT');
+  await p.keyboard.press('Control+Shift+z');
+  expect((await stale).status()).toBe(409);
+  await expect(p.getByRole('alert')).toContainText('Account changed');
+  expect(await (await p.request.get(path)).json()).toMatchObject({ doc: null, lastSeq: 0 });
+});
+
 test('a failed save is separate from Complete and can be retried without losing the edit', async ({
   page: p,
 }) => {

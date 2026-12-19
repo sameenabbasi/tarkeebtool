@@ -1,7 +1,15 @@
-import { type AnalysisDoc, irab, makeView, narrative, sarf } from '@tarkeeb/core';
+import {
+  type AnalysisDoc,
+  irab,
+  makeView,
+  type NarrativeLine,
+  narrative,
+  sarf,
+} from '@tarkeeb/core';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { examples } from '../app/examples.ts';
+import { MEDIA } from '../ui/breakpoints.ts';
 import { GeneratedText } from './GeneratedText.tsx';
 
 const doc = examples.ex01 as NonNullable<typeof examples.ex01>;
@@ -115,7 +123,6 @@ describe('GeneratedText motion (§5d row 13)', () => {
   );
 
   it('keeps a removed line in place, marked to exit, then drops it', async () => {
-    const { vi } = await import('vitest');
     const { act } = await import('@testing-library/react');
     vi.useFakeTimers();
     const { rerender, container } = render(at(lines));
@@ -129,6 +136,36 @@ describe('GeneratedText motion (§5d row 13)', () => {
     expect(container.querySelectorAll('li[data-exit]')).toHaveLength(0);
     expect(container.querySelectorAll('li')).toHaveLength(lines.length - 1);
     vi.useRealTimers();
+  });
+
+  it('hides just the removed narrative note when two notes share a node', () => {
+    const first: NarrativeLine = { nodeId: 'choice', kind: 'note', text: 'Another reading.' };
+    const second = { ...first, text: 'A third reading.' };
+    const notes = (items: NarrativeLine[]) => (
+      <GeneratedText irab={[]} narrative={items} sarf={[]} tab="tarkib" onTab={() => {}} />
+    );
+    const { rerender } = render(notes([first, second]));
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    rerender(notes([first]));
+    expect(screen.getByRole('listitem').textContent).toBe(first.text);
+    expect(screen.getByText(second.text).closest('li')?.getAttribute('aria-hidden')).toBe('true');
+    rerender(notes([first, second]));
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      first.text,
+      second.text,
+    ]);
+  });
+
+  it('drops removed lines immediately with reduced motion', ({ onTestFinished }) => {
+    vi.stubGlobal('matchMedia', (query: string) =>
+      Object.assign(new EventTarget(), { matches: query === MEDIA.reducedMotion }),
+    );
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    const { rerender } = render(at(lines));
+    rerender(at([]));
+    expect(screen.queryAllByRole('listitem', { hidden: true })).toHaveLength(0);
   });
 
   it('crossfades a changed line in the same list item', () => {

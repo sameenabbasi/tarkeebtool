@@ -11,7 +11,7 @@ import {
   vocabParticles,
   vocabVerbs,
 } from '@tarkeeb/db';
-import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { type AuthEnv, requireUser } from '../auth/session.ts';
@@ -175,12 +175,12 @@ export function vocabRoutes(db: Database) {
     .use(requireUser(db))
     .get('/counts', async (c) => {
       const me = c.get('user').id;
-      const [[isms], [verbs], [particles]] = await Promise.all([
-        db.select({ n: count() }).from(vocabIsms).where(eq(vocabIsms.userId, me)),
-        db.select({ n: count() }).from(vocabVerbs).where(eq(vocabVerbs.userId, me)),
-        db.select({ n: count() }).from(vocabParticles).where(eq(vocabParticles.userId, me)),
+      const [isms, verbs, particles] = await Promise.all([
+        db.$count(vocabIsms, eq(vocabIsms.userId, me)),
+        db.$count(vocabVerbs, eq(vocabVerbs.userId, me)),
+        db.$count(vocabParticles, eq(vocabParticles.userId, me)),
       ]);
-      return c.json({ isms: isms?.n ?? 0, verbs: verbs?.n ?? 0, particles: particles?.n ?? 0 });
+      return c.json({ isms, verbs, particles });
     })
     .get('/:bank', zValidator('param', BankParam, readableError('bank')), async (c) => {
       const { bank } = c.req.valid('param');

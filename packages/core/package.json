@@ -9,6 +9,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "coverage": "vitest run --coverage --coverage.include='src/**/*.{ts,tsx}' --coverage.exclude='**/*.test.*' --coverage.allowExternal --coverage.include='scripts/**/*.ts' --coverage.include='../../data/ocr/scripts/*.ts'",
     "test": "vitest run",
     "registry": "node scripts/build-registry.ts",
     "bench": "vitest bench --run --reporter=verbose",

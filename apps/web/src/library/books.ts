@@ -36,8 +36,8 @@ export const percentDone = (b: Counts) =>
 /** The book on the Continue card: the one read last, else the first in the Library. */
 export function continueBook(books: BookSummary[]) {
   const read = books
-    .filter((b) => b.readAt)
-    .sort((a, b) => (b.readAt ?? '').localeCompare(a.readAt ?? ''));
+    .filter((b): b is BookSummary & { readAt: string } => !!b.readAt)
+    .sort((a, b) => b.readAt.localeCompare(a.readAt));
   const book = read[0] ?? books[0];
   return book ? { book, started: read.length > 0 } : null;
 }

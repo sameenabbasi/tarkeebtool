@@ -178,8 +178,9 @@
   --measure-prose: 720px; /* a column of running English text */
 
   /* Phones (docs/HANDOFF-mobile.md §3a, §3d; 2026-11-27) */
-  --size-app-bar: 56px;
-  --size-app-bar-short: 48px; /* on its side */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --size-app-bar: calc(56px + var(--safe-top));
+  --size-app-bar-short: calc(48px + var(--safe-top)); /* on its side */
   --size-action-bar: 72px; /* the bottom bar's height, and the rail's width on its side */
   --size-action: 56px; /* one action bar button */
   --size-action-rail: 46px; /* one rail button */
@@ -190,7 +191,10 @@
   /* The bottom sheet (docs/HANDOFF-mobile.md §4a–4g; phase 4) */
   --size-sheet-max: 780px; /* a phone's height minus the bar; its height is its content's */
   --sheet-word-room: 160px; /* a menu's sheet leaves this under the bar for the word it is about */
-  --sheet-top: 12px; /* a full-height sheet (Contents, Inspector, Notes, Info; phase 5) from the top */
+  --sheet-top: calc(
+    12px +
+    var(--safe-top)
+  ); /* a full-height sheet (Contents, Inspector, Notes, Info; phase 5) from the top */
   --width-sheet-side: 360px; /* on its side: docked beside the rail */
   --size-sheet-grip: 24px; /* the drag zone the handle sits in */
   --size-grip-w: 36px;

@@ -1917,6 +1917,13 @@ agent's own report in `docs/latin-search-REPORT.md`, which can be deleted once r
     (user, 2026-12-17)**: "Labelling flow v3" above.
 21. The audit items listed under "Not done yet" in the Tasheel section above.
 
+## Android and iOS (2026-12-18)
+
+- Use Capacitor 9 and OkHttp 5 to reuse the web editor and keep session cookies out of JavaScript.
+  [Mobile app guide and rationale](mobile-app.md).
+- 2026-12-19: Run mobile builds and tests on demand to avoid using native runners on every change.
+  Web and API deployments still run on pushes to `master`.
+
 ## Major versions at init (2026-11-20)
 
 Node 24 · npm 11 · TypeScript 7 · React 19 · React Router 8 · Vite 8 · @vitejs/plugin-react 6 ·

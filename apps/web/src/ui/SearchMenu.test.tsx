@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MEDIA } from './breakpoints.ts';
 import { type SearchGroup, SearchMenu } from './SearchMenu.tsx';
 
 const ALL: SearchGroup[] = [
@@ -86,6 +87,16 @@ describe('SearchMenu (search first)', () => {
     expect(onPick).toHaveBeenCalledTimes(1);
     key('1', 'Numpad1');
     expect(onPick).toHaveBeenLastCalledWith('fail');
+  });
+
+  it('does not pick twice when a digit or Enter is held down', () => {
+    const onPick = vi.fn();
+    render(<Harness onPick={onPick} />);
+    key('1', 'Digit1');
+    expect(key('1', 'Digit1', { repeat: true })).toBe(false);
+    key('Enter');
+    expect(key('Enter', 'Enter', { repeat: true })).toBe(false);
+    expect(onPick.mock.calls).toEqual([['fail'], ['fail']]);
   });
 
   it('Backspace in an empty field steps back', () => {
@@ -248,5 +259,102 @@ describe('SearchMenu (Latin keyboard)', () => {
       empty('mbtda', { empty: undefined });
       expect(screen.queryByText(/Read as/)).toBeNull();
     });
+  });
+});
+
+describe('SearchMenu input and focus', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+  const props = {
+    groups: ALL,
+    query: '',
+    onQuery: vi.fn(),
+    onPick: vi.fn(),
+    label: 'Search roles',
+    placeholder: 'Search',
+  };
+
+  it('leaves focus alone while closing and on touch focuses the dialog unless already inside', () => {
+    vi.stubGlobal('matchMedia', (q: string) =>
+      Object.assign(new EventTarget(), { matches: q === MEDIA.touch }),
+    );
+    const menu = (focusKey: string | null) => (
+      <div role="dialog" tabIndex={-1}>
+        <SearchMenu {...props} focusKey={focusKey} />
+      </div>
+    );
+    const { rerender } = render(menu(null));
+    expect(document.activeElement).toBe(document.body);
+    rerender(menu('first'));
+    expect(document.activeElement).toBe(screen.getByRole('dialog'));
+    field().focus();
+    rerender(menu('next'));
+    expect(document.activeElement).toBe(field());
+  });
+
+  it('reserves Undo for text edits until a new word takes focus', () => {
+    const onUndo = vi.fn(() => true);
+    const menu = (word: string) => <SearchMenu {...props} focusKey={word} onUndo={onUndo} />;
+    const { rerender } = render(menu('first'));
+    const undo = () => key('z', 'KeyZ', { ctrlKey: true });
+    expect(undo()).toBe(false);
+    expect(onUndo).toHaveBeenCalledOnce();
+    type('abc');
+    type('');
+    expect(undo()).toBe(true);
+    expect(onUndo).toHaveBeenCalledOnce();
+    rerender(menu('second'));
+    expect(key('z', 'KeyZ', { metaKey: true })).toBe(false);
+    expect(onUndo).toHaveBeenCalledTimes(2);
+    onUndo.mockReturnValue(false);
+    expect(undo()).toBe(true);
+    expect(onUndo).toHaveBeenCalledTimes(3);
+  });
+
+  it('moves on pointer hover without stealing focus, skipping disabled options', () => {
+    render(<SearchMenu {...props} />);
+    const next = screen.getByRole('option', { name: 'خبر' });
+    fireEvent.pointerMove(next);
+    expect(active()).toBe('3خبر');
+    fireEvent.pointerMove(screen.getByRole('option', { name: 'مبتدأ' }));
+    expect(active()).toBe('3خبر');
+    expect(fireEvent.mouseDown(next)).toBe(false);
+    expect(document.activeElement).toBe(field());
+  });
+
+  it('moves left-to-right in a list and lets the caller take priority over Enter but not Alt keys', () => {
+    const onKey = vi.fn((e) => e.key === 'Enter');
+    const onPick = vi.fn();
+    render(<SearchMenu {...props} dir="ltr" layout="list" onKey={onKey} onPick={onPick} />);
+    expect(key('Enter', 'Enter', { altKey: true })).toBe(true);
+    expect(onKey).not.toHaveBeenCalled();
+    key('ArrowRight');
+    expect(active()).toBe('3خبر');
+    key('ArrowLeft');
+    expect(active()).toBe('1فاعل');
+    expect(key('Enter')).toBe(false);
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
+  it('omits empty groups and cannot pick or advance when everything is disabled', () => {
+    const onPick = vi.fn();
+    render(
+      <SearchMenu
+        {...props}
+        onPick={onPick}
+        groups={[
+          { id: 'a', name: 'Empty', options: [] },
+          { id: 'b', name: 'More', options: [{ id: 'role', label: 'Role', disabled: true }] },
+        ]}
+      />,
+    );
+    expect(screen.queryByRole('group', { name: 'Empty' })).toBeNull();
+    key('ArrowDown');
+    expect(
+      screen.getByRole('option', { name: 'Role', selected: true }).getAttribute('aria-disabled'),
+    ).toBe('true');
+    key('Enter');
+    expect(onPick).not.toHaveBeenCalled();
   });
 });

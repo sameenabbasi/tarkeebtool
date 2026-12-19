@@ -6,10 +6,9 @@ set -uo pipefail
 for key in DATABASE_URL TEST_DATABASE_URL; do
   url=$(sed -n "s/^$key=//p" .env 2>/dev/null)
   db="${url##*/}"
-  case "$db" in
-    tarkeebtool_wt_*) ;;
-    *) continue ;;
-  esac
+  if [[ "$db" != tarkeebtool_wt_* ]]; then
+    continue
+  fi
   if direnv exec . dropdb --if-exists -U "$USER" -h 127.0.0.1 -p 5433 "$db" 2>/dev/null; then
     echo "worktree-teardown: dropped $db"
   else

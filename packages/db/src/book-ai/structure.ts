@@ -83,7 +83,7 @@ export type Placement =
   | { ok: true; sections: PlacedSection[]; chapterSentences: boolean }
   | { ok: false; problem: string };
 
-const shortModel = (model: string) => model.split('/').pop() ?? model;
+const shortModel = (model: string) => model.slice(model.lastIndexOf('/') + 1);
 const pageSpan = (pages: string[]) => {
   const u = [...new Set(pages)];
   return u.length === 1 ? (u[0] as string) : `${u[0]}–${u[u.length - 1]}`;
@@ -150,8 +150,15 @@ export function placeSentences(paras: Para[], s: StructureT, model: string): Pla
   const parasOf = (r: Raw) => spans.filter((sp) => sp.start < r.end && r.start < sp.end);
   // How many sentences each paragraph is cut into, for "(i/n)".
   const pieces = new Map<string, Raw[]>();
-  for (const r of all)
-    for (const sp of parasOf(r)) pieces.set(sp.para.id, [...(pieces.get(sp.para.id) ?? []), r]);
+  const piecesOf = (id: string) => {
+    let list = pieces.get(id);
+    if (!list) {
+      list = [];
+      pieces.set(id, list);
+    }
+    return list;
+  };
+  for (const r of all) for (const sp of parasOf(r)) piecesOf(sp.para.id).push(r);
   const label = shortModel(model);
 
   const place = (r: Raw): Placed => {
@@ -159,14 +166,14 @@ export function placeSentences(paras: Para[], s: StructureT, model: string): Pla
     let origin = ps.map((sp) => `p.${sp.para.page} l.${sp.para.lineNo}`).join(' + ');
     const first = ps[0]?.para;
     if (ps.length === 1 && first) {
-      const list = pieces.get(first.id) ?? [];
+      const list = piecesOf(first.id);
       if (list.length > 1) origin += ` (${list.indexOf(r) + 1}/${list.length})`;
     }
     // A paragraph's citations go to its pieces that quote (﴿ ﴾), else to its last piece.
     const cites: string[] = [];
     for (const sp of ps) {
       if (!sp.para.citations.length) continue;
-      const list = pieces.get(sp.para.id) ?? [];
+      const list = piecesOf(sp.para.id);
       const quoting = list.filter((x) => /[﴿﴾]/.test(x.text));
       const owners = quoting.length ? quoting : list.slice(-1);
       if (owners.includes(r)) cites.push(...sp.para.citations);
@@ -258,7 +265,7 @@ export async function structureChapter(input: StructureInput): Promise<{
   ].join('\n');
   let usage = noUsage();
   let extra = '';
-  for (let attempt = 1; attempt <= 2; attempt++) {
+  for (let attempt = 1; ; attempt++) {
     const r = await chat({
       apiKey: input.apiKey,
       model: input.model,
@@ -277,5 +284,4 @@ export async function structureChapter(input: StructureInput): Promise<{
       throw new Error(`The structure changed the text, twice; stopping.\n${placement.problem}`);
     extra = `\n\nYour previous answer was rejected by the check: ${placement.problem}\nYour previous answer was:\n${JSON.stringify(r.data)}\nAnswer again, in full, copying the text exactly.`;
   }
-  throw new Error('unreachable');
 }

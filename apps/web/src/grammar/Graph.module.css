@@ -436,7 +436,8 @@ button.groupHead {
 
 .canvas[data-full="window"] {
   position: fixed;
-  inset: 0;
+  inset: var(--safe-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
   z-index: 20; /* over the page bar */
 }
 

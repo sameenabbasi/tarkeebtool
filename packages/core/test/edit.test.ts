@@ -6,20 +6,27 @@ import { integrityErrors } from '../src/model/integrity.ts';
 import { docStatus, progress } from '../src/model/status.ts';
 import { makeView } from '../src/model/view.ts';
 import {
+  addAlternativeOps,
   addImplicitOps,
+  addSlotsOps,
   eraseOp,
+  fillSlotOp,
   groupOp,
   hasBoth,
+  isLabelled,
   isPartDone,
   leaveOutOp,
   moveOp,
   moveTargets,
   nextUnlabelled,
   partsInOrder,
+  setClassOp,
   setPartClassOp,
   setRoleOp,
   setTypeOp,
+  slotsOf,
   splitWordOps,
+  writtenWords,
 } from '../src/ops/edit.ts';
 import { applyOp, type Op } from '../src/ops/ops.ts';
 
@@ -134,6 +141,21 @@ describe('edit builders', () => {
     );
   });
 
+  it('orders a selected group by its first word and does not extract a selected descendant', () => {
+    const e = editor('كتاب زيد جميل');
+    const [book, owner, predicate] = partsInOrder(e.view()).map((p) => p.id) as [
+      string,
+      string,
+      string,
+    ];
+    e.run(groupOp(e.view(), [book, owner], 'cx/murakkab_idafi', e.newId));
+    const noun = e.view().parentOf.get(book)?.parent.id as string;
+    e.run(groupOp(e.view(), [predicate, noun, owner], 'cx/jumla_ismiyya', e.newId));
+    const sentence = e.view().parentOf.get(noun)?.parent;
+    expect(sentence?.children.map((edge) => edge.childId)).toEqual([noun, predicate]);
+    expect(e.view().parentOf.get(owner)?.parent.id).toBe(noun);
+  });
+
   it('finds the next part that still needs a class or a role, wrapping round', () => {
     const e = editor('أ ب ج');
     const [a, b, c] = partsInOrder(e.view()).map((p) => p.id) as string[];
@@ -225,8 +247,7 @@ describe('construction ranking (spec §7, question 2)', () => {
 });
 
 describe('alternatives', () => {
-  it('adds a role-only alternative and a structural copy that shares the words', async () => {
-    const { addAlternativeOps } = await import('../src/ops/edit.ts');
+  it('adds a role-only alternative and a structural copy that shares the words', () => {
     const e = editor('زَيْدٌ قَامَ');
     const [z, q] = partsInOrder(e.view()).map((p) => p.id) as [string, string];
     e.run(setTypeOp(e.view(), z, 'ism'));
@@ -316,8 +337,7 @@ describe('a fresh sentence', () => {
 });
 
 describe('top-down slots (spec §13.2)', () => {
-  it('adds the required slots of a construction, fills one with a word, and removes a hole', async () => {
-    const { addSlotsOps, fillSlotOp, slotsOf } = await import('../src/ops/edit.ts');
+  it('adds the required slots of a construction, fills one with a word, and removes a hole', () => {
     const e = editor('زَيْدٌ قَائِمٌ');
     const [z, q] = partsInOrder(e.view()).map((p) => p.id) as [string, string];
     const sentence = e.view().parentOf.get(z)?.parent.id as string;
@@ -425,5 +445,223 @@ describe('move (drag to reparent)', () => {
     expect(moveOp(e.view(), outer, outer)).toBeNull();
     expect(moveOp(e.view(), outer, inner)).toBeNull();
     expect(moveTargets(e.view(), outer).map((n) => n.id)).not.toContain(inner);
+  });
+});
+
+describe('editing labels and incomplete selections', () => {
+  it('offers no part edits on the root or on a deleted selection', () => {
+    const e = editor('قام');
+    const v = e.view();
+    const root = v.roots[0]?.id as string;
+    const word = partsInOrder(v)[0]?.id as string;
+    for (const id of [root, 'gone']) {
+      expect(setTypeOp(v, id, 'ism')).toBeNull();
+      expect(setPartClassOp(v, id, 'class/ism')).toBeNull();
+      expect(setRoleOp(v, id, 'role/fail')).toBeNull();
+      expect(leaveOutOp(v, id)).toBeNull();
+      expect(eraseOp(v, id)).toBeNull();
+      expect(addImplicitOps(v, id, { implicitKind: 'mustatir' }, e.newId)).toBeNull();
+    }
+    expect(groupOp(v, ['gone'], null, e.newId)).toBeNull();
+    expect(moveOp(v, 'gone', root)).toBeNull();
+    expect(moveOp(v, root, word)).toBeNull();
+    expect(slotsOf(v, word)).toEqual([]);
+    expect(addAlternativeOps(v, 'gone', e.newId)).toBeNull();
+  });
+
+  it('distinguishes a fully labelled part from a left-out or half-labelled part', () => {
+    const e = editor('زيد');
+    const id = partsInOrder(e.view())[0]?.id as string;
+    const labelled = () => partsInOrder(e.view()).map(isLabelled);
+    e.run(leaveOutOp(e.view(), id, true));
+    expect(leaveOutOp(e.view(), id, true)).toBeNull();
+    expect(labelled()).toEqual([false]);
+    e.run(leaveOutOp(e.view(), id));
+    expect(partsInOrder(e.view()).map(isPartDone)).toEqual([false]);
+    e.run(setClassOp(id, 'class/alam'));
+    expect(labelled()).toEqual([false]);
+    expect(setPartClassOp(e.view(), id, 'class/alam')).toBeNull();
+    e.run(setRoleOp(e.view(), id, 'role/fail'));
+    expect(labelled()).toEqual([true]);
+    e.run(setRoleOp(e.view(), id, null));
+    expect(labelled()).toEqual([false]);
+    e.run(setClassOp(id, undefined));
+    expect(partsInOrder(e.view()).map(isPartDone)).toEqual([false]);
+  });
+
+  it('changing class clears stale voice but keeps gender; erase clears all labels in one undoable step', () => {
+    const e = editor('زيد');
+    const id = partsInOrder(e.view())[0]?.id as string;
+    const target = { node: id };
+    e.run(setClassOp(id, 'class/fiil_madi'));
+    e.run({ op: 'attr.set', target, attr: 'attr/voice', value: 'majhul' });
+    e.run({ op: 'attr.set', target, attr: 'attr/gender', value: 'mudhakkar' });
+    e.run(setPartClassOp(e.view(), id, 'class/alam'));
+    expect(e.doc.nodes[id]?.attrs).toEqual({ 'attr/gender': 'mudhakkar' });
+    e.run(setRoleOp(e.view(), id, 'role/fail'));
+    const before = e.doc;
+    const erased = applyOp(before, eraseOp(e.view(), id) as Op);
+    expect(partsInOrder(makeView(erased.doc))).toMatchObject([
+      { id, wordClass: undefined, role: null },
+    ]);
+    expect(erased.doc.nodes[id]).not.toHaveProperty('attrs');
+    expect(eraseOp(makeView(erased.doc), id)).toBeNull();
+    expect(applyOp(erased.doc, erased.inverse).doc).toEqual(before);
+  });
+});
+
+describe('written words and anchors', () => {
+  it('reads original words and pieces by span, not insertion order or restored forms', () => {
+    const e = editor('عَمَّ يَتَسَاءَلُونَ');
+    expect(splitWordOps(e.view(), 2, ['عَمَّ'], e.newId)).toBeNull();
+    expect(splitWordOps(e.view(), 0, ['عَمَّ'], e.newId)).toBeNull();
+    e.run(splitWordOps(e.view(), 0, ['عَ', 'مَّ'], e.newId));
+    const first = writtenWords(e.doc)[0]?.segments[0]?.id as string;
+    e.run({ op: 'segment.setRestored', segmentId: first, restored: 'عَنْ' });
+    const reversed = {
+      ...e.doc,
+      segments: Object.fromEntries(Object.entries(e.doc.segments).reverse()),
+    };
+    expect(writtenWords(reversed)).toMatchObject([
+      {
+        wordIndex: 0,
+        text: 'عَمَّ',
+        segments: [{ id: first, restored: 'عَنْ' }, { quote: { exact: 'مَّ' } }],
+      },
+      { wordIndex: 1, text: 'يَتَسَاءَلُونَ' },
+    ]);
+  });
+
+  it('re-cuts a word even when its old leaves have been deleted', () => {
+    const e = editor('كتابه');
+    e.run(splitWordOps(e.view(), 0, ['كتاب', 'ه'], e.newId));
+    for (const p of partsInOrder(e.view()))
+      e.run({ op: 'node.delete', nodeId: p.id, mode: 'cascade' });
+    e.run(splitWordOps(e.view(), 0, ['كتا', 'به'], e.newId));
+    const segments = writtenWords(e.doc)[0]?.segments;
+    expect(segments?.map((s) => s.quote.exact)).toEqual(['كتا', 'به']);
+    expect(Object.values(e.doc.nodes).filter((n) => n.kind === 'leaf')).toMatchObject([
+      { segmentId: segments?.[1]?.id },
+    ]);
+    expect(partsInOrder(e.view())).toEqual([]);
+  });
+
+  it('inherits an implicit anchor and records necessity even without an explicit class', () => {
+    const e = editor('قم');
+    const id = partsInOrder(e.view())[0]?.id as string;
+    e.run(
+      addImplicitOps(
+        e.view(),
+        id,
+        { implicitKind: 'mustatir', necessity: 'wujuban', side: 'inside' },
+        e.newId,
+      ),
+    );
+    const hidden = partsInOrder(e.view())[1];
+    expect(hidden?.node).toMatchObject({ necessity: 'wujuban', anchor: { side: 'inside' } });
+    e.run(
+      addImplicitOps(
+        e.view(),
+        hidden?.id as string,
+        { implicitKind: 'mahdhuf', text: 'أنت' },
+        e.newId,
+      ),
+    );
+    expect(partsInOrder(e.view()).map((p) => [p.text, p.wordIndex])).toEqual([
+      ['قم', 0],
+      ['(∅)', 0],
+      ['(أنت)', 0],
+    ]);
+  });
+
+  it('uses the written segment but not the implied word’s side for an explicit inside anchor', () => {
+    const e = editor('قم');
+    const written = partsInOrder(e.view())[0]?.node;
+    if (written?.kind !== 'leaf') throw new Error('expected a written verb');
+    e.run(
+      addImplicitOps(e.view(), written.id, { implicitKind: 'mahdhuf', side: 'before' }, e.newId),
+    );
+    const before = partsInOrder(e.view())[0]?.id as string;
+    e.run(addImplicitOps(e.view(), before, { implicitKind: 'contained', side: 'inside' }, e.newId));
+    expect(partsInOrder(e.view()).map((p) => p.node)).toContainEqual(
+      expect.objectContaining({
+        implicitKind: 'contained',
+        anchor: { segmentId: written.segmentId, side: 'inside' },
+      }),
+    );
+  });
+
+  it('keeps detached additions after written parts and gives them a new edge when grouped', () => {
+    const e = editor('قام');
+    const id = partsInOrder(e.view())[0]?.id as string;
+    e.run({ op: 'implicit.create', nodeId: 'hidden', implicitKind: 'mustatir' });
+    expect(addImplicitOps(e.view(), 'hidden', { implicitKind: 'mahdhuf' }, e.newId)).toBeNull();
+    e.run(groupOp(e.view(), ['hidden', id], null, e.newId));
+    expect(
+      e
+        .view()
+        .parentOf.get(id)
+        ?.parent.children.map((x) => x.childId),
+    ).toEqual([id, 'hidden']);
+    expect(partsInOrder(e.view())[1]).toMatchObject({ id: 'hidden', wordIndex: -1 });
+  });
+
+  it('does not assign a parent when adding beside a root leaf', () => {
+    const e = editor('قام');
+    const id = partsInOrder(e.view())[0]?.id as string;
+    e.run({ op: 'reparent', nodeId: id, newParentId: null });
+    e.run(addImplicitOps(e.view(), id, { implicitKind: 'mustatir' }, e.newId));
+    const implied = Object.values(e.doc.nodes).find((n) => n.kind === 'implicit');
+    expect(implied).toMatchObject({ anchor: { side: 'after' } });
+    expect(e.view().parentOf.has(implied?.id as string)).toBe(false);
+  });
+
+  it('renders placeholders rather than borrowing another word when a segment is missing', () => {
+    const e = editor('قام زيد');
+    const first = partsInOrder(e.view())[0]?.id as string;
+    e.run(addImplicitOps(e.view(), first, { implicitKind: 'mustatir' }, e.newId));
+    const damaged = structuredClone(e.doc);
+    const leaf = damaged.nodes[first];
+    if (leaf?.kind !== 'leaf') throw new Error('expected written word');
+    delete damaged.segments[leaf.segmentId];
+    expect(partsInOrder(makeView(damaged))).toMatchObject([
+      { text: '()', wordIndex: -1 },
+      { text: 'زيد', wordIndex: 1 },
+      { text: '(∅)', wordIndex: -1 },
+    ]);
+  });
+});
+
+describe('additional readings of unfinished groups', () => {
+  it('copies holes independently and reuses the same choice for the next labelled reading', () => {
+    const e = editor('زيد');
+    const sentence = partsInOrder(e.view())[0]?.parentId as string;
+    expect(slotsOf(e.view(), sentence)).toEqual([]);
+    e.run({ op: 'construction.set', nodeId: sentence, construction: 'cx/jumla_ismiyya' });
+    e.run(addSlotsOps(e.view(), sentence, e.newId));
+    expect(addSlotsOps(e.view(), sentence, e.newId)).toBeNull();
+    const added = addAlternativeOps(e.view(), sentence, e.newId);
+    if (!added) throw new Error('expected structural reading');
+    e.run(added.op);
+    const copy = makeView(e.doc, { select: { [added.choiceId]: added.alternativeId } });
+    const other = partsInOrder(copy)[0]?.parentId as string;
+    const holes = (id: string) => slotsOf(copy, id).flatMap((s) => s.holes);
+    expect(holes(other)).toHaveLength(2);
+    expect(holes(other).every((id) => !holes(sentence).includes(id))).toBe(true);
+    expect(eraseOp(e.view(), added.choiceId)).toBeNull();
+    expect(addAlternativeOps(e.view(), added.choiceId, e.newId)).toBeNull();
+    const next = addAlternativeOps(e.view(), sentence, e.newId, {
+      roleOnly: 'role/khabar',
+      label: 'خبر',
+    });
+    expect(next?.choiceId).toBe(added.choiceId);
+    e.run(next?.op ?? null);
+    expect(e.doc.nodes[added.choiceId]).toMatchObject({
+      alternatives: [
+        { nodeId: sentence },
+        { nodeId: other },
+        { label: 'خبر', role: 'role/khabar' },
+      ],
+    });
   });
 });

@@ -102,6 +102,13 @@ export function TermsPage() {
   const slug = draft.slug || slugify(draft.en);
   const id = `user/${draft.kind}/${slug}`;
 
+  const finishEdit = () => {
+    setDraft(blank(draft.kind));
+    if (editing) {
+      listRef.current?.querySelector<HTMLElement>(`[data-entry="${CSS.escape(editing)}"]`)?.focus();
+    }
+    setEditing(null);
+  };
   const save = useMutation({
     mutationFn: () =>
       api.saveTerm({
@@ -116,9 +123,7 @@ export function TermsPage() {
       }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['terms'] });
-      setDraft(blank(draft.kind));
-      if (editing) editButton(editing)?.focus();
-      setEditing(null);
+      finishEdit();
     },
   });
   const remove = useMutation({
@@ -126,14 +131,6 @@ export function TermsPage() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['terms'] }),
   });
 
-  const editButton = (termId: string) =>
-    listRef.current?.querySelector<HTMLElement>(`[data-entry="${CSS.escape(termId)}"]`);
-  const cancelEdit = () => {
-    const was = editing;
-    setEditing(null);
-    setDraft(blank(draft.kind));
-    if (was) editButton(was)?.focus();
-  };
   const edit = (t: UserTerm) => {
     setEditing(t.id);
     // The form is beside the list: focus goes to its first field.
@@ -158,9 +155,8 @@ export function TermsPage() {
   // The one search (core): Arabic, English or id, ranked; the list keeps its kinds.
   const all = terms.data ?? [];
   const shownTerms = matchingTerms(all, query);
-  const entries = () => [...(listRef.current?.querySelectorAll<HTMLElement>('[data-entry]') ?? [])];
   const toList = () => {
-    const first = entries()[0];
+    const first = listRef.current?.querySelector<HTMLElement>('[data-entry]');
     first?.focus();
     return !!first;
   };
@@ -197,7 +193,8 @@ export function TermsPage() {
               className={`${page.listCard} ${styles.list}`}
               onKeyDown={(e) => {
                 if (!(e.target as HTMLElement).hasAttribute('data-entry')) return;
-                if (rovingKey(e, entries(), { vertical: true })) return;
+                const entries = e.currentTarget.querySelectorAll<HTMLElement>('[data-entry]');
+                if (rovingKey(e, [...entries], { vertical: true })) return;
                 // Up from the first term: back to the search.
                 if ((e.key === 'ArrowUp' || e.code === 'KeyK') && !e.ctrlKey && !e.metaKey) {
                   e.preventDefault();
@@ -265,7 +262,7 @@ export function TermsPage() {
               tabIndex={-1}
               onKeyDown={(e) =>
                 panelEscape(e, formRef.current, () => {
-                  if (editing) cancelEdit();
+                  if (editing) finishEdit();
                   else searchRef.current?.focus();
                 })
               }
@@ -422,7 +419,7 @@ export function TermsPage() {
               {save.error && <p className={page.error}>{save.error.message}</p>}
               <div className={page.panelFoot}>
                 {editing ? (
-                  <Button variant="text" onClick={cancelEdit}>
+                  <Button variant="text" onClick={finishEdit}>
                     Cancel
                   </Button>
                 ) : (

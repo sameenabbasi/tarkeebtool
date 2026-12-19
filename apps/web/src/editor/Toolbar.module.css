@@ -174,7 +174,8 @@
   align-items: center;
   gap: var(--space-xs);
   height: var(--size-app-bar);
-  padding: 0 var(--space-xs);
+  margin-block-start: calc(-1 * var(--safe-top));
+  padding: var(--safe-top) var(--space-xs) 0;
 }
 
 .appNav {

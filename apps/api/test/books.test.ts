@@ -156,6 +156,37 @@ describe('books: Library and contents', () => {
     expect(body.book.contents).toMatchObject({ total: 3 });
   });
 
+  it('uses a legacy book’s title or slug and reports no unfinished position when complete', async () => {
+    const slug = 'api-test-legacy';
+    const [book] = await db.insert(books).values({ slug, title: 'Legacy' }).returning();
+    if (!book) throw new Error('No test book');
+    try {
+      const doc = newDoc('ذَهَبَ زَيْدٌ');
+      const [sentence] = await db
+        .insert(sentences)
+        .values({ bookId: book.id, position: 1, text: doc.source.text })
+        .returning();
+      if (!sentence) throw new Error('No test sentence');
+      const load = async () => (await me.request(`/api/books/${slug}/sentences/1`)).json();
+      expect(await load()).toMatchObject({ book: { shortTitle: 'Legacy' }, total: 1 });
+      await db.update(books).set({ title: null }).where(eq(books.id, book.id));
+      expect(await load()).toMatchObject({ book: { shortTitle: slug }, total: 1 });
+      await db.insert(analyses).values({
+        userId: me.user.id,
+        sentenceId: sentence.id,
+        graph: doc,
+        schemaVersion: 2,
+        registryVersion: doc.registry.version,
+        status: 'complete',
+      });
+      const summary = async (who: typeof me) => (await list(who)).find((b) => b.slug === slug);
+      expect(await summary(me)).toMatchObject({ firstUnfinished: null, doneCount: 1 });
+      expect(await summary(other)).toMatchObject({ firstUnfinished: 1, doneCount: 0 });
+    } finally {
+      await db.delete(books).where(eq(books.id, book.id));
+    }
+  });
+
   it('refuses an import that would change or drop a sentence a learner has work on', async () => {
     await expect(importBook(db, bookFile(['نَصٌّ آخَرُ', ...TEXTS.slice(1)]))).rejects.toThrow(
       ImportBlocked,

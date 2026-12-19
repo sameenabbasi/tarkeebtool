@@ -74,6 +74,24 @@ describe('toFlow', () => {
     }
   });
 
+  it('keeps parallel links distinct, retaining endpoints and colours without a mapping', () => {
+    const edge = { source: 'from', target: 'to', line: 'solid' as const, colour: '#123456' };
+    const link = {
+      edge,
+      points: [
+        { x: 30, y: 10 },
+        { x: 10, y: 10 },
+      ],
+    };
+    const flow = toFlow({ w: 40, h: 20, groups: [], nodes: [], edges: [link, link] });
+    expect(flow.edges.map((e) => e.id)).toEqual(['from>to', 'from>to#1']);
+    expect(flow.edges[1]).toMatchObject({
+      source: 'from',
+      target: 'to',
+      data: { colour: '#123456' },
+    });
+  });
+
   it('a folded family and its open box are one node (it grows from the chip)', () => {
     expect(byId(folded, 'fam/umda')?.type).toBe('gnode');
     expect(byId(opened, 'fam/umda')?.type).toBe('ggroup');
@@ -258,6 +276,28 @@ it('a shifted flow moves everything by the same amount, its bounds too', () => {
   expect([s.x, s.y, s.w]).toEqual([10, -20, folded.w]);
 });
 
+it('holds an unmeasured node by its origin and shifts edge labels with their routes', () => {
+  const role = byId(majrur, 'role/majrur');
+  const [link] = majrur.edges;
+  if (!role || !link?.data) throw new Error('Missing centre role or link');
+  const edge = { ...link, id: 'unrouted', data: undefined };
+  const label = { x: 20, y: 40, w: 30, h: 10, lines: ['اسم'] };
+  const flow: Flow = {
+    ...majrur,
+    nodes: [{ ...role, width: undefined, height: undefined }],
+    edges: [edge, { ...link, data: { ...link.data, label } }],
+  };
+  expect(holdPoint(flow, role.id)).toEqual(role.position);
+  const atCorner = { w: role.position.x, h: role.position.y };
+  expect(onScreen(flow, role.id, { x: 0, y: 0, zoom: 1 }, atCorner)).toBe(true);
+  expect(holdPoint(flow, 'missing')).toBeUndefined();
+  expect(shifted(flow, 0, 0)).toBe(flow);
+  const moved = shifted(flow, 0, -10);
+  expect(moved.edges[0]).toEqual(edge);
+  expect(moved.edges[1]?.data?.label).toEqual({ ...label, y: 30 });
+  expect(label.y).toBe(40);
+});
+
 describe('resized: the camera when the canvas changes size (full screen)', () => {
   const small = { w: 800, h: 600 };
   const big = { w: 1600, h: 1000 };
@@ -289,6 +329,9 @@ describe('resized: the camera when the canvas changes size (full screen)', () =>
 
   it('leaves no blank paper past an edge that ran off the old canvas', () => {
     expect(resized({ x: -100, y: -2000, zoom: 1 }, small, big, graph(2000, 4000), pad).x).toBe(80);
+    expect(resized({ x: -1100, y: -2000, zoom: 1 }, small, big, graph(2000, 4000), pad).x).toBe(
+      -480,
+    );
   });
 
   it('shows a graph whole once it fits', () => {

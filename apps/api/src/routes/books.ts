@@ -46,10 +46,9 @@ export function bookRoutes(db: Database) {
           startedCount: sql<number>`count(*) filter (where ${statusOf} = 'in_progress')`.mapWith(
             Number,
           ),
+          // Unlike count(*), min(integer) already returns an integer (or null).
           firstUnfinished: sql<number | null>`min(${sentences.position}) filter (
-            where ${statusOf} is distinct from 'complete')`.mapWith((v: unknown) =>
-            v === null ? null : Number(v),
-          ),
+            where ${statusOf} is distinct from 'complete')`,
           position: readingPositions.position,
           readAt: readingPositions.updatedAt,
         })
@@ -119,10 +118,7 @@ export function bookRoutes(db: Database) {
           .where(and(eq(sentences.bookId, book.id), eq(sentences.position, position)));
         if (!sentence) return c.json({ error: `"${slug}" has no sentence ${position}` }, 404);
 
-        const [total] = await db
-          .select({ n: count() })
-          .from(sentences)
-          .where(eq(sentences.bookId, book.id));
+        const total = await db.$count(sentences, eq(sentences.bookId, book.id));
 
         return c.json({
           book: {
@@ -139,7 +135,7 @@ export function bookRoutes(db: Database) {
             text: sentence.text,
             reference: sentence.reference,
           },
-          total: total?.n ?? 0,
+          total,
         });
       },
     );

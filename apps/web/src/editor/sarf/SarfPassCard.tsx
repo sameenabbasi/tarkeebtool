@@ -83,16 +83,13 @@ const chipsIn = (row: Element | null | undefined) =>
   row ? [...row.querySelectorAll<HTMLElement>('[data-chip]')] : [];
 
 /** Chooses the nth chip of a row (1–9), as the row shows them (Other kinds… has its own digits). */
-function pickNth(row: RowModel | undefined, n: number, moreOpen: boolean) {
+function pickNth(row: RowModel | undefined, code: string, moreOpen: boolean) {
   if (row?.kind !== 'chips') return;
+  // matchKey only returns formPick for Digit1–9 and Numpad1–9.
+  const n = Number(code.at(-1));
   const chip = visibleChips(row, moreOpen && row.more?.kind === 'more')[n - 1];
   if (chip) dispatchPass({ type: 'PICK', row: row.key, value: chip.value });
 }
-
-const digitOf = (e: KeyboardEvent) => {
-  const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
-  return m ? Number(m[1]) : undefined;
-};
 
 export function SarfPassCard({ view }: { view: View }) {
   const pass = usePass();
@@ -221,9 +218,8 @@ function PassCard({
       flushPass();
       const now = usePass.getState();
       if (def.id === 'formPick' && now.partId) {
-        const d = digitOf(e);
         const row = rowModels(view, now.partId).find((r) => r.key === now.row);
-        if (d) pickNth(row, d, false);
+        pickNth(row, e.code, false);
       } else if (def.id === 'formSkip') dispatchPass({ type: 'SKIP_WORD' });
       return;
     }
@@ -239,9 +235,8 @@ function PassCard({
         return;
       case 'formPick': {
         take();
-        const d = digitOf(e);
         const row = rows.find((r) => r.key === rowKey);
-        if (d && rowKey) pickNth(row, d, !!moreOpen[rowKey]);
+        if (rowKey) pickNth(row, e.code, !!moreOpen[rowKey]);
         return;
       }
       case 'formLeft':
@@ -280,8 +275,6 @@ function PassCard({
       case 'formPrevWord':
         take();
         dispatchPass({ type: 'PREV_WORD' });
-        return;
-      default:
         return;
     }
   };
@@ -498,11 +491,9 @@ function Card({
 
 /** The card's body: its height follows the rows (S4, `.m-grow`), and scrolls past the room. */
 function GrowBody({ children }: { children: ReactNode }) {
-  const inner = useRef<HTMLDivElement>(null);
   const [h, setH] = useState<number | null>(null);
   const [growing, setGrowing] = useState(false);
-  useLayoutEffect(() => {
-    const el = inner.current;
+  const measure = useCallback((el: HTMLDivElement | null) => {
     if (!el) return;
     setH(el.offsetHeight);
     if (typeof ResizeObserver === 'undefined') return;
@@ -519,7 +510,7 @@ function GrowBody({ children }: { children: ReactNode }) {
       onTransitionEnd={(e) => e.target === e.currentTarget && setGrowing(false)}
       onTransitionCancel={(e) => e.target === e.currentTarget && setGrowing(false)}
     >
-      <div ref={inner}>{children}</div>
+      <div ref={measure}>{children}</div>
     </div>
   );
 }

@@ -173,6 +173,22 @@ test('Undo from the next question restores the preceding picker and keeps the ba
   await expect(tile(p, 'ذَهَبْ')).toHaveAccessibleName('ذَهَبْ, فعل');
 });
 
+test('a click during the advance wins over the advance', async ({ page: p }) => {
+  await p.clock.install();
+  await tile(p, 'ذَهَبْ').click();
+  await type(p, 'ذَهَبْ', 'فعل').click();
+  await p.clock.pauseAt(Date.now() + 1000);
+  await skip(p).click();
+  await p.clock.runFor(120);
+  await expect(tile(p, 'ذَهَبْ')).toHaveAccessibleName('ذَهَبْ, فعل');
+  await expect(live(p)).toHaveCount(0);
+  await tile(p, 'مِنَ').click();
+  await expect(dialog(p, 'type', 'مِنَ')).toBeVisible();
+  await p.clock.runFor(400);
+  await expect(dialog(p, 'type', 'مِنَ')).toBeVisible();
+  await expect(dialog(p, 'type', 'تُ')).toHaveCount(0);
+});
+
 test('a root change that clears the old role can be undone', async ({ page: p }) => {
   await tile(p, 'ذَهَبْ').click();
   await type(p, 'ذَهَبْ', 'فعل').click();

@@ -110,8 +110,8 @@ export function nextUnlabelled(
 const clearLeftOut = (n: Node | undefined, id: Id): Op[] =>
   isLeftOut(n) ? [{ op: 'attr.set', target: { node: id }, attr: UNLABELLED }] : [];
 
-const batchOf = (label: string, ops: Op[]): Op | null =>
-  ops.length === 0 ? null : ops.length === 1 ? (ops[0] as Op) : { op: 'batch', label, ops };
+const batchOf = (label: string, ops: [Op, ...Op[]]): Op =>
+  ops.length === 1 ? ops[0] : { op: 'batch', label, ops };
 
 /**
  * Classify a part by its type. A part already in a subclass of that type keeps it. A first
@@ -121,7 +121,7 @@ export function setTypeOp(view: View, id: Id, type: WordType): Op | null {
   const p = partOf(view, id);
   if (!p) return null;
   if (p.type === type) return null;
-  const ops: Op[] = [{ op: 'class.set', nodeId: id, wordClass: TYPE_CLASS[type] }];
+  const ops: [Op, ...Op[]] = [{ op: 'class.set', nodeId: id, wordClass: TYPE_CLASS[type] }];
   // A new type makes the old role meaningless: it is cleared (as the editor always did).
   if (p.type && p.role && p.edge) ops.push({ op: 'role.set', edgeId: p.edge.id, role: null });
   // So are the facts the new type does not take (a verb's voice on a noun): one undo step brings
@@ -140,7 +140,7 @@ export function setTypeOp(view: View, id: Id, type: WordType): Op | null {
 export function setPartClassOp(view: View, id: Id, wordClass: TermId): Op | null {
   const p = partOf(view, id);
   if (!p || p.wordClass === wordClass) return null;
-  const ops: Op[] = [{ op: 'class.set', nodeId: id, wordClass }];
+  const ops: [Op, ...Op[]] = [{ op: 'class.set', nodeId: id, wordClass }];
   if (p.type && rootClass(wordClass) !== p.type && p.role && p.edge)
     ops.push({ op: 'role.set', edgeId: p.edge.id, role: null });
   for (const attr of staleAttrs({ wordClass, attrs: p.node.attrs }))
@@ -267,20 +267,13 @@ export function addImplicitOps(
   newId: () => Id,
 ): Op | null {
   const anchor = view.doc.nodes[anchorId];
-  const segmentId =
-    anchor?.kind === 'leaf'
-      ? anchor.segmentId
-      : anchor?.kind === 'implicit'
-        ? anchor.anchor?.segmentId
-        : undefined;
+  const inherited = anchor?.kind === 'implicit' ? anchor.anchor : undefined;
+  const segmentId = anchor?.kind === 'leaf' ? anchor.segmentId : inherited?.segmentId;
   if (!segmentId) return null;
   const holder = view.parentOf.get(anchorId);
   // Implied words share a written anchor. When adding beside one, inherit its surface position;
   // the insertion order in their group distinguishes the two at that same position.
-  const side =
-    anchor?.kind === 'implicit' && spec.side !== 'inside'
-      ? (anchor.anchor?.side ?? 'after')
-      : (spec.side ?? 'after');
+  const side = inherited && spec.side !== 'inside' ? inherited.side : (spec.side ?? 'after');
   const nid = newId();
   const ops: Op[] = [
     {
@@ -374,15 +367,18 @@ export function eraseOp(view: View, id: Id): Op | null {
 export function writtenWords(
   doc: AnalysisDoc,
 ): { wordIndex: number; text: string; segments: Segment[] }[] {
-  const byWord = new Map<number, Segment[]>();
-  for (const s of Object.values(doc.segments))
-    byWord.set(s.wordIndex, [...(byWord.get(s.wordIndex) ?? []), s]);
+  const byWord = new Map<number, [Segment, ...Segment[]]>();
+  for (const s of Object.values(doc.segments)) {
+    const word = byWord.get(s.wordIndex);
+    if (word) word.push(s);
+    else byWord.set(s.wordIndex, [s]);
+  }
   return [...byWord.entries()]
     .sort((a, b) => a[0] - b[0])
     .map(([wordIndex, segments]) => {
       segments.sort((a, b) => a.span.start - b.span.start);
-      const start = segments[0]?.span.start ?? 0;
-      const end = segments.at(-1)?.span.end ?? 0;
+      const start = segments[0].span.start;
+      const end = (segments.at(-1) as Segment).span.end;
       return { wordIndex, text: doc.source.text.slice(start, end), segments };
     });
 }

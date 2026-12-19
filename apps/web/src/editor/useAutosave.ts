@@ -1,62 +1,92 @@
 import { useQueryClient } from '@tanstack/react-query';
 import type { AnalysisDoc } from '@tarkeeb/core';
 import { useEffect } from 'react';
-import { api } from '../app/api.ts';
+import { create } from 'zustand';
+import { type Account, api } from '../app/api.ts';
+import { ME } from '../app/queryClient.ts';
 import { useDoc, useUi } from './store.ts';
 
 const DELAY_MS = 600;
 
-/** The open editor's "save now", while one is open. */
-let saveOpenEditor: (() => Promise<void>) | null = null;
+type Save = { doc: AnalysisDoc; done: Promise<void> };
+const useSaves = create<Map<string, Save>>(() => new Map());
+let flushOpenEditor: (() => void) | null = null;
 
-/**
- * Save an edit still waiting for its autosave, and wait for every save under way. Signing out
- * does this first, so the last edit isn't sent after the session has ended.
- */
-export function saveNow(): Promise<void> {
-  return saveOpenEditor?.() ?? Promise.resolve();
+/** A reopened editor must wait for the last response, not load an older cached history. */
+export function usePendingSave(sentenceId: string | undefined) {
+  return useSaves((saves) => sentenceId !== undefined && saves.has(sentenceId));
+}
+
+/** Pause and sign-out also wait for edits from editors that have already unmounted. */
+export async function saveNow() {
+  flushOpenEditor?.();
+  await Promise.all(Array.from(useSaves.getState().values(), (save) => save.done));
+}
+
+function beforeUnload(event: BeforeUnloadEvent) {
+  flushOpenEditor?.();
+  if (useSaves.getState().size) event.preventDefault();
+}
+
+function detachIfIdle() {
+  if (!flushOpenEditor && !useSaves.getState().size)
+    window.removeEventListener('beforeunload', beforeUnload);
+}
+
+function enqueue(sentenceId: string, doc: AnalysisDoc, send: () => Promise<void>) {
+  const previous = useSaves.getState().get(sentenceId);
+  if (previous?.doc === doc) return;
+  const save = previous ? previous.done.then(send) : send();
+  const done = save.finally(() => {
+    const saves = useSaves.getState();
+    if (saves.get(sentenceId)?.done !== done) return;
+    const next = new Map(saves);
+    next.delete(sentenceId);
+    useSaves.setState(next, true);
+    detachIfIdle();
+  });
+  useSaves.setState(new Map(useSaves.getState()).set(sentenceId, { doc, done }), true);
 }
 
 /** Save the analysis shortly after each edit, and once more when leaving the sentence. */
 export function useAutosave(sentenceId: string | null) {
   const qc = useQueryClient();
   useEffect(() => {
-    if (!sentenceId) return;
-    let saved: AnalysisDoc | null = useDoc.getState().doc;
+    const account = () => qc.getQueryData<{ user: Account | null }>(ME)?.user;
+    const owner = account();
+    if (!sentenceId || !owner) return;
+    let saved = useDoc.getState().doc;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let inFlight: Promise<void> = Promise.resolve();
 
     const flush = () => {
       clearTimeout(timer);
-      const { doc: graph, unsaved } = useDoc.getState();
-      if (!graph || (graph === saved && !unsaved.length)) return;
-      if (useDoc.getState().sentenceId !== sentenceId) return;
-      const sending = graph;
-      // The document and the new entries of its edit history (spec §13.1), in one request.
+      const { doc: sending, unsaved, sentenceId: open } = useDoc.getState();
+      if (!sending || (sending === saved && !unsaved.length) || open !== sentenceId) return;
       const log = [...unsaved];
       const { setSave } = useUi.getState();
       setSave({ state: 'saving' });
-      const save = api
-        .saveAnalysis(sentenceId, sending, log)
-        .then((res) => {
+      enqueue(sentenceId, sending, async () => {
+        if (account() !== owner) return;
+        try {
+          const res = await api.saveAnalysis(sentenceId, sending, log, owner.id);
+          if (account() !== owner) return;
           saved = sending;
           const last = log.at(-1);
-          if (last) useDoc.getState().markSaved(last.seq);
-          // A newer edit is waiting for its own save: leave the state to that one.
+          if (last && useDoc.getState().sentenceId === sentenceId)
+            useDoc.getState().markSaved(last.seq);
           if (useDoc.getState().doc === sending) setSave({ state: 'saved' });
           qc.setQueryData(['analysis', sentenceId], res);
           void qc.invalidateQueries({ queryKey: ['books'] });
           void qc.invalidateQueries({ queryKey: ['progress'] });
           void qc.invalidateQueries({ queryKey: ['role-usage'] });
-        })
-        .catch((e: Error) => setSave({ state: 'error', error: e.message }));
-      inFlight = Promise.all([inFlight, save]).then(() => undefined);
+        } catch (error) {
+          if (useDoc.getState().doc === sending)
+            setSave({ state: 'error', error: (error as Error).message });
+        }
+      });
     };
-    saveOpenEditor = () => {
-      flush();
-      return inFlight;
-    };
-
+    flushOpenEditor = flush;
+    window.addEventListener('beforeunload', beforeUnload);
     const unsubscribe = useDoc.subscribe((s, prev) => {
       if (s.doc !== prev.doc) {
         clearTimeout(timer);
@@ -64,12 +94,11 @@ export function useAutosave(sentenceId: string | null) {
         timer = setTimeout(flush, DELAY_MS);
       }
     });
-    window.addEventListener('beforeunload', flush);
     return () => {
-      saveOpenEditor = null;
+      flushOpenEditor = null;
       unsubscribe();
-      window.removeEventListener('beforeunload', flush);
       flush();
+      detachIfIdle();
     };
   }, [sentenceId, qc]);
 }

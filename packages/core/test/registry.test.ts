@@ -8,6 +8,7 @@ import { NARRATIVE_PROJECTION, NARRATIVE_TEMPLATES } from '../src/project/narrat
 import { SARF_PROJECTION, SARF_TEMPLATES } from '../src/project/sarf.ts';
 import type { Value } from '../src/registry/index.ts';
 import {
+  abstractGovernorOf,
   attributeOf,
   babOf,
   categoryOf,
@@ -15,10 +16,14 @@ import {
   declOf,
   facetOf,
   findValue,
+  labelOf,
+  lexgroupOf,
   particleOf,
   projectionOf,
   proseLabel,
   registry,
+  relationTypeOf,
+  searchTerms,
   slugOf,
   termKinds,
 } from '../src/registry/index.ts';
@@ -31,6 +36,15 @@ describe('grammar registry', () => {
     expect(() =>
       execFileSync(process.execPath, [script, '--check'], { stdio: 'pipe' }),
     ).not.toThrow();
+  });
+
+  it('distinguishes an abstract governor from missing selections and unknown terms', () => {
+    expect(abstractGovernorOf('abstract/ibtida')?.ar).toBe('الابتداء');
+    expect(abstractGovernorOf('abstract/unknown')).toBeUndefined();
+    expect(relationTypeOf(null)).toBeUndefined();
+    expect(declOf(undefined)).toBeUndefined();
+    expect(lexgroupOf(null)).toBeUndefined();
+    expect(labelOf(undefined)).toBe('');
   });
 
   it('has the spec v0.4 counts', () => {
@@ -220,6 +234,21 @@ describe('custom terms (spec §12 user overlays)', async () => {
     await import('../src/registry/index.ts');
   const { rolesOfferedBy } = await import('../src/advise/compat.ts');
   const before = registry.roles.length;
+
+  it('offers minimal overlays with default role metadata and searchable glosses', ({
+    onTestFinished,
+  }) => {
+    onTestFinished(() => applyOverlay([]));
+    applyOverlay([
+      { id: 'user/role/mawdu', kind: 'role', ar: 'موضوع', en: 'topic' },
+      { id: 'user/class/custom', kind: 'class', ar: 'خاص' },
+    ]);
+    const topic = roleOf('user/role/mawdu');
+    expect(topic).toMatchObject({ family: 'fam/umda', case: 'none', parents: [] });
+    expect(searchTerms(registry.roles, 'topic')).toContain(topic);
+    expect(classAncestry('user/class/custom')).toEqual(['user/class/custom']);
+    expect(termLabel('role/not_in_registry')).toBe('role/not_in_registry');
+  });
 
   it('merges roles, constructions and classes, and replaces them on the next call', () => {
     applyOverlay([

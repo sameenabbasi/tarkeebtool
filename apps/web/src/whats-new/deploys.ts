@@ -26,6 +26,17 @@ export interface Deploy {
 
 export const DEPLOYS: readonly Deploy[] = [
   {
+    id: '2026-12-19-2',
+    date: '2026-12-19',
+    title: 'Saving when you leave a sentence',
+    changes: [
+      {
+        kind: 'fixed',
+        text: 'If you reopen a sentence while your last edit is saving, the editor waits for that save before showing your work. Signing out also waits, so edits stay with the right account.',
+      },
+    ],
+  },
+  {
     id: '2026-12-19',
     date: '2026-12-19',
     title: 'Start with a word’s basic type',

@@ -1,5 +1,7 @@
 import ELK, { type ElkNode } from 'elkjs/lib/elk.bundled.js';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { caseColours, semantic } from '../src/colour/tokens.ts';
+import * as uses from '../src/grammar-graph/uses.ts';
 import {
   canFill,
   type ElkEngine,
@@ -367,5 +369,108 @@ describe('the focus view (focusGraph)', () => {
     const centre = x('centre')[0] as number;
     expect(Math.min(...x('used'))).toBeGreaterThan(centre);
     expect(Math.max(...x('fills'))).toBeLessThan(centre);
+  });
+});
+
+describe('answers and focus headings', () => {
+  it('distinguishes a direct, school-specific construction from one reached via a category', () => {
+    expect(canFill('role/fiil', 'cx/fiil_murakkab')).toMatchObject({
+      verdict: 'only',
+      paths: [['role/fiil', 'cx/fiil_murakkab']],
+      head: 'Only when the analysis follows Indo-Pakistani tarkib practice.',
+    });
+    expect(canFill('role/khabar_kada', 'cx/jumla_fiiliyya')).toMatchObject({
+      paths: [['role/khabar_kada', 'cat/jumla', 'cx/jumla_fiiliyya']],
+      head: 'Only when its head is a فعل مضارع.',
+    });
+    expect(canFill('role/majrur', 'cx/nass').verdict).toBe('no');
+  });
+
+  it('names the subclass that qualifies, or the only alternative on a rejection', () => {
+    expect(canFill('role/harf_jarr', 'class/harf')).toMatchObject({
+      verdict: 'some',
+      paths: [['role/harf_jarr', 'class/harf_jarr']],
+      head: 'Some kinds of حرف can: حرف جر.',
+    });
+    expect(canFill('role/harf_jarr', 'cat/ism')).toMatchObject({
+      verdict: 'no',
+      body: 'حرف جر is filled by حرف جر.',
+    });
+  });
+
+  it('mentions an excluded class on the category, but not on an unrelated subclass', () => {
+    expect(canFill('role/majrur', 'cat/ism').body).toContain('But not a ضمير منفصل');
+    expect(canFill('role/majrur', 'class/masdar')).toMatchObject({ verdict: 'yes', body: '' });
+  });
+
+  it.each([
+    ['role/harf_zaid', 'Used in 1 construction and any construction'],
+    ['role/harf_istidrak', 'Used in any clause · filled by 1 kind of filler · no case'],
+    ['cx/nass', 'Taken by no role · made of 7 roles · text'],
+    ['cx/murakkab_atfi', 'fills whatever its parts fill · made of 3 roles · phrase'],
+    ['cat/ism', 'filled by 11 constructions, 1 subcategory and 2 word classes'],
+    ['cat/mahki', 'filled by 1 construction · a kind of مفرد / اسم'],
+    ['class/ism', '23 subclasses · fills مفرد / اسم'],
+    ['class/damir_muttasil', 'fills مفرد / اسم · a kind of ضمير'],
+  ])('%s: summarises the links appropriate to its kind', (id, words) => {
+    expect(focusSummary(id)).toContain(words);
+  });
+
+  it('colours the construction’s slot by case, not the fillers it accepts', () => {
+    const { edges } = focusGraph('cx/jar_majrur');
+    expect(edges.find((e) => e.target === 'role/majrur')?.colour).toBe(caseColours.jarr.edge);
+    const role = focusGraph('role/majrur', closed);
+    expect(role.edges.find((e) => e.target === 'cat/ism')?.colour).toBe(semantic.linkNeutral);
+  });
+
+  it('labels the parts stand-in with the same explanation as the link and heading', () => {
+    const id = 'cx/murakkab_atfi';
+    const g = focusGraph(id);
+    const title = 'fills whatever its parts fill';
+    expect(g.nodes.find((n) => n.id === 'by_children')?.title).toBe(title);
+    expect(g.edges.find((e) => e.source === 'by_children')?.title).toBe(title);
+    expect(focusSummary(id)).toContain(title);
+  });
+
+  it('includes the registry definition under the summary when available', () => {
+    const id = 'role/mubtada';
+    expect(viewText({ kind: 'focus', id }).subtitle).toEqual([
+      focusSummary(id),
+      expect.stringContaining('Nominal at the head of a nominal predication'),
+    ]);
+  });
+
+  it('does not open unrelated toggles when a role is represented only by a via node', () => {
+    const path = [
+      'role/matuf_alayh',
+      'cat/ism',
+      'class/ism',
+      'class/damir',
+      'class/damir_muttasil',
+    ];
+    expect(focusReveal('class/damir_muttasil', path, closed)).toEqual(closed);
+  });
+
+  it('keeps the link target readable if the search index lacks its display name', () => {
+    const lookup = uses.graphTermOf;
+    const search = vi
+      .spyOn(uses, 'graphTermOf')
+      .mockImplementation((id) => (id === 'class/damir' ? undefined : lookup(id)));
+    try {
+      const g = focusGraph('class/damir_muttasil');
+      expect(g.edges.find((e) => e.target === 'class/damir')?.title).toBe(
+        'ضمير متصل is a kind of class/damir',
+      );
+    } finally {
+      search.mockRestore();
+    }
+  });
+
+  it('has no links or heading for an unknown term and refuses to draw it', () => {
+    const id = 'role/missing';
+    expect(usesOf(id)).toEqual({ usedIn: [], filledBy: [] });
+    expect(focusSummary(id)).toBe('');
+    expect(viewFile({ kind: 'focus', id })).toBe('focus/term-missing.svg');
+    expect(() => focusGraph(id)).toThrow(`Unknown term: ${id}`);
   });
 });

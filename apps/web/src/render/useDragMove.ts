@@ -135,7 +135,7 @@ export function useDragMove(
     const p = local(e);
     press.current = {
       id,
-      text: el.textContent?.trim() ?? '',
+      text: el.textContent.trim(),
       ...p,
       pointer: e.pointerId,
       finger,

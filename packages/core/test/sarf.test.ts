@@ -13,6 +13,7 @@ import {
   absentCells,
   allowsSign,
   appliesTo,
+  attributeGroups,
   attributesFor,
   babLabel,
   cellOf,
@@ -20,19 +21,25 @@ import {
   conjugate,
   conjugateForms,
   declensionOf,
+  entryDifferences,
   entryFactsErrors,
   entryOps,
   estimateFor,
   expectedSign,
+  factLabel,
+  isMutamakkin,
   isSubstitute,
   type ParadigmBases,
   paradigmOf,
+  paradigms,
   passRows,
+  ruledOut,
   SIGHA_OF,
   sighaCellOps,
   sighaCells,
   sighaPronoun,
   signSuggestion,
+  signsOf,
   staleAttrs,
   valuesFor,
 } from '../src/sarf/index.ts';
@@ -413,5 +420,183 @@ describe('the course’s conjugation tables', () => {
     expect(babLabel('bab/form_4', 'course')).toBe('(IV)');
     expect(babLabel('bab/form_4', 'school/tarkib')).toBe('باب الإفعال');
     expect(babLabel('bab/a_u')).toBe('نَصَرَ يَنْصُرُ');
+  });
+});
+
+describe('class-sensitive fields', () => {
+  it('lists the Inspector sections in teaching order and keeps a class of unknown ancestry in scope', () => {
+    expect(attributeGroups().map((g) => g.ar)).toEqual(['الإعراب', 'الصرف', 'المعجم']);
+    expect(isMutamakkin('class/unknown')).toBe(true);
+  });
+
+  it('expands lexical groups with their gloss when present, and gives no choices for free text', () => {
+    const group = attributeOf('attr/lexgroup');
+    const lemma = attributeOf('attr/lemma');
+    if (!group || !lemma) throw new Error('missing lexical fields');
+    const groups = valuesFor(group);
+    expect(groups).toContainEqual({ id: 'lex/kana', ar: 'الأفعال الناقصة' });
+    expect(groups).toContainEqual(
+      expect.objectContaining({ id: 'lex/asma_khamsa', en: 'the six nouns' }),
+    );
+    expect(valuesFor(lemma)).toEqual([]);
+  });
+
+  it('losing all children to class filtering drops headings but not selectable parents', () => {
+    const children = [{ id: 'jam', ar: 'جمع', applies_to: ['class/fiil'] }];
+    const attr = {
+      id: 'attr/number',
+      ar: 'العدد',
+      on: 'leaf' as const,
+      values: [
+        { id: 'group', ar: 'قسم', heading: true, children },
+        { id: 'plural', ar: 'جمع', children },
+      ],
+    };
+    expect(valuesFor(attr, 'class/ism')).toEqual([{ id: 'plural', ar: 'جمع', children: [] }]);
+  });
+
+  it('skips groups and does not offer subclass or conjugation-only fields on an implied frozen verb', () => {
+    const doc = newDoc('نعم');
+    doc.nodes.omitted = {
+      id: 'omitted',
+      kind: 'implicit',
+      implicitKind: 'mahdhuf',
+      wordClass: 'class/fiil_madi',
+      attrs: { 'attr/conjugability': 'jamid' },
+    };
+    doc.roots.push('omitted');
+    const view = makeView(doc);
+    expect(passRows(view, doc.roots[0] as string)).toEqual([]);
+    expect(
+      passRows(view, 'omitted').map((r) => (r.kind === 'class' ? 'class' : r.attr.id)),
+    ).toEqual(['attr/sigha', 'attr/voice']);
+  });
+});
+
+describe('word forms and their pronouns', () => {
+  it('separates a doubled letter before sukūn and takes no vowel when a cell omits its ending', () => {
+    const forms = conjugateForms(
+      { past: 'مَدَّ' },
+      { id: 'past', ar: 'الماضي', base: 'past', cells: [{ n: 13, ending: 'ْتُ' }, { n: 1 }] },
+    );
+    expect(forms).toEqual([
+      { n: 13, form: 'مَدَدْتُ' },
+      { n: 1, form: 'مَدّ' },
+    ]);
+  });
+
+  it('offers course tables in order but no table for an unknown form or paradigm', () => {
+    expect(
+      paradigms()
+        .map((p) => p.id)
+        .slice(0, 2),
+    ).toEqual(['past_active', 'past_passive']);
+    expect(babLabel('bab/other', 'course')).toBe('bab/other');
+    expect(conjugate('bab/other', 'amr')).toEqual([]);
+    expect(conjugate('bab/a_u', 'other')).toEqual([]);
+    expect(
+      conjugateForms({ past: '' }, { id: 'past', ar: 'الماضي', base: 'past', cells: [{ n: 1 }] }),
+    ).toEqual([]);
+  });
+
+  it('an implied object does not occupy the pronoun slot; choosing the same cell twice keeps one pronoun', () => {
+    const w = word('class/fiil_madi', {}, 'كتب');
+    let i = 0;
+    const makeId = () => `added${i++}`;
+    w.run(addImplicitOps(w.view(), w.id, { implicitKind: 'mahdhuf', text: 'الدرس' }, makeId));
+    const he = sighaCells()[0] ?? null;
+    w.run(sighaCellOps(w.view(), w.id, he, makeId));
+    const pronoun = sighaPronoun(w.view(), w.id);
+    expect(pronoun?.text).toBe('هُوَ');
+    w.run(sighaCellOps(w.view(), w.id, he, makeId));
+    expect(sighaPronoun(w.view(), w.id)).toEqual(pronoun);
+    expect(partsInOrder(w.view()).map((p) => p.text)).toEqual(['كتب', '(هُوَ)', '(الدرس)']);
+  });
+
+  it('anchors a pronoun even when the verb stands alone as a root', () => {
+    const w = word('class/fiil_madi', {}, 'كتب');
+    w.run({ op: 'reparent', nodeId: w.id, newParentId: null });
+    w.run(sighaCellOps(w.view(), w.id, sighaCells()[0] ?? null, () => 'pronoun'));
+    expect(sighaPronoun(w.view(), w.id)).toMatchObject({ text: 'هُوَ', anchor: { side: 'after' } });
+    expect(w.view().parentOf.has('pronoun')).toBe(false);
+  });
+});
+
+describe('sign suggestions require a supported state and a settled sign', () => {
+  it('a singular of unknown ṣarf is uncertain overall but certain for رفع', () => {
+    const w = word('class/ism', { 'attr/number': 'mufrad' });
+    expect(declensionOf(w.view(), w.id)?.certain).toBe(false);
+    expect(signSuggestion(w.view(), w.id)).toBeUndefined();
+    const setState = (value: string) =>
+      w.run({ op: 'attr.set', target: { node: w.id }, attr: 'attr/inflection_state', value });
+    setState('jarr');
+    expect(signSuggestion(w.view(), w.id)).toBeUndefined();
+    setState('rafa');
+    expect(signSuggestion(w.view(), w.id)).toEqual({ sign: 'damma' });
+    setState('jazm');
+    expect(signSuggestion(w.view(), w.id)).toBeUndefined();
+  });
+
+  it('checks recorded class constraints and ignores missing, built and non-word nodes', () => {
+    const w = word('class/ism', { 'attr/number': 'muthanna' });
+    const hit = declensionOf(w.view(), w.id);
+    if (!hit) throw new Error('expected dual');
+    expect(ruledOut(w.view(), 'missing', hit.decl)).toBe(true);
+    expect(signSuggestion(w.view(), 'missing')).toBeUndefined();
+    expect(declensionOf(w.view(), w.doc.roots[0] as string)).toBeUndefined();
+    const single = word('class/ism', { 'attr/number': 'mufrad' });
+    expect(ruledOut(single.view(), single.id, hit.decl)).toBe(true);
+    const built = word('class/ism', { 'attr/bina_marker': 'sukun', 'attr/number': 'muthanna' });
+    expect(declensionOf(built.view(), built.id)).toBeUndefined();
+    expect(signsOf({ id: 'decl/unlisted', ar: 'غير محدد' })).toEqual({ signs: {} });
+  });
+});
+
+describe('vocab entry comparison and labels', () => {
+  it('lists only conflicting, applicable facts already on both sides', () => {
+    const mine = {
+      'attr/root': ['ق', 'ر', 'أ'],
+      'attr/verb_form': 'bab/a_a',
+      'attr/transitivity': 'lazim',
+      'attr/voice': 'majhul',
+      'attr/lexgroup': 'lex/kana',
+    };
+    const entry = {
+      'attr/root': ['ق', 'ر', 'أ'],
+      'attr/verb_form': 'bab/a_i',
+      'attr/transitivity': 'mutaaddi_1',
+      'attr/voice': 'malum',
+      'attr/lexgroup': undefined,
+      'attr/conjugability': 'jamid',
+    };
+    expect(entryDifferences('class/fiil', mine, entry)).toEqual([
+      'attr/verb_form',
+      'attr/transitivity',
+    ]);
+    expect(entryDifferences('class/ism', mine, entry)).toEqual([]);
+  });
+
+  it('tolerates an unset fact but reports wrong scalar shape and unknown lexical groups', () => {
+    expect(
+      entryFactsErrors('fil', {
+        'attr/verb_form': undefined,
+        'attr/transitivity': ['lazim'],
+        'attr/lexgroup': 'lex/missing',
+      }),
+    ).toEqual([
+      'attr/transitivity: one value expected',
+      'attr/lexgroup: unknown lexical group lex/missing',
+    ]);
+  });
+
+  it('reads registered values in Arabic, preserving unfamiliar values verbatim', () => {
+    for (const [attr, value, label] of [
+      ['attr/verb_form', 'bab/a_u', 'نَصَرَ يَنْصُرُ'],
+      ['attr/lexgroup', 'lex/kana', 'الأفعال الناقصة'],
+      ['attr/gender', 'muannath', 'مؤنث'],
+    ] as const) {
+      expect(factLabel(attr, value)).toBe(label);
+      expect(factLabel(attr, 'other')).toBe('other');
+    }
   });
 });

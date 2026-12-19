@@ -37,6 +37,18 @@ describe('registry search', () => {
     expect(cxs(q)).toContain('cx/jar_majrur');
   });
 
+  it('indexes a single lexical group on an acceptance, ignoring unspecified groups', () => {
+    const pred = 'pred/filler_lexgroup';
+    const limited = {
+      id: 'role/limited',
+      ar: 'فعل',
+      accepts: [{ requires: [{ pred, lexgroup: 'lex/zanna' }] }],
+    };
+    const plain = { id: 'role/plain', ar: 'فعل', accepts: [{ requires: [{ pred }] }] };
+    expect(searchTerms([plain, limited], 'ظن وأخواتها')).toEqual([limited]);
+    expect(searchTerms([plain], 'فعل')).toEqual([plain]);
+  });
+
   it('finds the emphatic particle by the English query “emphasis”', () => {
     expect(rankTerms(registry.classes, 'emphasis')[0]).toMatchObject({
       term: { id: 'class/harf_tawkid' },

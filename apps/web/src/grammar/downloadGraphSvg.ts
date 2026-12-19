@@ -1,4 +1,5 @@
 import { type GraphLayout, type GraphView, graphSvg, viewFile } from '@tarkeeb/core';
+import { publicOrigin } from '../app/mobile.ts';
 import { embeddedAmiriCss } from '../render/fonts.ts';
 import { download } from '../ui/download.ts';
 import { layoutFor } from './layouts.ts';
@@ -17,9 +18,9 @@ export const svgFileName = (view: GraphView) => viewFile(view).split('/').pop() 
 
 export async function downloadGraphSvg(view: GraphView) {
   const [layout, fontCss] = await Promise.all([layoutFor(view), embeddedAmiriCss()]);
-  download(
+  await download(
     svgFileName(view),
-    graphSvgFile(view, layout, window.location.origin, fontCss),
+    graphSvgFile(view, layout, publicOrigin(), fontCss),
     'image/svg+xml',
   );
 }

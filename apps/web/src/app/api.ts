@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import type {
   AnalysisDoc,
   AnalysisStatus,
@@ -10,6 +11,7 @@ import type {
   VerbEntry,
 } from '@tarkeeb/core';
 import type { DiagramNotes, VocabMarks } from '../editor/store.ts';
+import { nativeRequest, type WriteMethod } from './mobile.ts';
 
 export interface BookSummary {
   id: string;
@@ -84,13 +86,21 @@ export function whenSignedOut(handler: () => void) {
   onSignedOut = handler;
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/api${path}`, {
-    ...init,
-    // A delete sent as the page closes (Remove with Undo) must still reach the server.
-    keepalive: init?.method === 'DELETE',
-    headers: init?.body ? { 'content-type': 'application/json' } : undefined,
-  });
+type Path = `/${string}`;
+
+async function request<T>(
+  path: Path,
+  init?: { method: WriteMethod; body: string | undefined },
+): Promise<T> {
+  const endpoint = `/api${path}` as const;
+  const res = Capacitor.isNativePlatform()
+    ? await nativeRequest(endpoint, init?.method, init?.body)
+    : await fetch(endpoint, {
+        ...init,
+        // A delete sent as the page closes (Remove with Undo) must still reach the server.
+        keepalive: init?.method === 'DELETE',
+        headers: init?.body ? { 'content-type': 'application/json' } : undefined,
+      });
   if (res.status === 401 && !path.startsWith('/auth/')) onSignedOut();
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as {
@@ -102,8 +112,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
 
-const get = <T>(path: string) => request<T>(path);
-const send = <T>(method: string, path: string, body?: unknown) =>
+const get = <T>(path: Path) => request<T>(path);
+const send = <T>(method: WriteMethod, path: Path, body?: unknown) =>
   request<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
 
 export type BankSlug = 'isms' | 'verbs' | 'particles';
@@ -166,8 +176,8 @@ export const api = {
   deleteTerm: (id: string) => send<null>('DELETE', `/terms/${id.slice('user/'.length)}`),
   /** Role id → how often it is used across the learner's saved analyses (gap G17). */
   roleUsage: () => get<Record<string, number>>('/analyses/role-usage'),
-  saveAnalysis: (sentenceId: string, doc: AnalysisDoc, log: LogEntry[] = []) =>
-    send<AnalysisResponse>('PUT', `/analyses/${sentenceId}`, { doc, log }),
+  saveAnalysis: (sentenceId: string, doc: AnalysisDoc, log: LogEntry[], ownerId: string) =>
+    send<AnalysisResponse>('PUT', `/analyses/${sentenceId}`, { doc, log, ownerId }),
 
   vocabCounts: () => get<Record<BankSlug, number>>('/vocab/counts'),
   vocab: <B extends BankSlug>(bank: B) => get<VocabRecord<B>[]>(`/vocab/${bank}`),

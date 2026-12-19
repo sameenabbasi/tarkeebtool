@@ -24,13 +24,14 @@ function Label({
   ar,
   quiet,
 }: {
-  htmlFor?: string;
+  htmlFor: string;
   children: ReactNode;
   ar?: string;
   quiet?: boolean;
 }) {
-  const body = (
-    <>
+  const cls = `${styles.label} ${quiet ? styles.labelQuiet : ''}`;
+  return (
+    <label htmlFor={htmlFor} className={cls}>
       {children}
       {ar && (
         <>
@@ -40,15 +41,7 @@ function Label({
           </span>
         </>
       )}
-    </>
-  );
-  const cls = `${styles.label} ${quiet ? styles.labelQuiet : ''}`;
-  return htmlFor ? (
-    <label htmlFor={htmlFor} className={cls}>
-      {body}
     </label>
-  ) : (
-    <span className={cls}>{body}</span>
   );
 }
 

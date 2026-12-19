@@ -2,6 +2,7 @@ import {
   alsoAllowedIn,
   arLabel,
   attributeGroups,
+  type Construction,
   canFill,
   constructionLines,
   constructionOf,
@@ -206,13 +207,14 @@ function Grammar({ view }: { view: GraphView }) {
   const askRef = useRef<HTMLInputElement>(null);
   /** The Ṣarf view's open verb form (its principal parts beside the canvas, a sheet on a phone). */
   const [bab, setBab] = useState<string | null>(null);
-  const babShown = useLinger(view.kind === 'sarf' ? bab : null, DUR.fast);
+  const chosen = view.kind === 'sarf' ? bab : null;
+  const babShown = useLinger(chosen, DUR.fast);
 
   // ---- the focus view: its term, its question and answer, what it has open
   const focusId = view.kind === 'focus' ? view.id : null;
-  const centre = focusId ? (graphTermOf(focusId) ?? null) : null;
+  const centre = focusId ? graphTermOf(focusId) : undefined;
   const askedId = focusId ? askedOf(location.search, focusId) : null;
-  const asked = askedId ? (graphTermOf(askedId) ?? null) : null;
+  const asked = askedId ? graphTermOf(askedId) : undefined;
   const answer = useMemo(
     () => (focusId && askedId ? canFill(focusId, askedId) : null),
     [focusId, askedId],
@@ -300,7 +302,7 @@ function Grammar({ view }: { view: GraphView }) {
     };
   }, [key, oKey, version]);
 
-  // ---- the map's own open state (the focus view never touches it)
+  // ---- toggles: only the map's open state is saved between visits
   const change = useCallback((next: Open, m: Partial<GraphTarget> & { refit?: boolean }) => {
     motion.current = m;
     saveOpen(next);
@@ -308,21 +310,17 @@ function Grammar({ view }: { view: GraphView }) {
   }, []);
 
   const toggle = useCallback(
-    (kind: 'family' | 'class', id: string, anchor: string) => {
-      const isOpen = (kind === 'family' ? open.families : open.classes).has(id);
-      change(flip(open, kind, id), { anchor, grow: !isOpen, shrink: isOpen, hold: true });
-    },
-    [open, change],
-  );
-
-  const toggleFocus = useCallback(
     (kind: 'family' | 'class' | 'cat', id: string, anchor: string) => {
-      if (!focusId) return;
-      const isOpen = isOpenIn(focusOpen, kind, id);
-      motion.current = { anchor, grow: !isOpen, shrink: isOpen, hold: true };
-      setStored({ id: focusId, path: pathKey, open: flipFocus(focusOpen, kind, id) });
+      if (focusId) {
+        const isOpen = isOpenIn(focusOpen, kind, id);
+        motion.current = { anchor, grow: !isOpen, shrink: isOpen, hold: true };
+        setStored({ id: focusId, path: pathKey, open: flipFocus(focusOpen, kind, id) });
+      } else if (kind !== 'cat') {
+        const isOpen = (kind === 'family' ? open.families : open.classes).has(id);
+        change(flip(open, kind, id), { anchor, grow: !isOpen, shrink: isOpen, hold: true });
+      }
     },
-    [focusId, focusOpen, pathKey],
+    [focusId, focusOpen, pathKey, open, change],
   );
 
   // ---- entering, walking and leaving the focus view
@@ -370,15 +368,10 @@ function Grammar({ view }: { view: GraphView }) {
 
   const onActivate = useCallback(
     (g: GNode) => {
+      if (g.toggle) return toggle(g.toggle.kind, g.toggle.id, g.key);
       if (view.kind === 'focus') {
-        // In a term's links a click walks; a toggle opens or closes in place.
-        if (g.toggle) return toggleFocus(g.toggle.kind, g.toggle.id, g.key);
         const t = termOfNode(g);
         if (t) showLinksNow.current(t, g.key, nodeFocused());
-        return;
-      }
-      if (g.toggle) {
-        if (g.toggle.kind !== 'cat') toggle(g.toggle.kind, g.toggle.id, g.key);
         return;
       }
       // The Ṣarf view: a verb form opens or closes its principal parts; a word class its links.
@@ -396,13 +389,9 @@ function Grammar({ view }: { view: GraphView }) {
         navigate(viewPath(g.to), { state: base });
       }
     },
-    [view.kind, key, navigate, base, toggle, toggleFocus],
+    [view.kind, key, navigate, base, toggle],
   );
-  const onCloseFamily = useCallback(
-    (id: string) =>
-      view.kind === 'focus' ? toggleFocus('family', id, id) : toggle('family', id, id),
-    [view.kind, toggle, toggleFocus],
-  );
+  const onCloseFamily = useCallback((id: string) => toggle('family', id, id), [toggle]);
   const onIntent = useCallback(
     (g: GNode) => {
       if (view.kind === 'focus') {
@@ -631,7 +620,7 @@ function Grammar({ view }: { view: GraphView }) {
           status={status}
           path={path}
           asked={askedId}
-          chosen={babShown.state === 'enter' ? (babShown.value ?? null) : null}
+          chosen={chosen}
           aside={
             babShown.value && (
               // The model verb's conjugation tables (HANDOFF-sarf §8c), the vocab bank's own.
@@ -645,8 +634,8 @@ function Grammar({ view }: { view: GraphView }) {
           }
           search={
             <GraphSearch
-              centre={centre}
-              asked={asked}
+              centre={centre ?? null}
+              asked={asked ?? null}
               answer={answer}
               inputRef={searchRef}
               askRef={askRef}
@@ -663,7 +652,7 @@ function Grammar({ view }: { view: GraphView }) {
       <p className="visually-hidden" role="status">
         {live}
       </p>
-      {cx && <AlsoAllowed id={cx.id} />}
+      {cx && <AlsoAllowed cx={cx} />}
     </AppearProvider>
   );
 }
@@ -785,9 +774,7 @@ function SarfTitles() {
 }
 
 /** Roles any clause (or any construction) may take, which the construction's own view leaves out. */
-function AlsoAllowed({ id }: { id: string }) {
-  const cx = constructionOf(id);
-  if (!cx) return null;
+function AlsoAllowed({ cx }: { cx: Construction }) {
   const roles = alsoAllowedIn(cx);
   if (!roles.length) return null;
   const where = cx.kind === 'clause' ? 'any clause or any construction' : 'any construction';

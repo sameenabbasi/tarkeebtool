@@ -129,8 +129,7 @@ const isPlace = (p: Position | undefined): p is Exclude<Position, 'none'> =>
   p !== undefined && p !== 'none';
 
 /** Is a sign a vowel, a letter or a deletion (attr/irab_sign `form`)? */
-const signForm = (sign: string | undefined) =>
-  sign ? findValue(attributeOf('attr/irab_sign')?.values, sign)?.form : undefined;
+const signForm = (sign: string) => findValue(attributeOf('attr/irab_sign')?.values, sign)?.form;
 
 export function irab(
   doc: AnalysisDoc,
@@ -143,7 +142,7 @@ export function irab(
   const niyaba = style.niyaba ?? 'vowel';
 
   const inPlace = (p: Exclude<Position, 'none'>) =>
-    s.t('in_place', { position: attrLabel('attr/position', p) ?? p });
+    s.t('in_place', { position: attrLabel('attr/position', p) });
 
   const quals = (c: ViewChild | undefined) =>
     c?.qualifiers.length
@@ -151,12 +150,10 @@ export function irab(
       : '';
 
   /** A word in its own form, for quoting inside another line. */
-  const wordText = (n: Node) =>
+  const wordText = (n: WordFacts['node']) =>
     n.kind === 'leaf'
       ? segmentWord(doc, doc.segments[n.segmentId] as Segment)
-      : n.kind === 'implicit'
-        ? (n.text ?? s.t('no_text'))
-        : '';
+      : (n.text ?? s.t('no_text'));
 
   /** A group as written, cut to its first words when it is long. */
   const extent = (n: Node) => {
@@ -170,7 +167,7 @@ export function irab(
 
   const quoted = (id: Id) => {
     const n = view.resolve(id);
-    return n.kind === 'composition' ? extent(n) : wordText(n);
+    return n.kind === 'leaf' || n.kind === 'implicit' ? wordText(n) : extent(n);
   };
 
   /** A value of an attribute as the projection says it, without a menu's bracketed note. */
@@ -285,9 +282,9 @@ export function irab(
    * bare, and the advisory notes it.
    */
   const standsFor = (state: State, sign: string) => {
-    if (niyaba === 'never' || !isSubstitute(state, sign)) return undefined;
-    if (!registry.declensions.some((d) => allowsSign(d, state, sign))) return undefined;
     const original = originalSign(state);
+    if (niyaba === 'never' || !original || sign === original) return undefined;
+    if (!registry.declensions.some((d) => allowsSign(d, state, sign))) return undefined;
     if (niyaba === 'vowel' && (signForm(sign) !== 'vowel' || signForm(original) !== 'vowel'))
       return undefined;
     return attrLabel('attr/irab_sign', original);
@@ -538,9 +535,8 @@ export function irab(
   };
 
   /** A جار ومجرور, مصدر مؤول or other headless phrase: what it attaches to, or its place and role. */
-  const phraseLine = (g: GroupFacts, c: ViewChild): IrabLine => {
+  const phraseLine = (g: GroupFacts, c: ViewChild, cx: TermId): IrabLine => {
     const n = g.node;
-    const cx = n.construction ?? '';
     const lead =
       s.word('lead', cx) ??
       (g.category ? s.word('lead', g.category) : undefined) ??
@@ -564,7 +560,7 @@ export function irab(
     g.carried &&
     g.node.construction &&
     (g.carried.role || g.attach || g.node.facets?.['facet/structure'])
-      ? [{ g, c: g.carried, order }]
+      ? [{ g, c: g.carried, cx: g.node.construction, order }]
       : [],
   );
   const phrases = own.filter((x) => x.g.category !== 'cat/jumla');
@@ -579,7 +575,7 @@ export function irab(
     ...facts.words
       .filter((w) => !w.inside)
       .map((w) => ({ at: w.index, depth: 0, line: wordLine(w) })),
-    ...phrases.map((x, i) => ({ at: x.g.last, depth: 1 + i, line: phraseLine(x.g, x.c) })),
+    ...phrases.map((x, i) => ({ at: x.g.last, depth: 1 + i, line: phraseLine(x.g, x.c, x.cx) })),
   ].sort((x, y) => x.at - y.at || x.depth - y.depth);
 
   // The other ways of analysing a part, one note per choice met in this view.

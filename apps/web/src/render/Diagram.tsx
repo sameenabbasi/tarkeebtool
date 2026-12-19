@@ -396,6 +396,11 @@ function DiagramScene({
     const i = bracketIndex.get(id);
     return i === undefined ? '0px' : `var(${shiftVar(i)}, 0px)`;
   };
+  // A drop to a group follows its sliding label. Drops to words stay fixed.
+  const dropStyle = (id: Id) => {
+    const dx = shift(id);
+    return dx === '0px' ? undefined : { transform: `translateX(${dx})` };
+  };
   // In the overview a tap goes back to full size at that word, the cursor with it. A long sentence's
   // words are a few pixels wide there, so a tap between them takes the word nearest across.
   const onZoomedClick = (e: ReactMouseEvent) => {
@@ -536,12 +541,7 @@ function DiagramScene({
                     x2={d.x}
                     y1={d.y1 + 4}
                     y2={d.y2}
-                    // A drop to a group meets its labels, wherever they slid to (3d).
-                    style={
-                      bracketIndex.has(d.nodeId)
-                        ? { transform: `translateX(${shift(d.nodeId)})` }
-                        : undefined
-                    }
+                    style={dropStyle(d.nodeId)}
                   />
                 ))}
               </Appear>

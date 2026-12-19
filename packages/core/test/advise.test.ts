@@ -8,6 +8,7 @@ import { allSelections, makeView } from '../src/model/view.ts';
 import { groupOp, partsInOrder, setRoleOp } from '../src/ops/edit.ts';
 import { applyOp, type Op } from '../src/ops/ops.ts';
 import { exampleNames, loadExample } from './examples.ts';
+import { pair } from './model-fixtures.ts';
 
 /** A small analysis built through ops, as the editor builds one (integrity after every step). */
 function analysis(text: string) {
@@ -696,5 +697,115 @@ describe('the eight spec examples', () => {
       for (const select of allSelections(doc))
         expect(advisories(doc, { select }).filter((a) => fresh.test(a.rule))).toEqual([]);
     }
+  });
+});
+
+describe('word checks when only some facts are known', () => {
+  it('reports the first invalid member of a list and leaves derived attributes alone', () => {
+    const e = analysis('قَامَ');
+    e.word(0, 'class/fiil_madi', {
+      'attr/lexgroup': ['lex/kana', 'lex/unknown', 'lex/another'],
+      'attr/sigha': '1',
+    });
+    expect(e.advise().map((a) => a.message)).toEqual([
+      '«lex/unknown» is not a المجموعة المعجمية the registry knows.',
+    ]);
+  });
+
+  it('uses the recorded sign before a declension with both letter and vowel signs', () => {
+    const e = analysis('أَبُو');
+    const id = e.word(0, 'class/ism', {
+      'attr/number': 'mufrad',
+      'attr/lexgroup': 'lex/asma_khamsa',
+      'attr/inflection_state': 'rafa',
+      'attr/ending': 'sahih',
+      'attr/inflection_kind': 'muqaddar',
+    });
+    const ending = () => e.advise('attr/inflection_kind#ending');
+    expect(ending()).toEqual([]);
+    e.set(id, 'attr/irab_sign', 'waw');
+    expect(ending()).toEqual([]);
+    e.set(id, 'attr/irab_sign', 'damma');
+    expect(ending()).toMatchObject([{ severity: 'warn', target: { node: id } }]);
+    e.set(id, 'attr/irab_sign', 'unknown');
+    expect(ending()).toEqual([]);
+    expect(e.advise('attr/irab_sign#declension')[0]?.message).toContain('الواو or الضمة');
+    // A noun has no jazm row. A stray state is not evidence for a conflicting sign.
+    e.set(id, 'attr/inflection_state', 'jazm');
+    expect(e.advise('attr/irab_sign#declension')).toEqual([]);
+  });
+
+  it('does not infer the ending from a reason shared by several endings', () => {
+    const e = analysis('القَاضِي');
+    e.word(0, 'class/ism', {
+      'attr/inflection_state': 'rafa',
+      'attr/irab_sign': 'damma',
+      'attr/inflection_kind': 'muqaddar',
+      'attr/taqdir_reason': 'thiqal',
+    });
+    expect(e.advise('attr/inflection_kind')).toEqual([]);
+  });
+});
+
+describe('agreement with incomplete or overridden facts', () => {
+  it('compares a built word by position, not when the position is none or unknown', () => {
+    const { doc, sentence, first, second, firstEdge, secondEdge } = pair('هذا الكريم');
+    sentence.construction = 'cx/murakkab_tawsifi';
+    firstEdge.role = 'role/manut';
+    first.wordClass = 'class/ism_ishara';
+    first.attrs = { 'attr/irab_status': 'mabni' };
+    secondEdge.role = 'role/naat';
+    second.wordClass = 'class/sifa_mushabbaha';
+    second.attrs = { 'attr/inflection_state': 'nasb' };
+    const checks = () => advisories(doc).filter((a) => a.rule === 'role/naat#agree:case');
+    expect(checks()).toEqual([]);
+    firstEdge.position = 'none';
+    expect(checks()).toEqual([]);
+    firstEdge.position = 'rafa';
+    expect(checks()).toMatchObject([
+      { target: { edge: secondEdge.id }, message: expect.stringContaining('رفع, this one نصب') },
+    ]);
+  });
+
+  it('uses recorded derivation in preference to the predicate class, and needs a subject', () => {
+    const { doc, sentence, first, second, firstEdge, secondEdge } = pair('الطالبان مجتهد');
+    sentence.construction = 'cx/jumla_ismiyya';
+    first.wordClass = 'class/ism';
+    first.attrs = { 'attr/number': 'muthanna' };
+    secondEdge.role = 'role/khabar';
+    second.wordClass = 'class/ism_fail';
+    second.attrs = { 'attr/number': 'mufrad' };
+    const checks = () => advisories(doc).filter((a) => a.rule === 'role/khabar#agree:number');
+    expect(checks()).toEqual([]);
+    firstEdge.role = 'role/mubtada';
+    expect(checks()).toHaveLength(1);
+    second.attrs['attr/derivation'] = 'jamid';
+    expect(checks()).toEqual([]);
+  });
+
+  it('needs a visible verb before a locatable subject to compare their numbers', () => {
+    const { doc, sentence, first, second, firstEdge, secondEdge } = pair('قاموا الرجال');
+    sentence.construction = 'cx/jumla_fiiliyya';
+    firstEdge.role = 'role/fiil';
+    secondEdge.role = 'role/fail';
+    first.wordClass = 'class/fiil_madi';
+    first.attrs = { 'attr/number': 'jam' };
+    second.wordClass = 'class/ism';
+    second.attrs = { 'attr/number': 'jam_taksir' };
+    const checks = () => advisories(doc).filter((a) => a.rule === 'role/fiil#agree:number');
+    expect(checks()).toHaveLength(1);
+    const subject = doc.segments[second.segmentId];
+    if (!subject) throw new Error('missing subject segment');
+    delete doc.segments[second.segmentId];
+    expect(checks()).toEqual([]);
+    doc.segments[second.segmentId] = subject;
+    doc.nodes[first.id] = {
+      id: first.id,
+      kind: 'implicit',
+      implicitKind: 'mahdhuf',
+      attrs: first.attrs,
+      wordClass: first.wordClass,
+    };
+    expect(checks()).toEqual([]);
   });
 });

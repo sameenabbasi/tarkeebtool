@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { advisories } from '../src/advise/advisories.ts';
-import { clauseFunctionOf, isDiscontinuous, positionOf } from '../src/model/derive.ts';
+import {
+  clauseFunctionOf,
+  complexityOf,
+  isDiscontinuous,
+  positionOf,
+} from '../src/model/derive.ts';
 import { checkSchema } from '../src/model/doc.ts';
 import { checkIntegrity } from '../src/model/integrity.ts';
 import { allSelections, makeView } from '../src/model/view.ts';
 import { exampleNames, exampleText, loadExample } from './examples.ts';
+import { graph, group } from './model-fixtures.ts';
 
 describe('the eight spec examples', () => {
   for (const name of exampleNames) {
@@ -114,5 +120,51 @@ describe('integrity catches broken data', () => {
     const d = base() as unknown as Record<string, unknown>;
     d.extra = 1;
     expect(checkIntegrity(d as never).map((i) => i.code)).toEqual(['I8']);
+  });
+});
+
+describe('clause functions inside a coordination', () => {
+  const clause = (id: string) => group(id, 'cx/jumla_ismiyya');
+
+  it('needs a head, and distinguishes a single word from a clause', () => {
+    const coord = group('coord', 'cx/murakkab_atfi', ['follower', 'role/matuf']);
+    const doc = graph(coord, clause('follower'));
+    expect(clauseFunctionOf(makeView(doc), 'follower')).toBeUndefined();
+    doc.nodes.head = { id: 'head', kind: 'implicit', implicitKind: 'mahdhuf' };
+    coord.children.unshift({ id: 'head-edge', childId: 'head', role: 'role/matuf_alayh' });
+    expect(clauseFunctionOf(makeView(doc), 'follower')).toBe('tabia_li_mufrad');
+  });
+
+  it('falls back to the position of the group only when known', () => {
+    const wrapper = group('wrapper', null, ['coord', null]);
+    const coord = group(
+      'coord',
+      'cx/murakkab_atfi',
+      ['head', 'role/matuf_alayh'],
+      ['follower', 'role/matuf'],
+    );
+    const doc = graph(wrapper, coord, clause('head'), clause('follower'));
+    const fn = () => clauseFunctionOf(makeView(doc), 'follower');
+    expect(fn()).toBeUndefined();
+    const [edge] = wrapper.children;
+    if (!edge) throw new Error('missing coordination');
+    edge.position = 'rafa';
+    expect(fn()).toBe('tabia_li_jumla_dhat_mahall');
+    edge.position = 'none';
+    expect(fn()).toBe('tabia_li_ma_la_mahall');
+  });
+
+  it('a khabar clause with a clause as its own khabar is both كبرى and صغرى', () => {
+    const outer = group('outer', 'cx/jumla_ismiyya', ['middle', 'role/khabar']);
+    const middle = group('middle', 'cx/jumla_ismiyya', ['inner', 'role/khabar']);
+    const inner = clause('inner');
+    const root = group('root', 'cx/nass', ['outer', 'role/jumla_ibtidaiyya']);
+    const view = makeView(graph(root, outer, middle, inner));
+    expect([root, outer, middle, inner].map((n) => complexityOf(view, n))).toEqual([
+      undefined,
+      'kubra',
+      'kubra_wa_sughra',
+      'sughra',
+    ]);
   });
 });

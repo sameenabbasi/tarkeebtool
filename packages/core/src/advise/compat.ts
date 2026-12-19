@@ -39,7 +39,7 @@ export function headClass(view: View, n: Node): string | undefined {
 /** External categories a filler yields (with their ancestors): categories.yaml. */
 export function fillerCategories(view: View, n: Node): Set<string> {
   const out = new Set<string>();
-  const add = (cat: string | undefined) => {
+  const add = (cat: string | null | undefined) => {
     let c = cat ? categoryOf(cat) : undefined;
     while (c && !out.has(c.id)) {
       out.add(c.id);
@@ -61,7 +61,7 @@ export function fillerCategories(view: View, n: Node): Set<string> {
         if (c.role === cx.head || !cx.head)
           for (const x of fillerCategories(view, c.node)) out.add(x);
       }
-    } else if (cx?.category) add(cx.category);
+    } else add(cx?.category);
   }
   return out;
 }

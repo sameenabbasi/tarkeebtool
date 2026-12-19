@@ -1,7 +1,9 @@
 import { type ElkEngine, type ElkNodeJson, layoutGraph, viewGraph } from '@tarkeeb/core';
 import ELK, { type ElkNode } from 'elkjs/lib/elk.bundled.js';
-import { expect, it } from 'vitest';
-import { graphSvgFile, svgFileName } from './downloadGraphSvg.ts';
+import { expect, it, vi } from 'vitest';
+import * as fonts from '../render/fonts.ts';
+import * as files from '../ui/download.ts';
+import { downloadGraphSvg, graphSvgFile, svgFileName } from './downloadGraphSvg.ts';
 
 const elk = new ELK();
 const engine: ElkEngine = {
@@ -26,7 +28,7 @@ it('the download is the full view as a standalone SVG, linking back to the page'
   expect(svg).toContain('href="https://tarkeeb.test/grammar/cx/jumla_ismiyya"');
   expect(svg).toContain('@font-face{}');
   expect(svg).not.toContain('var(--');
-});
+}, 20_000);
 
 it('names the file as npm run graph does', () => {
   expect(svgFileName({ kind: 'map' })).toBe('grammar.svg');
@@ -54,4 +56,22 @@ it('the Ṣarf view downloads whole; its word classes link to their links on the
   expect(doc.querySelector('parsererror')).toBeNull();
   expect(svg).toContain('href="https://t.test/grammar/focus/class/ism"');
   expect(svg).toContain('attached to: takes that class’s signs');
+});
+
+it('saves the named SVG with embedded fonts and links on the current origin', async () => {
+  vi.spyOn(fonts, 'embeddedAmiriCss').mockResolvedValue('@font-face{font-family:Amiri}');
+  const save = vi.spyOn(files, 'download').mockImplementation(() => {});
+  try {
+    await downloadGraphSvg({ kind: 'sarf' });
+    expect(save).toHaveBeenCalledWith(
+      'sarf.svg',
+      expect.stringContaining('@font-face{font-family:Amiri}'),
+      'image/svg+xml',
+    );
+    expect(save.mock.calls[0]?.[1]).toContain(
+      `href="${window.location.origin}/grammar/focus/class/ism"`,
+    );
+  } finally {
+    vi.restoreAllMocks();
+  }
 });

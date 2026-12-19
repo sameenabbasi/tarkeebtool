@@ -138,8 +138,12 @@ export function analysisRoutes(db: Database) {
         const { sentenceId } = c.req.valid('param');
         const me = c.get('user').id;
         const raw = await c.req.json().catch(() => null);
-        // Either the document itself, or { doc, log } with the new entries of its edit history.
+        // Older clients send a bare document or { doc, log }. An owner is a precondition,
+        // never the identity to write as: another tab may have changed the session.
         const envelope = raw && typeof raw === 'object' && 'doc' in raw;
+        if (envelope && 'ownerId' in raw && raw.ownerId !== me) {
+          return c.json({ error: 'Account changed. Reload before editing.' }, 409);
+        }
         const body = envelope ? (raw as { doc: unknown }).doc : raw;
         const log = Log.safeParse(envelope ? ((raw as { log?: unknown }).log ?? []) : []);
         if (!log.success) {

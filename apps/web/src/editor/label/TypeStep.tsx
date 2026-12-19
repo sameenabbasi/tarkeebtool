@@ -33,13 +33,12 @@ export function TypeStep({
       onKeyDown={(e) => {
         if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.nativeEvent.isComposing)
           return;
-        const digit = /^(?:Digit|Numpad)([123])$/.exec(e.code);
-        if (digit && !e.shiftKey) {
+        const wordType = ROOT_TYPES.find(
+          (_, i) => e.code === `Digit${i + 1}` || e.code === `Numpad${i + 1}`,
+        );
+        if (wordType && !e.shiftKey) {
           e.preventDefault();
-          if (!e.repeat) {
-            const wordType = ROOT_TYPES[Number(digit[1]) - 1];
-            if (wordType) dispatch({ type: 'PICK_TYPE', wordType });
-          }
+          if (!e.repeat) dispatch({ type: 'PICK_TYPE', wordType });
         } else if (!reviewing && e.code === 'KeyS' && canSplitPart(part)) {
           e.preventDefault();
           dispatch({ type: 'SPLIT' });

@@ -33,7 +33,14 @@ import {
   roleNode,
   STRUCT,
 } from './model.ts';
-import { categoryHolds, graphTermOf, holdsWords, type UseLink, usesOf } from './uses.ts';
+import {
+  BY_CHILDREN_NOTE,
+  categoryHolds,
+  graphTermOf,
+  holdsWords,
+  type UseLink,
+  usesOf,
+} from './uses.ts';
 
 /** Right-side roles fold into one node per family past this many. */
 export const FOLD_PAST = 8;
@@ -45,6 +52,8 @@ function termNode(term: string): GNode | undefined {
   const r = roleOf(term);
   return r ? roleNode(r) : fillerNode(term);
 }
+
+const termName = (id: string) => graphTermOf(id)?.ar ?? id;
 
 const PLACEHOLDER: Record<Exclude<Side, 'centre'>, string> = {
   used: 'Used in no construction',
@@ -103,9 +112,7 @@ export function focusGraph(id: string, open: MapOpen = {}): Graph {
   } else {
     const viaCat = (l: UseLink) => Boolean(l.via && categoryOf(l.via));
     const title = (l: UseLink) =>
-      [l.via ? `through ${graphTermOf(l.via)?.ar ?? l.via}` : '', l.note]
-        .filter(Boolean)
-        .join(': ');
+      [l.via ? `through ${termName(l.via)}` : '', l.note].filter(Boolean).join(': ');
     const direct = uses.usedIn.filter((l) => roleOf(l.id) && !viaCat(l));
     if (direct.length <= FOLD_PAST)
       for (const l of direct) edge(place(l.id, 'used'), id, l.line, NEUTRAL, title(l));
@@ -138,19 +145,19 @@ export function focusGraph(id: string, open: MapOpen = {}): Graph {
     for (const l of uses.usedIn)
       if (viaCat(l)) byVia.set(l.via as string, [...(byVia.get(l.via as string) ?? []), l]);
     for (const [cat, links] of byVia) {
-      const c = categoryOf(cat);
+      const ar = termName(cat);
       const nid = `via:${cat}`;
       const n = links.length;
       nodes.set(nid, {
         id: nid,
         key: nid,
         kind: 'cat',
-        ar: c?.ar ?? cat,
+        ar,
         en: `via ${catShort(cat)}`,
         sub: `${n} ${n === 1 ? 'role' : 'roles'}`,
         colour: 'none',
         dashed: true,
-        title: links.map((l) => graphTermOf(l.id)?.ar ?? l.id).join('، '),
+        title: links.map((l) => termName(l.id)).join('، '),
         side: 'used',
         term: cat,
       });
@@ -159,7 +166,7 @@ export function focusGraph(id: string, open: MapOpen = {}): Graph {
         id,
         term.kind === 'class' ? 'dotted' : 'solid',
         NEUTRAL,
-        `${n} ${n === 1 ? 'role takes' : 'roles take'} it through ${c?.ar ?? cat}`,
+        `${n} ${n === 1 ? 'role takes' : 'roles take'} it through ${ar}`,
       );
     }
     const parts = uses.usedIn.find((l) => l.id === 'by_children');
@@ -172,7 +179,7 @@ export function focusGraph(id: string, open: MapOpen = {}): Graph {
         en: 'whatever its parts fill',
         colour: 'none',
         dashed: true,
-        title: parts.note ?? '',
+        title: BY_CHILDREN_NOTE,
         side: 'used',
       });
       edge('by_children', id, parts.line, NEUTRAL, parts.note);
@@ -216,14 +223,13 @@ export function focusGraph(id: string, open: MapOpen = {}): Graph {
   };
 
   for (const l of uses.filledBy) {
-    if (term.kind === 'role') addFiller(l, id, NEUTRAL);
-    else if (term.kind === 'cx') {
-      const r = roleOf(l.id);
-      edge(id, place(l.id, 'fills'), l.line, r ? caseColours[roleCase(r)].edge : NEUTRAL, l.note);
+    if (term.kind === 'role' || term.kind === 'cx') {
+      const slot = term.kind === 'cx' ? roleOf(l.id) : undefined;
+      addFiller(l, id, slot ? caseColours[roleCase(slot)].edge : NEUTRAL);
     } else if (term.kind === 'cat') addFiller(l, id, STRUCT);
     else if (l.parent) {
       const nid = place(l.id, 'fills', 'a kind of');
-      edge(id, nid, 'solid', STRUCT, `${term.ar} is a kind of ${graphTermOf(l.id)?.ar ?? l.id}`);
+      edge(id, nid, 'solid', STRUCT, `${term.ar} is a kind of ${termName(l.id)}`);
     } else addClass(l.id, id, l.line, STRUCT);
   }
 
