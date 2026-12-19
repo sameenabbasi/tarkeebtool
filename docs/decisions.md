@@ -1816,22 +1816,10 @@ agent's own report in `docs/latin-search-REPORT.md`, which can be deleted once r
 
 ## Android and iOS (2026-12-18)
 
-- Both council members chose Capacitor 9 with the Vite build inside the app. The phone editor
-  already handles touch, Arabic shaping, SVG measurement, and the Grammar map's layout worker.
-  Expo or Flutter would require a second editor or a WebView inside another framework.
-  A home-screen web app lacks the two store projects. A hosted WebView would give remote code
-  access to native plugins. [Build and test the apps](mobile-app.md).
-- Keep the server's cookie policy. A native plugin sends requests only to the production HTTPS
-  API and never returns headers. Android uses OkHttp 5 and private preferences. iOS uses
-  URLSession and the device Keychain. Browser requests still use same-origin fetch.
-- Send queued edits in order and flush on pause. Sign-out waits for saves from earlier screens,
-  and reopening a sentence waits for its latest history. A save sends the learner's ID as a
-  precondition, never as authorization. If another tab changes the session, reject the write
-  rather than overwrite the new learner's work.
-- Export through the system share sheet instead of a browser download.
-- Use Vitest V8 5 to require all four coverage metrics per file. Check the reports against
-  tracked source paths so an unimported module cannot disappear. The Python, shell, Android,
-  and iOS checks use their own coverage tools. [Verification log](mobile-decisions.tsv).
+- Use Capacitor 9 and OkHttp 5 to reuse the web editor and keep session cookies out of JavaScript.
+  [Mobile app guide and rationale](mobile-app.md).
+- 2026-12-19: Run mobile builds and tests on demand to avoid using native runners on every change.
+  Web and API deployments still run on pushes to `master`.
 
 ## Major versions at init (2026-11-20)
 

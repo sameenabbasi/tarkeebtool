@@ -1,10 +1,6 @@
 name: mobile
 
 on:
-  push:
-    branches: [mobile-app, master]
-  pull_request:
-    branches: [master]
   workflow_dispatch:
 
 permissions:
