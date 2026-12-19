@@ -4709,6 +4709,12 @@
    "id": "class/harf_tawkid",
    "parent": "class/harf",
    "ar": "حرف توكيد (لام التوكيد، نون التوكيد)",
+   "alt": [
+    {
+     "ar": "حرف توكيد",
+     "en": "emphasis"
+    }
+   ],
    "en": "emphatic particle",
    "qac": "EMPH"
   },

@@ -1,7 +1,8 @@
 import { applyOp, makeView, newDoc, partsInOrder, setRoleOp, setTypeOp } from '@tarkeeb/core';
 import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { examples } from '../app/examples.ts';
+import { useSettings } from '../app/settings.ts';
 import { SentenceCard } from './SentenceCard.tsx';
 
 const card = (doc: Parameters<typeof makeView>[0]) =>
@@ -18,12 +19,16 @@ const card = (doc: Parameters<typeof makeView>[0]) =>
   );
 
 describe('SentenceCard generated text', () => {
-  it('is hidden until something is labelled', () => {
+  afterEach(() => useSettings.setState({ generatedText: false }));
+
+  it('stays hidden until there is something to read, even when switched on', () => {
+    useSettings.setState({ generatedText: true });
     card(newDoc('ذَهَبْتُ مِنَ البَيْتِ'));
     expect(screen.queryByRole('region', { name: 'Generated text' })).toBeNull();
   });
 
-  it('lists only the parts that say something while the analysis is in progress', () => {
+  it('when enabled, lists only parts that have something to say', () => {
+    useSettings.setState({ generatedText: true });
     let doc = newDoc('ذَهَبْتُ مِنَ البَيْتِ');
     const first = partsInOrder(makeView(doc))[0]?.id as string;
     doc = applyOp(doc, setTypeOp(makeView(doc), first, 'fiil') as never).doc;
@@ -35,8 +40,9 @@ describe('SentenceCard generated text', () => {
     expect(items[0]?.textContent).toContain('ذَهَبْتُ:');
   });
 
-  it('shows a complete example as Complete', () => {
+  it('shows Complete without a reading panel by default', () => {
     card(examples.ex01 as NonNullable<typeof examples.ex01>);
     expect(screen.getByText('Complete')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Generated text' })).toBeNull();
   });
 });

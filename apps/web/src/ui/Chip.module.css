@@ -6,12 +6,22 @@
   white-space: nowrap;
 }
 
-.type {
-  height: var(--size-chip-sm);
-  border-radius: var(--radius-chip);
-  background: var(--fill-subtle);
-  color: var(--case-none-text);
+.type,
+.construction {
+  padding-block: var(--space-xs);
+  border: var(--border-thin) solid var(--structure-edge);
+  border-radius: var(--space-xs);
+  color: var(--structure-text);
   font: var(--ar-label);
+}
+
+.type {
+  background: var(--structure-fill);
+}
+
+.construction {
+  border-inline-width: var(--border-tile);
+  background: var(--surface-paper);
 }
 
 .role {
@@ -36,10 +46,8 @@
 .status {
   gap: var(--space-sm);
   height: var(--size-chip);
-  padding: 0 var(--space-md) 0 var(--space-sm);
-  border: var(--border-control) solid var(--border-default);
-  border-radius: var(--radius-panel);
-  background: var(--fill-subtle);
+  padding: 0;
+  color: var(--structure-text);
   font: var(--text-small);
   font-weight: 600;
 }

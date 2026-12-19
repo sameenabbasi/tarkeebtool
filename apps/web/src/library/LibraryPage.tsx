@@ -6,6 +6,7 @@ import { api, type BankSlug, type BookSummary } from '../app/api.ts';
 import shell from '../app/Shell.module.css';
 import { buttonClass } from '../ui/Button.tsx';
 import { Icon } from '../ui/Icon.tsx';
+import { PageHeader } from '../ui/PageHeader.tsx';
 import { DEPLOYS } from '../whats-new/deploys.ts';
 import { hasUnseen, seenId } from '../whats-new/seen.ts';
 import { AccountMenu } from './AccountMenu.tsx';
@@ -44,18 +45,18 @@ export function LibraryPage() {
 
   return (
     <div className="m-fade">
-      <header className={styles.bar}>
+      <PageHeader className={styles.bar} rowClassName={styles.barRow}>
         <span className={styles.brand}>
           <span lang="ar" className={styles.brandAr}>
             تركيب
           </span>
           <span className={styles.brandEn}>Tarkeeb</span>
         </span>
-        <div className={styles.tools}>
+        <nav aria-label="Library shortcuts" className={styles.tools}>
           <Link
             to="/whats-new"
             state={{ from: 'library' }}
-            className={buttonClass('toolbar', false, styles.barLink)}
+            className={buttonClass('secondary', false, styles.barLink)}
           >
             <Icon name="news" />
             What’s new
@@ -69,22 +70,28 @@ export function LibraryPage() {
           <Link
             to="/vocab/isms"
             state={{ from: 'library' }}
-            className={buttonClass('toolbar', false, styles.barLink)}
+            aria-label="Vocab bank"
+            className={buttonClass('secondary', false, styles.barLink)}
           >
             <Icon name="vocab" />
-            Vocab bank
+            <span>
+              Vocab<span className={styles.wideLabel}> bank</span>
+            </span>
           </Link>
           <Link
             to="/grammar"
             state={{ from: 'library' }}
-            className={buttonClass('toolbar', false, styles.barLink)}
+            aria-label="Grammar map"
+            className={buttonClass('secondary', false, styles.barLink)}
           >
             <Icon name="grammar" />
-            Grammar map
+            <span>
+              Grammar<span className={styles.wideLabel}> map</span>
+            </span>
           </Link>
-          <AccountMenu />
-        </div>
-      </header>
+        </nav>
+        <AccountMenu />
+      </PageHeader>
       <main className={`${shell.workspace} ${styles.main}`}>
         <div className={styles.page}>
           <div className={`${styles.intro} ${styles.enter} m-line`} style={step(0)}>

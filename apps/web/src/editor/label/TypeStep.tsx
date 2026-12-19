@@ -1,129 +1,82 @@
-import type { Part, View, WordType } from '@tarkeeb/core';
+import type { Part } from '@tarkeeb/core';
 import { useLayoutEffect, useRef } from 'react';
-import { usePhone } from '../../ui/breakpoints.ts';
+import { useTouch } from '../../ui/breakpoints.ts';
 import { Icon } from '../../ui/Icon.tsx';
 import { Kbd } from '../../ui/Kbd.tsx';
-import { staggerIndex } from '../../ui/motion.ts';
 import styles from './LabelPopover.module.css';
+import { canLeaveOut, canSplitPart } from './labelFlow.ts';
 import { dispatch } from './runtime.ts';
+import { ROOT_TYPES, rootLabel } from './wordTypes.tsx';
 
-const TYPES: { id: WordType; ar: string; en: string; key: string }[] = [
-  { id: 'ism', ar: 'اسم', en: 'noun', key: '1' },
-  { id: 'fiil', ar: 'فعل', en: 'verb', key: '2' },
-  { id: 'harf', ar: 'حرف', en: 'particle', key: '3' },
-];
-
-/** Keys by physical key (e.code), so they work with an Arabic layout too. */
-const typeOfKey = (code: string) =>
-  TYPES.find((t) => code === `Digit${t.key}` || code === `Numpad${t.key}`);
-
-const graphemes = new Intl.Segmenter('ar', { granularity: 'grapheme' });
-
-/** Type step (§4c): اسم / فعل / حرف, keys 1 2 3, S to split first. In a phone's sheet (mobile
- * §4b, frame B): three 80 px buttons, and "Split the word into parts" under them while the part
- * has two or more letters (§4d: a third part costs one more tap). Key chips never show on touch. */
-export function TypeStep({ view, part, active }: { view: View; part: Part; active: boolean }) {
-  const phone = usePhone();
-  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
-  const segs = Object.values(view.doc.segments).filter((s) => s.wordIndex === part.wordIndex);
-  const word =
-    part.node.kind === 'leaf' && segs.length
-      ? view.doc.source.text.slice(
-          Math.min(...segs.map((s) => s.span.start)),
-          Math.max(...segs.map((s) => s.span.end)),
-        )
-      : '';
-  const canSplit = [...graphemes.segment(word)].length >= 2;
-  const partSplits = part.node.kind === 'leaf' && [...graphemes.segment(part.text)].length >= 2;
-
-  // Focus moves to the first option when the step opens, and when it glides to another part.
-  const focusOn = active ? part.id : null;
+export function TypeStep({
+  part,
+  active,
+  reviewing,
+}: {
+  part: Part;
+  active: boolean;
+  reviewing: boolean;
+}) {
+  const group = useRef<HTMLFieldSetElement>(null);
+  const touch = useTouch();
   useLayoutEffect(() => {
-    if (focusOn) buttons.current[0]?.focus({ preventScroll: true });
-  }, [focusOn]);
-
-  const pick = (t: WordType) => dispatch({ type: 'PICK_TYPE', wordType: t });
+    if (active) group.current?.focus({ preventScroll: true });
+  }, [active]);
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: the step's keys (1 2 3, arrows, S) work wherever focus is inside it.
-    <div
-      className={`${styles.typeStep} ${phone ? styles.typeStepSheet : ''}`}
+    <fieldset
+      ref={group}
+      aria-label="Word type"
+      tabIndex={-1}
+      dir="rtl"
+      className={styles.types}
       onKeyDown={(e) => {
-        if (e.altKey || e.ctrlKey || e.metaKey) return;
-        const t = typeOfKey(e.code);
-        if (t) {
-          e.preventDefault();
-          pick(t.id);
+        if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.nativeEvent.isComposing)
           return;
-        }
-        if (e.code === 'KeyS' && canSplit) {
+        const digit = /^(?:Digit|Numpad)([123])$/.exec(e.code);
+        if (digit && !e.shiftKey) {
+          e.preventDefault();
+          if (!e.repeat) {
+            const wordType = ROOT_TYPES[Number(digit[1]) - 1];
+            if (wordType) dispatch({ type: 'PICK_TYPE', wordType });
+          }
+        } else if (!reviewing && e.code === 'KeyS' && canSplitPart(part)) {
           e.preventDefault();
           dispatch({ type: 'SPLIT' });
-          return;
+        } else if (e.key === ' ' && e.target === e.currentTarget && canLeaveOut(part)) {
+          e.preventDefault();
+          dispatch({ type: 'LEAVE_OUT' });
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          const buttons = Array.from(e.currentTarget.querySelectorAll('button'));
+          const i = e.target instanceof HTMLButtonElement ? buttons.indexOf(e.target) : -1;
+          const direction = e.key === 'ArrowLeft' ? 1 : -1;
+          const next = i === -1 ? 0 : (i + direction + buttons.length) % buttons.length;
+          buttons[next]?.focus();
         }
-        // RTL: ← is the next option in reading order.
-        const step = e.key === 'ArrowLeft' ? 1 : e.key === 'ArrowRight' ? -1 : 0;
-        if (!step) return;
-        const i = buttons.current.indexOf(document.activeElement as HTMLButtonElement);
-        if (i < 0) return;
-        e.preventDefault();
-        buttons.current[(i + step + TYPES.length) % TYPES.length]?.focus();
       }}
     >
-      <div dir="rtl" className={styles.types} data-stagger="">
-        {TYPES.map((t, i) => (
-          <button
-            key={t.id}
-            ref={(el) => {
-              buttons.current[i] = el;
-            }}
-            type="button"
-            className={`${styles.type} m-state m-press`}
-            style={staggerIndex(i)}
-            aria-label={`${t.ar} ${t.en}`}
-            aria-keyshortcuts={t.key}
-            aria-pressed={part.type === t.id}
-            onClick={() => pick(t.id)}
-          >
-            <Kbd className={styles.typeKey}>{t.key}</Kbd>
-            <span lang="ar" className={styles.typeAr}>
-              {t.ar}
-            </span>{' '}
-            <span className={styles.typeEn}>{t.en}</span>
-          </button>
-        ))}
-      </div>
-      {phone ? (
-        canSplit &&
-        partSplits && (
-          <button
-            type="button"
-            className={`${styles.splitButton} m-state m-press`}
-            onClick={() => dispatch({ type: 'SPLIT' })}
-          >
-            <Icon name="split" size={18} />
-            Split the word into parts
-          </button>
-        )
-      ) : (
-        <div className={styles.footer}>
-          <button
-            type="button"
-            className={`${styles.textButton} m-state m-press`}
-            disabled={!canSplit}
-            aria-keyshortcuts="S"
-            onClick={() => dispatch({ type: 'SPLIT' })}
-          >
-            <Icon name="split" size={16} />
-            Split into parts
-            <Kbd>S</Kbd>
-          </button>
-          <span className={styles.later}>
-            <Kbd>Esc</Kbd>
-            later
-          </span>
-        </div>
-      )}
-    </div>
+      {ROOT_TYPES.map((type, i) => (
+        <button
+          key={type}
+          type="button"
+          lang="ar"
+          className={`${styles.type} m-state m-press`}
+          aria-keyshortcuts={String(i + 1)}
+          aria-pressed={part.type === type}
+          onClick={() => dispatch({ type: 'PICK_TYPE', wordType: type })}
+        >
+          {!touch && (
+            <Kbd aria-hidden="true" className={styles.typeKey}>
+              {i + 1}
+            </Kbd>
+          )}
+          {part.type === type && (
+            <Icon name="check" size={16} strokeWidth={2.25} className={styles.typeRecorded} />
+          )}
+          {rootLabel(type)}
+        </button>
+      ))}
+    </fieldset>
   );
 }

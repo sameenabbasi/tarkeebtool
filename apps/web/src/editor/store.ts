@@ -181,9 +181,15 @@ export function useView(): View | null {
 export type Popover =
   | { kind: 'implicit'; id: Id }
   | { kind: 'group'; ids: Id[] }
-  | { kind: 'relation'; from: Id; to: Id }
+  | { kind: 'relation'; from: Id; to: Id; query: string }
   | { kind: 'preset' }
-  | { kind: 'groupLabel'; id: Id; step: 'construction' | 'role'; query: string };
+  | {
+      kind: 'groupLabel';
+      id: Id;
+      step: 'construction' | 'role';
+      query: string;
+      review?: { memberId: Id | null; query: string };
+    };
 
 /** The generated text's tab: the iʿrāb, the tarkīb narrative, or the «الصرف» section. */
 export type GeneratedTab = 'irab' | 'tarkib' | 'sarf';
@@ -228,6 +234,7 @@ interface UiState extends VimSlice {
   popover: Popover | null;
   notesOpen: boolean;
   inspectorOpen: boolean;
+  inspectorSection: 'alternatives' | null;
   /** Relation types drawn on the diagram: all, or only those drawn this session (§15.3). */
   relations: 'all' | Set<string>;
   generated: GeneratedTab;
@@ -248,7 +255,7 @@ interface UiState extends VimSlice {
   openPopover: (p: Popover) => void;
   closePopover: () => void;
   toggleNotes: (open?: boolean) => void;
-  toggleInspector: (open?: boolean) => void;
+  toggleInspector: (open?: boolean, section?: 'alternatives') => void;
   showRelation: (type: string) => void;
   toggleAllRelations: () => void;
   setGenerated: (g: GeneratedTab) => void;
@@ -279,6 +286,7 @@ const initialUi = {
   popover: null as Popover | null,
   notesOpen: false,
   inspectorOpen: false,
+  inspectorSection: null as UiState['inspectorSection'],
   relations: new Set<string>() as 'all' | Set<string>,
   generated: 'irab' as GeneratedTab,
   collapsed: new Set<Id>() as ReadonlySet<Id>,
@@ -312,7 +320,8 @@ export const useUi = create<UiState>()((set) => ({
   openPopover: (popover) => set({ popover }),
   closePopover: () => set({ popover: null }),
   toggleNotes: (open) => set((s) => ({ notesOpen: open ?? !s.notesOpen })),
-  toggleInspector: (open) => set((s) => ({ inspectorOpen: open ?? !s.inspectorOpen })),
+  toggleInspector: (open, section) =>
+    set((s) => ({ inspectorOpen: open ?? !s.inspectorOpen, inspectorSection: section ?? null })),
   showRelation: (type) =>
     set((s) => (s.relations === 'all' ? s : { relations: new Set([...s.relations, type]) })),
   toggleAllRelations: () => set((s) => ({ relations: s.relations === 'all' ? new Set() : 'all' })),

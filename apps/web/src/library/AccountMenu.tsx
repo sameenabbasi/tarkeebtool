@@ -28,7 +28,7 @@ export function AccountMenu() {
         aria-label="Account"
         aria-haspopup="dialog"
         aria-expanded={open}
-        className={buttonClass('toolbar', true, styles.round)}
+        className={buttonClass('secondary', true, styles.account)}
         // Keep the menu's outside-click from closing it just before this click reopens it.
         onPointerDown={(e) => e.stopPropagation()}
         onClick={() => setOpen((o) => !o)}

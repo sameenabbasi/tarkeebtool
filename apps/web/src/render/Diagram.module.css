@@ -53,6 +53,13 @@
   transform-origin: 0 0;
 }
 
+/* Focus reveal must clear the sticky app bar, not just the viewport edge. */
+@media (width < 640px), (height < 500px) and (pointer: coarse) {
+  .host [data-nav] {
+    scroll-margin-block-start: calc(var(--size-app-bar) + var(--space-sm));
+  }
+}
+
 /* The overview: the scene scales to the width and back (§5 row 51). */
 .host.zooming {
   transition:
@@ -122,7 +129,6 @@
 }
 
 .bar {
-  height: var(--space-sm);
   border-radius: var(--space-xs);
 }
 
@@ -157,20 +163,27 @@
   stroke-dasharray: 4 6;
 }
 
-/* A group's construction label, under its bracket. */
-.groupLabel {
+/* Centre the text in the label boxes reserved by the scene. */
+.groupLabel,
+.arcLabel,
+.hole {
   position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 0;
-  height: var(--size-chip-sm);
-  border: var(--border-control) solid var(--border-default);
-  border-radius: var(--radius-chip);
-  background: var(--fill-subtle);
-  color: var(--case-none-text);
   font: var(--ar-label);
   font-weight: 700;
-  line-height: calc(var(--size-chip-sm) - 2 * var(--border-control));
-  text-align: center;
   white-space: nowrap;
+}
+
+/* A group's construction label, under its bracket. */
+.groupLabel {
+  border: var(--border-thin) solid var(--structure-edge);
+  border-inline-width: var(--border-tile);
+  border-radius: var(--space-xs);
+  background: var(--surface-paper);
+  color: var(--structure-text);
 }
 
 button.groupLabel,
@@ -183,16 +196,6 @@ button.arcLabel {
   border-style: dashed;
 }
 
-.groupSelected {
-  border-color: var(--selected-ring);
-  box-shadow: 0 0 0 var(--glow-ring) var(--selected-glow);
-}
-
-.pendingLabel {
-  border-color: var(--selected-ring);
-  border-style: dashed;
-}
-
 /* The group's role in its parent, under the construction label. */
 .groupRole {
   position: absolute;
@@ -201,21 +204,15 @@ button.arcLabel {
 /* ---------- relation arcs, above the words ---------- */
 
 .arc {
-  stroke: var(--link-neutral);
+  stroke: var(--structure-text);
   stroke-dasharray: 2 4;
 }
 
 .arcLabel {
-  position: absolute;
-  padding: 0;
-  border: 0;
-  height: var(--size-chip-sm);
-  border-radius: var(--radius-chip);
+  border: var(--border-thin) solid var(--structure-edge);
+  border-radius: var(--space-xs);
   background: var(--surface-paper);
-  color: var(--text-muted);
-  font: var(--ar-label);
-  font-weight: 700;
-  text-align: center;
+  color: var(--structure-text);
 }
 
 /* ---------- alternatives marker ---------- */
@@ -227,14 +224,15 @@ button.arcLabel {
   width: var(--size-kbd-lg);
   height: var(--size-kbd-lg);
   padding: 0;
-  border: var(--border-thin) solid var(--border-default);
-  border-radius: 50%;
+  border: var(--border-thin) solid var(--structure-edge);
+  border-radius: var(--space-xs);
   background: var(--surface-paper);
   color: var(--text-ink);
   cursor: pointer;
 }
 
 .part > .alt {
+  top: 0;
   left: auto;
   right: calc(-1 * var(--space-sm));
   margin: 0;
@@ -242,28 +240,17 @@ button.arcLabel {
 
 .altSlot {
   position: absolute;
+  display: flex;
+  translate: 0 -50%;
 }
 
 /* An empty slot (hole, spec §13.2): a dashed role chip waiting to be filled. */
 .hole {
-  position: absolute;
-  padding: 0;
-  height: var(--size-chip-sm);
   border: var(--border-control) dashed var(--border-default);
   border-radius: var(--radius-chip);
   background: var(--surface-paper);
   color: var(--text-muted);
-  font: var(--ar-label);
-  font-weight: 700;
-  text-align: center;
-  white-space: nowrap;
   cursor: pointer;
-}
-
-.hole[aria-pressed="true"] {
-  border-color: var(--selected-ring);
-  color: var(--text-ink);
-  box-shadow: 0 0 0 var(--glow-ring) var(--selected-glow);
 }
 
 /* ---------- collapsed groups (gap G8) ---------- */
@@ -296,14 +283,19 @@ button.arcLabel {
   }
 }
 
-/* On touch the toggle grows to 24 × 24 about the same centre (WCAG 2.2's minimum target; it sits
-   4 px from the group's label, so it can't take that label's taps). */
+/* On touch the toggle grows to 24 × 24 about the same centre (WCAG 2.2's minimum target).
+   Beside a group's label it stays clear of that label's taps. */
 @media (pointer: coarse) {
   .fold {
     width: var(--size-kbd-lg);
     height: var(--size-kbd-lg);
     margin: calc((var(--size-kbd) - var(--size-kbd-lg)) / 2);
   }
+}
+
+.groupFold {
+  margin-block: 0;
+  translate: 0 -50%;
 }
 
 /* On a collapsed tile: centred on its top edge (the alternatives marker owns the corner). */
@@ -363,16 +355,6 @@ button.arcLabel {
   );
 }
 
-/* ---------- the cursor (labelling flow v2 · A · Vim) ---------- */
-
-/* On a hole or a relation label the cursor draws the selection ring, as on tiles and labels. */
-.hole[data-cursor],
-.arcLabel[data-cursor] {
-  border-color: var(--selected-ring);
-  color: var(--text-ink);
-  box-shadow: 0 0 0 var(--glow-ring) var(--selected-glow);
-}
-
 /* Jump hints (f): small ink keycaps over each node's corner; never over the letters' centre. */
 .hints {
   position: absolute;
@@ -408,13 +390,8 @@ button.arcLabel {
 .host[data-compact] .groupRole {
   --size-tile: var(--size-tile-compact);
   --ar-sentence: var(--ar-sentence-compact);
-  --size-chip: var(--size-chip-compact);
   --ar-chip: var(--ar-chip-compact);
   --radius-panel: var(--radius-tile-compact);
-}
-
-.host[data-compact] .bar {
-  height: var(--size-bar);
 }
 
 /* ---------- touch: press and hold (docs/HANDOFF-mobile.md §4f, §5 row 48) ---------- */

@@ -25,6 +25,15 @@ const AR = "Amiri, 'Noto Naskh Arabic', serif";
  */
 export function sceneToSvg(S: Scene, resolve: Resolve, fontCss = ''): string {
   const c = (ref: string) => esc(resolve(ref));
+  const paper = c('var(--surface-paper)');
+  const geo = S.geo;
+  const wordSize = geo.name === 'compact' ? 32 : 40;
+  const roleSize = geo.name === 'compact' ? 18 : 20;
+  const structure = {
+    text: c('var(--structure-text)'),
+    fill: c('var(--structure-fill)'),
+    edge: c('var(--structure-edge)'),
+  };
   const out: string[] = [];
   const text = (
     x: number,
@@ -41,13 +50,28 @@ export function sceneToSvg(S: Scene, resolve: Resolve, fontCss = ''): string {
     b: { x: number; y: number; width: number; height: number },
     fill: string,
     edge: string,
-    dashed = false,
-  ) =>
+    {
+      dashed = false,
+      kind = 'role',
+    }: { dashed?: boolean; kind?: 'role' | 'type' | 'construction' | 'relation' } = {},
+  ) => {
+    const radius = kind === 'role' ? 12 : 4;
+    const weight = kind === 'role' ? 1.5 : 1;
+    const inset = weight / 2;
+    const dash = dashed ? ' stroke-dasharray="4 4"' : '';
     out.push(
-      `<rect x="${b.x + 0.75}" y="${b.y + 0.75}" width="${b.width - 1.5}" height="${b.height - 1.5}" rx="12" fill="${fill}" stroke="${edge}" stroke-width="1.5"${dashed ? ' stroke-dasharray="4 4"' : ''}/>`,
+      `<rect x="${b.x + inset}" y="${b.y + inset}" width="${b.width - weight}" height="${b.height - weight}" rx="${radius}" fill="${fill}" stroke="${edge}" stroke-width="${weight}"${dash}/>`,
     );
+    if (kind === 'construction') {
+      const top = b.y + radius;
+      const end = b.height - 2 * radius;
+      out.push(
+        `<path d="M ${b.x + 1} ${top} v ${end} M ${b.x + b.width - 1} ${top} v ${end}" fill="none" stroke="${edge}" stroke-width="2"${dash}/>`,
+      );
+    }
+  };
 
-  out.push(`<rect width="${S.width}" height="${S.height}" fill="${c('var(--surface-paper)')}"/>`);
+  out.push(`<rect width="${S.width}" height="${S.height}" fill="${paper}"/>`);
   for (const g of S.tints)
     out.push(
       `<rect x="${g.x}" y="${g.y}" width="${g.width}" height="${g.height}" rx="20" fill="${c('var(--fill-subtle)')}"/>`,
@@ -67,19 +91,19 @@ export function sceneToSvg(S: Scene, resolve: Resolve, fontCss = ''): string {
   }
   for (const a of S.arcs)
     out.push(
-      `<path d="${esc(a.d)}" fill="none" stroke="${c('var(--link-neutral)')}" stroke-width="2.5" stroke-dasharray="2 4"/>`,
+      `<path d="${esc(a.d)}" fill="none" stroke="${structure.text}" stroke-width="2.5" stroke-dasharray="2 4"/>`,
     );
 
   // Group labels, their roles and holes.
   for (const b of S.brackets) {
     const cs = caseStyle(caseOfPosition(b.position));
-    chip(b.label, c('var(--fill-subtle)'), c('var(--border-default)'), b.untyped);
+    chip(b.label, paper, structure.edge, { dashed: b.untyped, kind: 'construction' });
     text(
       b.label.x + b.label.width / 2,
       b.label.y + b.label.height / 2,
       b.label.text,
       16,
-      c('var(--case-none-text)'),
+      structure.text,
       700,
     );
     if (b.role) {
@@ -88,62 +112,72 @@ export function sceneToSvg(S: Scene, resolve: Resolve, fontCss = ''): string {
         b.role.x + b.role.width / 2,
         b.role.y + b.role.height / 2,
         b.role.text,
-        16,
+        roleSize,
         c(cs.text),
         700,
       );
     }
     for (const h of b.holes) {
-      chip(h, c('var(--surface-paper)'), c('var(--border-default)'), true);
+      chip(h, paper, structure.edge, { dashed: true });
       text(h.x + h.width / 2, h.y + h.height / 2, h.text, 16, c('var(--text-muted)'), 700);
     }
   }
   for (const a of S.arcs) {
-    chip(a.label, c('var(--surface-paper)'), c('var(--surface-paper)'));
+    chip(a.label, paper, structure.edge, { kind: 'relation' });
     text(
       a.label.x + a.label.width / 2,
       a.label.y + a.label.height / 2,
       a.label.text,
       16,
-      c('var(--text-muted)'),
+      structure.text,
       700,
     );
   }
 
   // Tiles with their class, role and case bar.
   for (const p of S.tiles) {
-    const cs = caseStyle(caseOfPosition(p.position));
+    const caseName = caseOfPosition(p.position);
+    const cs = caseStyle(caseName);
+    const showCaseEdge = caseName !== 'none' || !!p.roleLabel;
     const y = S.top;
     const mid = p.x + p.width / 2;
-    const edge = p.roleLabel ? c(cs.edge) : c('var(--border-default)');
+    const edge = showCaseEdge ? c(cs.edge) : structure.edge;
     const dashed = p.kind === 'implicit' || !p.done;
     out.push(
-      `<rect x="${p.x + 1}" y="${y + G.tileY + 1}" width="${p.width - 2}" height="${G.tileHeight - 2}" rx="16" fill="${c('var(--surface-paper)')}" stroke="${edge}" stroke-width="2"${dashed ? ' stroke-dasharray="6 6"' : ''}/>`,
+      `<rect x="${p.x + 1}" y="${y + geo.tileY + 1}" width="${p.width - 2}" height="${geo.tileHeight - 2}" rx="16" fill="${paper}" stroke="${edge}" stroke-width="2"${dashed ? ' stroke-dasharray="6 6"' : ''}/>`,
     );
-    text(mid, y + G.tileY + G.tileHeight / 2, p.text, 40, c(cs.text));
-    if (p.classLabel)
-      text(mid, y + G.typeY + G.typeHeight / 2, p.classLabel, 16, c('var(--text-muted)'));
+    text(mid, y + geo.tileY + geo.tileHeight / 2, p.text, wordSize, c(cs.text));
+    if (p.classLabel) {
+      const folded = p.kind === 'group';
+      const tag = {
+        x: mid - p.classWidth / 2,
+        y: y + geo.typeY,
+        width: p.classWidth,
+        height: geo.typeHeight,
+      };
+      chip(tag, folded ? paper : structure.fill, structure.edge, {
+        kind: folded ? 'construction' : 'type',
+      });
+      text(mid, tag.y + tag.height / 2, p.classLabel, 16, structure.text);
+    }
     if (p.roleLabel || p.rolePlaceholder) {
       const label = p.roleLabel || 'الدور؟';
-      const box = { x: p.x + 4, y: y + G.roleY, width: p.width - 8, height: G.roleHeight };
-      chip(
-        box,
-        p.roleLabel ? c(cs.fill) : c('var(--surface-paper)'),
-        p.roleLabel ? c(cs.edge) : c('var(--border-default)'),
-        !p.roleLabel,
-      );
+      const box = { x: p.x + 4, y: y + geo.roleY, width: p.width - 8, height: geo.roleHeight };
+      chip(box, p.roleLabel ? c(cs.fill) : paper, p.roleLabel ? c(cs.edge) : structure.edge, {
+        dashed: !p.roleLabel,
+      });
       text(
         mid,
         box.y + box.height / 2,
         label,
-        20,
+        roleSize,
         p.roleLabel ? c(cs.text) : c('var(--text-muted)'),
         700,
       );
     }
     if (p.classLabel || p.roleLabel)
       out.push(
-        `<rect x="${p.x + G.barInset}" y="${y + G.barY}" width="${p.width - 2 * G.barInset}" height="${G.barHeight}" rx="4" fill="${p.roleLabel ? c(cs.stroke) : c('var(--border-subtle)')}"/>`,
+        `<rect x="${p.x + geo.barInset}" y="${y + geo.barY}" width="${p.width - 2 * geo.barInset}" height="${geo.barHeight}" rx="4" fill="${showCaseEdge ? c(cs.stroke) : structure.edge}"/>`,
       );
   }
 
@@ -173,7 +207,7 @@ export async function exportDiagramSvg(
   const measure = await loadMeasure();
   if (!measure) throw new Error('Text measurement is unavailable');
   // The export keeps the standard sizes and its 960 px minimum, whatever the screen.
-  const S = layoutScene(doc, measure, view, { ...opts, minWidth: G.exportMinWidth });
+  const S = layoutScene(doc, measure, view, { ...opts, geometry: G, minWidth: G.exportMinWidth });
   const fontCss = await embeddedAmiriCss();
   return sceneToSvg(S, cssResolver(getComputedStyle(document.documentElement)), fontCss);
 }

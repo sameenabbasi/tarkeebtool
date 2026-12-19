@@ -86,10 +86,16 @@ Why it works (design-skills rationale):
 
 ---
 
-> **Superseded in part by labelling flow v3 (2026-12-17)**: `docs/labelling-flow-v3.md` §7. A part
-> is labelled from one menu (roles and word types together) and one pick finishes it; the type →
-> role steps of §3b run only under **Ask both**. Everything else in §3 (the cursor, keys, groups,
-> Esc order, the advance and its timing) and the motion system (§5) still holds.
+> **Labelling today (2026-12-18):** Start on an untyped part with اسم / فعل / حرف. The same
+> panel then offers a mixed search with الإعراب (roles) and الصرف (precise types under the chosen
+> root). Picking either offers the other; Skip keeps the labels already recorded and advances.
+> There is no Ask both switch or post-labelling grouping strip. Back changes the question and
+> Undo changes the document. The choices and headings are Arabic-only; the search accepts
+> Arabic, English and the Latin keyboard scheme. The header leads with the Arabic word in a
+> compact right-to-left line; its current label is smaller, and Back, Close and the optional
+> actions use outlined controls. See [Type first, then optional labels](decisions.md#type-first-then-optional-labels-2026-12-18).
+> These decisions supersede the older prompts below. The cursor, token-based motion, reduced
+> motion and next-part advance still apply.
 
 ## 3. Interaction spec — v2 · A · Vim ("cursor + verbs", 2026-11-27)
 
@@ -153,18 +159,18 @@ header shows which one is on.
 |---|---|---|---|---|---|
 | Normal | `NORMAL` | default | move the cursor | Enter = what a click does; verbs act on the cursor | — |
 | Visual | `VISUAL (n)` | `v` (range from the cursor), `Space`, Shift+←/→, Shift/Ctrl/⌘-click | extend the range (contiguous, reading order, same family: parts or groups) | `Space` toggles one node (gaps are fine); `g` or Enter groups → construction menu → role menu | Esc, `v`, grouping |
-| Relate | `RELATE ذَهَبْ → ?` | `a` on a node, or the toolbar's Relate | move the cursor to the target | Enter or `a` opens the relation menu (source → cursor) | Esc, a relation picked |
+| Relate | `RELATE ذَهَبْ → ?` | `a` on a node, or More → Relate | move the cursor to the target | Enter or `a` opens the relation menu (source → cursor) | Esc, a relation picked |
 | Fill | `FILL مجرور` | Enter or a click on a hole | move to the filler | Enter or a click fills the slot | Esc, filled |
 | Hints | `HINTS` | `f` | — | letters typed pick the node with that hint (home row first: a s d f g h j k l ; then q w e r …, two letters when there are more nodes). Only nodes whose hint would be on screen get one (a wide diagram scrolls sideways), so the shortest letters go to what you see | Esc, a pick, a miss; returns to the mode it came from |
 
 **Esc** steps back one thing at a time: a pending advance (only that) → the open menu → hints,
 fill, relate or visual → a waiting tool → the selection. Pure function `escAction`, tested.
 
-**One-shot tools.** The toolbar's Group, Relate, Implicit, Erase (and Split) act once on the cursor
-or the selection, then the toolbar shows Select again: Group with picks groups at once; with none
-it waits for clicks (the hint line offers Group them / Preset… / Enter); Relate marks the cursor as
-the source; Implicit opens the implied-word menu on the cursor's part; Erase erases the cursor's
-node. With no cursor they wait for one click, then spring back.
+**One-shot tools.** Split and Group stay on the bar; Relate, Add an implied word and Erase live in
+More on wide screens. Each acts once on the cursor or selection or waits for a target, then
+springs back. Group with picks groups at once; with none it waits for clicks. Relate marks its
+source; Implicit opens the implied-word menu on the cursor's part; Erase erases the cursor's node.
+Esc or More → Cancel tool puts down a waiting tool.
 
 ### 3c. Keyboard
 
@@ -289,7 +295,7 @@ modal, never with Ctrl, ⌘ or Alt. Letters match `e.code`, so an Arabic layout 
   it, and focus goes back to what opened it: the toolbar button, or the cursor for `i` / `m`; a
   vocab entry's row, or Add; a term's Edit button. A new vocab entry and Edit on a term put focus
   in the form's first field.
-- **Menus**: Settings and the account menu (`ui/Popover`) take focus when they open, keep Tab
+- **Menus**: More, Settings and the account menu (`ui/Popover`) take focus when they open, keep Tab
   inside, and Esc gives focus back to their button. Export ▾ focuses its first item; ↑ ↓ move;
   Esc or Tab close it and focus goes back to Export. The Info modal and the key sheet (native
   `<dialog>`, `aria-modal`) give focus back to their opener after their exit.
@@ -298,16 +304,18 @@ modal, never with Ctrl, ⌘ or Alt. Letters match `e.code`, so an Arabic layout 
 
 ## 4. Components (visual spec)
 
-Values are tokens from `docs/HANDOFF.md` §7 (with §9's change to `--case-none-edge`). Px are on the 8 px grid.
+Values are tokens from `docs/HANDOFF.md` §7. For the current editor palette, see
+[Gold & Graphite](decisions.md#gold--graphite-editor-2026-12-18). Px are on the 8 px grid.
 
 ### 4a. Word tile states
 
 | State | Border | Text | Extra |
 |---|---|---|---|
-| Unlabelled | 2px **dashed** `--border-default` (#B08519) | `--text-ink` | — |
-| Typed, no role | 2px solid `--case-none-edge` (#AC8218) | ink | Type chip below |
-| Labelled | 2px solid `--case-<case>-edge` | `--case-<case>-text` (`none` → ink) | Type chip, role chip, case bar |
-| Selected | border colour ink, plus `box-shadow: inset 0 0 0 0.5px var(--ink), 0 0 0 5px var(--selected-glow)` | as above | Reads as the 2.5px ring in the frames; the inset shadow keeps the border width constant so it can animate |
+| Unlabelled | 2px **dashed** graphite edge | `--text-ink` | — |
+| Typed, no grammatical case or role | 2px solid graphite edge | ink | Square type tag below |
+| Has a role or grammatical case | 2px solid `--case-<case>-edge` | `--case-<case>-text` (`none` → ink) | Round role tag and case bar; case can be inherited or overridden |
+| Current word | unchanged | unchanged | Outer ink brackets, separate from the true keyboard focus outline |
+| Picked / relation source | unchanged | unchanged | Small check for a group pick; hollow endpoint for a pending relation |
 
 Tile: height 80, radius 16, `--surface-paper`, Amiri 40/56. Parts of one word sit 8 px apart on a `--fill-subtle` group background, radius 20.
 
@@ -326,15 +334,15 @@ Tile: height 80, radius 16, `--surface-paper`, Amiri 40/56. Parts of one word si
 ### 4c. Type step
 
 - **Header:** "TYPE OF" (Inter 12/16, 600, uppercase, +0.05em, `--text-muted`) over the part (Amiri 24/32, 700). Close button on the right.
-- **Options:** grid of 3, gap 8, `dir="rtl"` so اسم is on the right. Each is a `<button>`: height 88, 1.5px `--border-default`, radius 12, paper. Arabic Amiri 32/40, 700; English under it, Inter 12/16, 500, muted: **noun**, **verb**, **particle**. Key chip in the top-left corner: 20 px tall, padding 0 6, 1.5px border with a 2.5px bottom, radius 4, Inter 12/14, 600: **1**, **2**, **3**.
+- **Options:** grid of 3, gap 8, `dir="rtl"` so اسم is on the right. Each is a `<button>`: height 88, 1.5px `--border-default`, radius 12, paper. Arabic only, Amiri 32/40, 700. Key chip in the top-left corner: 20 px tall, padding 0 6, 1.5px border with a 2.5px bottom, radius 4, Inter 12/14, 600: **1**, **2**, **3**.
 - Hover: background `--fill-subtle`. Focus: 2.5px ink outline, offset 2.
 - **Footer:** 1.5px `--border-subtle` top rule, padding-top 8. On the left, a 44 px text button: Lucide `scissors` 16 + "Split into parts" + key chip **S**. On the right, muted 12/16: key chip **Esc** + "later".
 
 ### 4d. Role step
 
 - **Header:** Back button (44×44, 1.5px `--border-default`, radius 8, Lucide `arrow-left` 18), then "ROLE · فعل" (caps; the type in Amiri, no caps) over the part (Amiri 24/32, 700). Close on the right.
-- **Groups** (gap 16). Each group row: an 8 px dot, the group name (Amiri 16, 700), its English (Inter 12/16, 500, muted). Then the chips: `dir="rtl"`, wrap, gap 8.
-  - Dot: filled with the case text colour. Followers: a hollow 2px ring in `--case-none-edge`. The فعل and حرف groups: filled `--case-none-edge`.
+- **Groups** (gap 16). Each heading shows the Arabic name (Amiri 16, 700) once. Then the chips:
+  `dir="rtl"`, wrap, gap 8. English glosses remain searchable.
 - **Chips:** `<button>`, height 44, radius 22, padding 0 16, Amiri 20/28, 700, 1.5px border in the case edge colour, case fill, case text colour. Followers are drawn in `none` colours until linked (they take the head's colour, `docs/HANDOFF.md` §5c).
 - **All roles:** a text button under the last group (Inter 14/20, 500, underlined, 44 px tall). It reveals the non-common roles in their case groups, and changes to "Common roles".
 
@@ -353,9 +361,10 @@ Behind **All roles**: every other role whose `types` includes the part's type (�
 
 `roles.json` entry shape: `{ "id", "ar", "en", "types": ["ism"], "case": "raf" | … | "follow", "relation": "subj" | null, "common": true }`.
 
-### 4e. Toolbar mirroring
+### 4e. Editing a label from the bar
 
-The right-hand toolbar group acts on the selected part. When the popover changes a part, the type switch shows the new type at once (the selected button turns ink: background and text colour 100 ms, standard). Role ▾ opens this popover on the role step (§2b).
+The word's picker replaces the old type switch. More → Edit role (or `r`) opens the role step for
+the selected part. The role chip in the diagram opens the same step.
 
 ---
 
@@ -537,7 +546,7 @@ Property changes are written *from → to*. "enter / exit / standard / spring" a
 | 3 | Type → role | Pick a type | Roles: translateX +16→0, opacity 0→1 · 200 · enter, starting at 100 ms | Types: translateX 0→−16, opacity →0 · 100 · exit | Container width 336→400/456 and height · 200 · standard, starting at 100 ms. Back mirrors it (types in from −16, roles out to +16) |
 | 4 | Role chips | Role step mounts | each: rise · 200 · enter · delay `min(i, 4) × 30` ms, counted **per group** | with the popover | Suggested row (if on) has `--i: 0` and comes first |
 | 5 | Popover glide | Click another unlabelled part while open; the anchor moves (card grows) | `left`, `top` · 300 · standard; caret x · 300 · standard; width · 200 · standard | — | Content swaps with no step animation. `.m-glide` on the container and caret |
-| 6 | Selection ring | Selection changes | box-shadow `0 0 0 0 glow` → `inset 0 0 0 0.5px ink, 0 0 0 5px glow`; border colour → ink · 100 · standard | reverse · 100 · standard | `.m-tile` |
+| 6 | Selection mark | Selection changes | Ink brackets appear immediately outside the node | at once | Never animate or repaint the case edge to indicate selection |
 | 7 | Tile colour | Type or role set | border-color, color → case colours · 200 · standard | — | Border style dashed → solid switches instantly at 0 ms |
 | 8 | Type chip | Type set | opacity 0→1, translateY −4→0 · 200 · enter | fade · 100 · exit (type cleared) | `.m-rise` |
 | 9 | Role chip lands | Role set | opacity 0→1, scale 0.6→1 · **300 · spring** · origin 50% 0 | fade · 100 · exit | `.m-land`. A changed role re-keys the chip, so it lands again |
@@ -568,9 +577,9 @@ Property changes are written *from → to*. "enter / exit / standard / spring" a
 | 34 | Relation popover (v2) | Enter or `a` in relate mode, the second Relate click | as row 1 | as row 1 | |
 | 35 | Preset popover (v2) | Preset… | as row 1 | as row 1 | |
 | 36 | Menu options (v2) | A search menu opens | rise · 200 · enter · stagger 30 per group (cap 4) | with the popover | Results of a query appear at once (no stagger per keystroke) |
-| 37 | Menu highlight (v2) | ↑ ↓, Ctrl+J/K/N/P, a new query, pointer move | outline 2.5px ink at once (0 ms) | at once | A key selection must feel instant; the option's own colours keep `.m-state` |
+| 37 | Enter target | ↑ ↓, Ctrl+J/K/N/P, a new query, pointer move | short ink underline at once while the field is focused | at once | Focus outlines the field; a tick marks the recorded value |
 | 38 | Type → role step (v2) | Pick a type | roles: step-in-fwd · 200 · enter · **delay 100** (`--dur-fast`); mounted at 0 | types: step-out-fwd · 100 · exit, drawn over the roles, inert | Back mirrors it. Replaces row 3's "starting at 100 ms" mount |
-| 39 | Cursor ring (v2) | Any motion, click, Tab | as row 6 on tiles; group labels, holes and relation labels: border-colour and glow · 100 · standard | reverse · 100 | The cursor is focus: the focus ring (global `:focus-visible`) shows with it |
+| 39 | Cursor and focus | Any motion, click, Tab | as row 6 on tiles, group labels, holes and relation labels | at once | Global `:focus-visible` adds a separate outline only at the true keyboard destination |
 | 40 | Jump hints (v2) | `f` | fade · 200 · enter (`.m-fade`), all at once | removed at once on a pick, a miss or Esc | Ink keycaps at each node's top-start corner, only where that corner is on screen; the Arabic under them never moves |
 | 41 | Mode pill (v2) | Mode change | background, colour, border · 100 · standard (`.m-state`) | same | NORMAL is quiet (paper); other modes ink |
 | 42 | Key sheet (v2) | `?` | as row 25 | as row 25 | Focus returns to the cursor after its exit |

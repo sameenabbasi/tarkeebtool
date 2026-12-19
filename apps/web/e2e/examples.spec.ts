@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { enableGeneratedText } from './generated-text.ts';
 
 // The spec's eight worked analyses (docs/tarkib-spec/examples) in the sentence card.
 const host = (p: Page) => p.getByTestId('diagram-host');
@@ -11,6 +12,7 @@ for (const name of ['ex01', 'ex02', 'ex03', 'ex04', 'ex05', 'ex06', 'ex07', 'ex0
     p.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
     });
+    await enableGeneratedText(p);
     await p.goto(`/preview/examples/${name}`);
     await expect(host(p).locator('[data-group-label]').first()).toBeVisible();
     await expect(p.getByRole('region', { name: 'Generated text' })).toBeVisible();
@@ -20,6 +22,7 @@ for (const name of ['ex01', 'ex02', 'ex03', 'ex04', 'ex05', 'ex06', 'ex07', 'ex0
 }
 
 test('ex01: brackets bottom-up, both generated texts', async ({ page: p }) => {
+  await enableGeneratedText(p);
   await p.goto('/preview/examples/ex01');
   await expect(group(p, /^Group مركب إضافي, مفعول به/)).toBeVisible();
   await expect(group(p, /^Group جملة فعلية خبرية/)).toBeVisible();

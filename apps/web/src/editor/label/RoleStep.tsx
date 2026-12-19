@@ -2,7 +2,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   caseOfPosition,
   type FitResult,
-  familyOf,
   fitRank,
   type Id,
   labelOf,
@@ -19,10 +18,8 @@ import {
 import { type CSSProperties, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../../app/api.ts';
-import { type SearchGroup, SearchMenu } from '../../ui/SearchMenu.tsx';
-import { partLabelled } from '../vimRuntime.ts';
+import { type SearchGroup, SearchMenu, type SearchOption } from '../../ui/SearchMenu.tsx';
 import styles from './LabelPopover.module.css';
-import { dispatch, useFlow } from './runtime.ts';
 
 const ROLE_USAGE = ['role-usage'];
 
@@ -49,28 +46,65 @@ const FIT_NOTE: Record<FitResult['fit'], string> = {
   unlisted: 'not listed in the registry for this filler',
 };
 
-/** What the step's choices do. The label flow is the default; the group popover passes its own. */
 export interface RoleStepActions {
   pick: (roleId: string) => void;
   back: () => void;
   query: (q: string) => void;
 }
 
-const flowActions: RoleStepActions = {
-  pick: (roleId) => {
-    const id = useFlow.getState().popover?.partId;
-    dispatch({ type: 'PICK_ROLE', roleId });
-    if (id) partLabelled(id);
-  },
-  back: () => dispatch({ type: 'BACK' }),
-  query: (query) => dispatch({ type: 'SET_QUERY', query }),
-};
+export interface RoleChoice {
+  role: Role;
+  fit: FitResult;
+}
 
 export interface RoleGroup {
   id: string;
   ar: string;
-  en: string;
-  roles: { role: Role; fit: FitResult }[];
+  roles: RoleChoice[];
+}
+
+/** Freeze usage while the menu is open so choices don't reorder under the pointer. */
+export function useRoleUsage() {
+  const qc = useQueryClient();
+  const [usage] = useState(() => qc.getQueryData<Record<string, number>>(ROLE_USAGE));
+  return usage;
+}
+
+export function roleOption(
+  { role, fit }: RoleChoice,
+  current: string | null | undefined,
+  kind?: 'role' | 'shared name',
+): SearchOption {
+  const name = labelOf(role, TARKIB);
+  const note = FIT_NOTE[fit.fit];
+  return {
+    id: role.id,
+    name: `${name}${kind ? ', role' : ''}${note ? `, ${note}` : ''}`,
+    title: note || undefined,
+    lang: 'ar',
+    current: current === role.id,
+    className: `${styles.chip} ${fit.fit === 'unlisted' ? styles.chipUnlisted : ''}`,
+    style: chipVars(role),
+    data: { 'data-role-chip': '', 'data-kind': 'role', 'data-fit': fit.fit },
+    label: (
+      <span lang="ar" dir="rtl" className={styles.chipLabel}>
+        <span>
+          {name}
+          {fit.fit === 'notes' && (
+            <span aria-hidden="true" className={styles.fitMark}>
+              {' '}
+              •
+            </span>
+          )}
+        </span>
+        {kind === 'shared name' && (
+          <span className={styles.chipKind} aria-hidden="true">
+            دور
+          </span>
+        )}
+      </span>
+    ),
+  };
 }
 
 /**
@@ -87,12 +121,11 @@ export function roleMenu(
   parentId: Id | undefined,
   query: string,
   usage: Readonly<Record<string, number>> = {},
+  browseAll = false,
 ): RoleGroup[] {
   const parent = parentId ? view.doc.nodes[parentId] : undefined;
   const cx = parent?.kind === 'composition' ? parent.construction : null;
-  // A part with no class yet may still take a role (a box may say only the role, as Tasheel
-  // al-Nahw's do): fit needs the class, so before it is known every role is neutral, never
-  // "unlisted" (labelling flow v3; unknown is not wrong).
+  // Without a word class there is no evidence to rank fit.
   const unclassed = (filler.kind === 'leaf' || filler.kind === 'implicit') && !filler.wordClass;
   const fitOf = (r: Role): FitResult =>
     unclassed ? { fit: 'fits', failed: [] } : roleFit(view, r, filler, parentId);
@@ -106,19 +139,19 @@ export function roleMenu(
       .sort(byFit)
       .map((x) => x.role);
     const found = searchTerms(ordered, query).map((role) => ({ role, fit: fitOf(role) }));
-    return found.length ? [{ id: 'matches', ar: 'النتائج', en: 'matches', roles: found }] : [];
+    return found.length ? [{ id: 'matches', ar: 'النتائج', roles: found }] : [];
   }
   const offered = rolesOfferedBy(cx)
     .map((role) => ({ role, fit: fitOf(role) }))
     .filter((x) => x.fit.fit !== 'unlisted');
   const here = new Set(offered.map((x) => x.role.id));
   const rest = stillOffered(registry.roles)
-    .filter((r) => r.status === 'core' && !here.has(r.id))
+    .filter((r) => (browseAll || r.status === 'core') && !here.has(r.id))
     .map((role) => ({ role, fit: fitOf(role) }))
-    .filter((x) => x.fit.fit !== 'unlisted');
+    .filter((x) => browseAll || x.fit.fit !== 'unlisted');
   const out: RoleGroup[] = [];
   if (offered.length) {
-    out.push({ id: 'here', ar: 'في هذا التركيب', en: 'fits here', roles: offered.sort(byFit) });
+    out.push({ id: 'here', ar: 'في هذا التركيب', roles: offered.sort(byFit) });
   }
   // Family groups keep registry order, except that roles the learner uses come first.
   return [...out, ...familyGroups(rest.sort((a, b) => used(b.role) - used(a.role)))];
@@ -129,7 +162,6 @@ function familyGroups(xs: { role: Role; fit: FitResult }[]): RoleGroup[] {
     .map((f) => ({
       id: f.id,
       ar: f.ar,
-      en: f.en ?? '',
       roles: xs.filter((x) => x.role.family === f.id),
     }))
     .filter((g) => g.roles.length > 0);
@@ -143,7 +175,8 @@ export function RoleStep({
   current,
   query,
   active,
-  actions = flowActions,
+  tools,
+  actions,
 }: {
   view: View;
   /** The part or group being given a role (the field takes focus again when it changes). */
@@ -153,55 +186,24 @@ export function RoleStep({
   current: string | null | undefined;
   query: string;
   active: boolean;
-  actions?: RoleStepActions;
+  tools?: React.ReactNode;
+  actions: RoleStepActions;
 }) {
-  // Usage as it was when the menu opened (the editor prefetches it): chips never reorder under
-  // the pointer. Without it (offline, previews) the menu keeps registry order.
-  const qc = useQueryClient();
-  const [usage] = useState(() => qc.getQueryData<Record<string, number>>(ROLE_USAGE));
+  const usage = useRoleUsage();
   const groups = useMemo(
     () => roleMenu(view, filler, parentId, query, usage),
     [view, filler, parentId, query, usage],
   );
-  const menu: SearchGroup[] = groups.map((g) => {
-    const en = g.en || familyOf(g.id)?.en || '';
-    return {
-      id: g.id,
-      name: `${g.ar}, ${en}`,
-      head: (
-        <>
-          <span lang="ar" className={styles.groupAr}>
-            {g.ar}
-          </span>
-          <span className={styles.groupEn}>{en}</span>
-        </>
-      ),
-      options: g.roles.map(({ role: r, fit }) => {
-        const note = FIT_NOTE[fit.fit];
-        const name = labelOf(r, TARKIB);
-        return {
-          id: r.id,
-          name: `${name}${note ? `, ${note}` : ''}`,
-          title: [r.en, note].filter(Boolean).join(' · '),
-          lang: 'ar',
-          current: current === r.id,
-          className: `${styles.chip} ${fit.fit === 'unlisted' ? styles.chipUnlisted : ''}`,
-          style: chipVars(r),
-          data: { 'data-role-chip': '', 'data-fit': fit.fit },
-          label: (
-            <>
-              {name}
-              {fit.fit === 'notes' && (
-                <span aria-hidden="true" className={styles.fitMark}>
-                  •
-                </span>
-              )}
-            </>
-          ),
-        };
-      }),
-    };
-  });
+  const menu: SearchGroup[] = groups.map((g) => ({
+    id: g.id,
+    name: g.ar,
+    head: (
+      <span lang="ar" dir="rtl" className={styles.groupAr}>
+        {g.ar}
+      </span>
+    ),
+    options: g.roles.map((choice) => roleOption(choice, current)),
+  }));
 
   return (
     <SearchMenu
@@ -210,8 +212,9 @@ export function RoleStep({
       onQuery={actions.query}
       onPick={actions.pick}
       onBack={actions.back}
+      tools={tools}
       label="Search all roles"
-      placeholder="Search roles: فاعل, fa'il or subject"
+      placeholder="Search roles"
       focusKey={active ? filler.id : null}
       empty={
         <p className={styles.empty}>

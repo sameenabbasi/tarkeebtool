@@ -45,6 +45,7 @@ export function Popover({
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (state === 'exit') return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
@@ -60,17 +61,17 @@ export function Popover({
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('pointerdown', onDown);
     };
-  }, [onClose, closeOnOutside]);
+  }, [onClose, closeOnOutside, state]);
 
   // After the content's own effects (the split popover focuses its letter keys itself).
   useEffect(() => {
     const el = ref.current;
-    if (!el || el.contains(document.activeElement)) return;
+    if (state !== 'enter' || !el || el.contains(document.activeElement)) return;
     const first = el.querySelector<HTMLElement>(
       'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex="0"]',
     );
     (first ?? el).focus({ preventScroll: true });
-  }, []);
+  }, [state]);
 
   useLayoutEffect(() => {
     const el = ref.current;

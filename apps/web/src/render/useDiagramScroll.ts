@@ -53,6 +53,8 @@ interface FollowOptions {
   docId: string;
   /** Phones and touch: centre the cursor, animated. Otherwise just bring it into view (as before). */
   follows: boolean;
+  /** Entering touch picking brings the part row back, even if the cursor stayed put. */
+  picking: boolean;
   /** The overview is on: nothing scrolls. */
   frozen: boolean;
   /** This layout only resized or changed geometry: jump, don't glide. */
@@ -76,6 +78,7 @@ export function useFollow({
   selected,
   docId,
   follows,
+  picking,
   frozen,
   instant,
 }: FollowOptions) {
@@ -89,6 +92,7 @@ export function useFollow({
     width: number;
     inset: number;
     view: number;
+    picking: boolean;
   } | null>(null);
 
   // A finger or a wheel on the diagram takes over from a running follow.
@@ -113,7 +117,15 @@ export function useFollow({
     const node = selected ? nav.byKey.get(selected) : undefined;
     const prev = last.current;
     const view = sc.clientWidth;
-    last.current = { docId, key: selected, cx: node?.cx ?? null, width: S.width, inset, view };
+    last.current = {
+      docId,
+      key: selected,
+      cx: node?.cx ?? null,
+      width: S.width,
+      inset,
+      view,
+      picking,
+    };
     if (frozen) return;
     const max = Math.max(0, sc.scrollWidth - view);
     const go = (to: number, glide: boolean) => {
@@ -122,6 +134,10 @@ export function useFollow({
     };
     if (!prev || prev.docId !== docId) {
       go(node ? centredLeft(node.x, node.width, view, sc.scrollWidth) : max, false);
+      return;
+    }
+    if (follows && picking && !prev.picking && node) {
+      go(centredLeft(node.x, node.width, view, sc.scrollWidth), false);
       return;
     }
     // The scroller changed width under the cursor (a side sheet docked beside the rail, a phone
@@ -151,7 +167,7 @@ export function useFollow({
     }
     const delta = node && prev.cx !== null ? node.cx - prev.cx : S.width - prev.width;
     if (delta) go(at + delta, !instant);
-  }, [scroller, S, nav, selected, docId, follows, frozen, instant, inset, reduced]);
+  }, [scroller, S, nav, selected, docId, follows, picking, frozen, instant, inset, reduced]);
 }
 
 /**

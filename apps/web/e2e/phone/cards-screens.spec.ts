@@ -1,4 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
+import { chooseEditorAction } from '../editor-more.ts';
+import { enableGeneratedText } from '../generated-text.ts';
 import { open } from './routes.ts';
 
 /**
@@ -55,6 +57,7 @@ test('cards screenshots', async ({ page: p }, info) => {
   test.skip(!process.env.SHOTS || info.project.name !== 'phone', 'SHOTS=<folder> to take them');
   test.setTimeout(180_000);
   await p.addInitScript(fakeKeyboard);
+  await enableGeneratedText(p);
 
   // ---- a phone, upright
   await p.setViewportSize({ width: 390, height: 844 });
@@ -110,8 +113,8 @@ test('cards screenshots', async ({ page: p }, info) => {
   await p.setViewportSize({ width: 820, height: 1180 });
   await open(p, '/books/spec-examples/1');
   await tile(p, 'قَرَأَ').tap();
-  await p.getByRole('button', { name: 'Inspector', exact: true }).tap();
-  await p.getByRole('button', { name: 'Notes', exact: true }).tap();
+  await chooseEditorAction(p, 'Inspector', 'tap');
+  await chooseEditorAction(p, 'Notes', 'tap');
   await p.getByRole('region', { name: /^Notes for/ }).scrollIntoViewIfNeeded();
   await shot(p, 'cards-820');
   await p.evaluate(() => window.scrollTo(0, 0));

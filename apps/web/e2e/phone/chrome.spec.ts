@@ -116,7 +116,8 @@ test('⋯ opens and lists its items', async ({ page }) => {
   // Settings opens as a page of the menu; Back returns to the list, on the Settings row.
   await menu.getByRole('button', { name: /^Settings/ }).click();
   const settings = page.getByRole('dialog', { name: 'Settings' });
-  await expect(settings.getByRole('switch')).toBeVisible();
+  await expect(settings.getByRole('switch', { name: 'Suggestions' })).toBeVisible();
+  await expect(settings.getByRole('switch', { name: 'Generated text' })).toBeVisible();
   expect(await smallTargets(page)).toEqual([]);
   await shot(page, 'more-settings');
   await settings.getByRole('button', { name: 'Back to the menu' }).click();

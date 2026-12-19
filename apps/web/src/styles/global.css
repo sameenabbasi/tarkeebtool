@@ -59,7 +59,7 @@ a {
 :focus-visible {
   outline: var(--border-control) solid var(--selected-ring);
   outline-offset: var(--space-2xs);
-  box-shadow: 0 0 0 var(--glow-ring) var(--selected-glow);
+  box-shadow: var(--focus-shadow, 0 0 0 var(--glow-ring) var(--selected-glow));
 }
 
 .visually-hidden {

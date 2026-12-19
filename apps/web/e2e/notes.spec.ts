@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { chooseEditorAction } from './editor-more.ts';
 
 // The real editor route on a seeded example (its node ids are stable), saving to the test database.
 test('a note and a highlight on a part are kept, shown on the diagram and exported', async ({
@@ -8,7 +9,7 @@ test('a note and a highlight on a part are kept, shown on the diagram and export
   const host = p.getByTestId('diagram-host');
   const talib = host.locator('button[data-part-id]').filter({ hasText: /^الطَّالِبُ$/ });
   await talib.click();
-  await p.getByRole('button', { name: 'Inspector' }).click();
+  await chooseEditorAction(p, 'Inspector');
   const inspector = p.getByRole('region', { name: /^Inspector for/ });
   await inspector.getByRole('textbox', { name: 'Note' }).fill('the doer, after its verb');
   await inspector.getByRole('switch', { name: 'Highlight on the diagram' }).click();
@@ -22,7 +23,7 @@ test('a note and a highlight on a part are kept, shown on the diagram and export
 
   // Clear it again so the example stays as seeded.
   await talib.click();
-  await p.getByRole('button', { name: 'Inspector' }).click();
+  await chooseEditorAction(p, 'Inspector');
   await inspector.getByRole('textbox', { name: 'Note' }).fill('');
   await inspector.getByRole('switch', { name: 'Highlight on the diagram' }).click();
   await p.reload();
@@ -39,7 +40,7 @@ test('"Use this entry" copies the entry’s facts onto the word, as one undo ste
     .locator('button[data-part-id]')
     .filter({ hasText: /^قَرَأَ$/ });
   await qaraa.click();
-  await p.getByRole('button', { name: 'Notes' }).click();
+  await chooseEditorAction(p, 'Notes');
   const notes = p.getByRole('region', { name: 'Notes for قَرَأَ' });
   const use = notes.getByRole('button', { name: /^Use this entry/ });
   const toast = p.getByRole('status').filter({ hasText: /^Applied/ });
@@ -91,7 +92,7 @@ test('"Use this entry" copies the entry’s facts onto the word, as one undo ste
   }[];
   for (const v of verbs.filter((x) => x.entry.past === 'قَرَأَ'))
     expect((await p.request.delete(`/api/vocab/verbs/${v.id}`)).status()).toBe(204);
-  await p.getByRole('button', { name: 'Notes' }).click();
+  await chooseEditorAction(p, 'Notes');
   await expect(notes).toHaveCount(0);
   await expect(p.getByText('Saved', { exact: true })).toBeVisible();
   await p.reload();

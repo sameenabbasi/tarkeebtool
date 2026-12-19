@@ -62,7 +62,7 @@ classes:
   - {id: class/harf_amr, amil: true, parent: class/harf, ar: لام الأمر, en: imperative lam, qac: IMPV}
   - {id: class/harf_istifham, parent: class/harf, ar: حرف استفهام, en: interrogative particle, qac: INTG}
   - {id: class/harf_shart, parent: class/harf, ar: حرف شرط, en: conditional particle, qac: COND}
-  - {id: class/harf_tawkid, parent: class/harf, ar: حرف توكيد (لام التوكيد، نون التوكيد), en: emphatic particle, qac: EMPH}
+  - {id: class/harf_tawkid, parent: class/harf, ar: حرف توكيد (لام التوكيد، نون التوكيد), alt: [{ar: حرف توكيد, en: emphasis}], en: emphatic particle, qac: EMPH}
   - {id: class/harf_istiqbal, parent: class/harf, ar: حرف استقبال, en: future particle, qac: FUT}
   - {id: class/harf_tahqiq, parent: class/harf, ar: حرف التوقع, alt: [{ar: حرف تحقيق}], en: particle of certainty, qac: CERT}
   - {id: class/harf_tafsil, parent: class/harf, ar: حرف تفصيل (أما), en: explanation particle, qac: EXL}

@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { labelRole, type RootLabel } from '../word-labels.ts';
 import { open } from './routes.ts';
 
 /**
@@ -71,31 +72,22 @@ test.describe('at 390 px', () => {
 
   test('after each advance the cursor is wholly inside the scroller', async ({ page: p }) => {
     await open(p, '/preview/split');
-    // Ask both for each part's type and role. Answer by taps in the sheet: on touch the search
-    // waits for a tap, so keys typed would go nowhere.
-    const plan: [string, string, string][] = [
-      ['ذَهَبْ', 'فعل verb', 'فعل'],
-      ['تُ', 'اسم noun', 'فاعل'],
-      ['مِنَ', 'حرف particle', 'حرف جر'],
-      ['البَيْتِ', 'اسم noun', 'مجرور'],
-      ['إِلَى', 'حرف particle', 'حرف جر'],
-      ['المَسْجِدِ', 'اسم noun', 'مجرور'],
+    const plan: [string, RootLabel, string][] = [
+      ['ذَهَبْ', 'فعل', 'فعل'],
+      ['تُ', 'اسم', 'فاعل'],
+      ['مِنَ', 'حرف', 'حرف جر'],
+      ['البَيْتِ', 'اسم', 'مجرور'],
+      ['إِلَى', 'حرف', 'حرف جر'],
+      ['المَسْجِدِ', 'اسم', 'مجرور'],
     ];
     await tile(p, 'ذَهَبْ').tap();
-    await live(p)
-      .and(p.getByRole('dialog', { name: 'Choose the label of ذَهَبْ' }))
-      .getByRole('switch', { name: 'Ask both' })
-      .tap();
     for (const [word, type, role] of plan) {
       const typeStep = live(p).and(p.getByRole('dialog', { name: `Choose the type of ${word}` }));
       await expect(typeStep).toBeVisible();
       // The scroller has followed the cursor (300 ms) before the learner answers.
       await expect(cursor(p)).toHaveText(word);
       await expect.poll(() => cursorOutside(p), { timeout: 1500 }).toBe(0);
-      await typeStep.getByRole('button', { name: type, exact: true }).tap();
-      const roleStep = live(p).and(p.getByRole('dialog', { name: `Choose the role of ${word}` }));
-      await expect(roleStep).toBeVisible();
-      await roleStep.getByRole('option', { name: role, exact: true }).tap();
+      await labelRole(p, word, type, role, (target) => target.tap());
     }
     await expect(live(p)).toHaveCount(0);
     // The phone's card header says it short (phase 2).

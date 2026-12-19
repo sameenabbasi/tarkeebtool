@@ -93,6 +93,33 @@ describe('edit builders', () => {
     expect(partsInOrder(e.view())).toHaveLength(2);
   });
 
+  it('inserts before a written part, then beside the implied word, in tree and reading order', () => {
+    const e = editor('زَيْدٌ قَامَ');
+    const [z, q] = partsInOrder(e.view()).map((p) => p.id) as [string, string];
+    const initial = e.doc;
+    const before = addImplicitOps(
+      e.view(),
+      q,
+      { implicitKind: 'mahdhuf', text: 'كائن', side: 'before' },
+      e.newId,
+    );
+    if (!before) throw new Error('no op');
+    const { doc, inverse } = applyOp(initial, before);
+    expect(applyOp(doc, inverse).doc).toEqual(initial);
+    e.run(before);
+    const omitted = partsInOrder(e.view())[1]?.id as string;
+    e.run(addImplicitOps(e.view(), omitted, { implicitKind: 'mustatir', text: 'هو' }, e.newId));
+    const parts = partsInOrder(e.view());
+    expect(parts.map((p) => p.text)).toEqual(['زَيْدٌ', '(كائن)', '(هو)', 'قَامَ']);
+    expect(
+      e
+        .view()
+        .parentOf.get(q)
+        ?.parent.children.map((c) => c.childId),
+    ).toEqual([z, omitted, parts[2]?.id, q]);
+    expect(parts[2]?.node).toMatchObject({ anchor: { side: 'before' } });
+  });
+
   it('groups non-adjacent parts in reading order, and ungroups', () => {
     const e = editor('أ ب ج د');
     const [a, b, c] = partsInOrder(e.view()).map((p) => p.id);

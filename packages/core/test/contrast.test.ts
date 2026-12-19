@@ -34,6 +34,10 @@ describe('token contrast (HANDOFF §7)', () => {
     ['muted text on paper', semantic.textMuted, paper],
     ['muted text on subtle fill', semantic.textMuted, semantic.fillSubtle],
     ['paper text on ink (primary button)', paper, ink],
+    ['graphite on a type tag', semantic.structureText, semantic.structureFill],
+    ['graphite on paper (construction and relation labels)', semantic.structureText, paper],
+    ['graphite on a highlighted label', semantic.structureText, highlight],
+    ['failure message on its own fill', semantic.failureText, semantic.failureFill],
     ...cases.flatMap((c): [string, string, string][] => [
       [`${c} text on paper`, caseColours[c].text, paper],
       [`${c} text on ${c} fill`, caseColours[c].text, caseColours[c].fill],
@@ -49,6 +53,12 @@ describe('token contrast (HANDOFF §7)', () => {
     ['neutral link on paper', semantic.linkNeutral, paper],
     ['focus ring on paper', semantic.selectedRing, paper],
     ['focus ring on toolbar', semantic.selectedRing, semantic.surfaceToolbar],
+    ['editor edge on paper', semantic.structureEdge, paper],
+    ['editor edge on warm control hover', semantic.structureEdge, semantic.fillSubtle],
+    ['editor edge on graphite control fill', semantic.structureEdge, semantic.structureFill],
+    ['editor edge on highlighted structure', semantic.structureEdge, highlight],
+    ['focus ring on graphite control fill', semantic.selectedRing, semantic.structureFill],
+    ['failure border on its own fill', semantic.failureText, semantic.failureFill],
     ...cases.map((c): [string, string, string] => [
       `${c} edge on paper`,
       caseColours[c].edge,

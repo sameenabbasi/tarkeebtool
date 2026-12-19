@@ -41,7 +41,7 @@ export function FixturePreview({ mode }: { mode: PreviewMode }) {
   const label = mode === 'example' ? `Spec examples · ${name}` : 'Practice sentences';
   return (
     <EditorView
-      place={{ label, line: 'Sentence 1 of 1', title: 'Sentence 1' }}
+      place={{ label, line: 'Sentence 1 of 1', title: 'Sentence 1', index: 1, size: 1 }}
       book={null}
       prevHref={null}
       nextHref={null}

@@ -18,6 +18,10 @@
   font: var(--text-body);
 }
 
+.editor {
+  composes: instruments from "../styles/instruments.module.css";
+}
+
 /* Phones (mobile §3a): the editor scrolls under the app bar, clear of the action bar (and of the
    chip above it while it shows). The inspector and notes are sheets there (phase 5). */
 @media (width < 640px), (height < 500px) and (pointer: coarse) {

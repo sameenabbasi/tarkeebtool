@@ -5,7 +5,7 @@
   width: 100%;
   max-width: var(--card-max-width);
   margin: 0 auto;
-  padding: var(--space-lg) var(--space-2xl) var(--space-xl);
+  padding: var(--space-lg);
   border: var(--border-thin) solid var(--border-subtle);
   border-radius: var(--radius-card);
   background: var(--surface-paper);
@@ -18,18 +18,32 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-sm) var(--space-md);
+  padding-block-end: var(--space-sm);
+  border-block-end: var(--border-thin) solid var(--border-subtle);
+}
+
+.summary {
+  min-inline-size: 0;
+}
+
+.heading,
+.metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-sm);
 }
 
 .heading {
-  display: flex;
   align-items: baseline;
-  gap: var(--space-sm);
+}
+
+.metrics {
+  align-items: center;
 }
 
 .title {
   margin: 0;
-  font: var(--text-body);
-  font-weight: 600;
+  font: var(--text-subhead);
 }
 
 .meta {
@@ -41,7 +55,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-sm) var(--space-md);
+  gap: var(--space-sm);
 }
 
 .progress {
@@ -50,6 +64,7 @@
   gap: var(--space-sm);
   font: var(--text-small);
   font-weight: 500;
+  color: var(--text-muted);
 }
 
 .statusText {
@@ -75,21 +90,37 @@
   display: contents;
 }
 
-.error {
+.recovery {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+  min-inline-size: 0;
+}
+
+.labelNotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
   font: var(--text-small);
-  color: var(--case-nasb-text);
+  color: var(--text-muted);
 }
 
 .hint {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-sm) var(--space-lg);
-  padding-top: var(--space-md);
-  border-top: var(--border-control) dashed var(--border-subtle);
+  gap: var(--space-sm) var(--space-md);
+  padding-block-start: var(--space-sm);
+  border-block-start: var(--border-thin) solid var(--border-subtle);
   font: var(--text-small);
   color: var(--text-muted);
+}
+
+.hint:empty {
+  display: none;
 }
 
 .hint > span {
@@ -124,7 +155,8 @@
 }
 
 .readingSelect {
-  height: var(--size-chip);
+  max-inline-size: var(--width-search-sm);
+  height: var(--hit-target);
   padding: 0 var(--space-sm);
   border: var(--border-control) solid var(--border-default);
   border-radius: var(--radius-control);
@@ -133,11 +165,8 @@
   font: var(--ar-label);
 }
 
-/* On a touch screen (an iPad; a phone has it in ⋯): a finger's 44 (mobile §2b.3). */
-@media (pointer: coarse) {
-  .readingSelect {
-    height: var(--hit-target);
-  }
+.actions button[aria-pressed="true"] {
+  background: var(--structure-fill);
 }
 
 .advisories {
@@ -166,31 +195,30 @@
 
   /* Title and counts, then the status; the overview's button at the end (mobile §3a). */
   .header {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "heading overview"
-      "actions overview";
-    align-items: start;
-    justify-items: start;
-    gap: var(--space-xs) var(--space-sm);
-    padding-inline: var(--space-md) var(--space-xs);
+    align-items: flex-start;
+    flex-wrap: nowrap;
+    gap: var(--space-sm);
+    padding-inline: var(--space-md);
   }
 
-  .heading {
-    grid-area: heading;
+  .summary {
+    flex: 1;
   }
 
   .actions {
-    grid-area: actions;
+    display: none;
   }
 
   .overview {
-    grid-area: overview;
+    flex: none;
+  }
+
+  .overview button:disabled {
+    border-color: var(--border-subtle);
   }
 
   .title {
-    font: var(--text-small);
+    font: var(--text-body);
     font-weight: 600;
   }
 
@@ -199,8 +227,8 @@
     font-weight: 500;
   }
 
-  .actions {
-    gap: var(--space-xs) var(--space-sm);
+  .metrics {
+    gap: var(--space-2xs) var(--space-sm);
   }
 
   .wideOnly {
@@ -222,22 +250,29 @@
     width: var(--width-progress-sm);
   }
 
+  .labelNotice {
+    padding-inline: var(--space-md);
+  }
+
   .hint {
     justify-content: flex-start;
     padding: calc(var(--space-sm) + var(--space-2xs)) var(--space-md)
       calc(var(--space-sm) + var(--space-xs));
     border-top: var(--border-thin) solid var(--border-subtle);
-    color: var(--gold-900);
+    color: var(--text-muted);
   }
 }
 
-/* On its side: the header is one 44 px row (mobile §3d). */
+/* Landscape keeps the sentence metadata and the overview in one band. */
 @media (height < 500px) and (pointer: coarse) {
   .header {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: "heading actions overview";
     align-items: center;
-    gap: var(--space-sm);
-    min-height: var(--hit-target);
+  }
+
+  .summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-md);
   }
 }

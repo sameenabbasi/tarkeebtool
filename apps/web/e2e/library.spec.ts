@@ -66,8 +66,8 @@ test('Library → Qiṣaṣ → contents → another book → Library → vocab 
   // Giving إبراهيم a word type is enough to mark the current sentence as started.
   await tile(p, 'إبراهيم').click();
   await p
-    .getByRole('dialog', { name: 'Choose the label of إبراهيم' })
-    .getByRole('option', { name: 'اسم, word type', exact: true })
+    .getByRole('dialog', { name: 'Choose the type of إبراهيم' })
+    .getByRole('button', { name: 'اسم', exact: true })
     .click();
   await p.keyboard.press('Escape');
   await expect(p.getByText('Saved', { exact: true })).toBeVisible();

@@ -8,7 +8,6 @@ import {
   surfaceText,
   type View,
 } from '@tarkeeb/core';
-import { useState } from 'react';
 import { SearchMenu } from '../../ui/SearchMenu.tsx';
 import { useDoc, useUi } from '../store.ts';
 import { Anchored } from './Anchored.tsx';
@@ -29,15 +28,16 @@ export function RelationPopover({
   view,
   from,
   to,
+  query,
   state = 'enter',
 }: {
   view: View;
   from: Id;
   to: Id;
+  query: string;
   state?: 'enter' | 'exit';
 }) {
   const apply = useDoc((s) => s.apply);
-  const [query, setQuery] = useState('');
   const a = view.doc.nodes[from];
   const b = view.doc.nodes[to];
   if (!a || !b) return null;
@@ -79,7 +79,7 @@ export function RelationPopover({
           },
         ]}
         query={query}
-        onQuery={setQuery}
+        onQuery={(q) => ui.openPopover({ kind: 'relation', from, to, query: q })}
         onPick={(type) => {
           const ok = apply({
             op: 'relation.add',

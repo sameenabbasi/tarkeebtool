@@ -9,6 +9,7 @@ import {
   ChevronRight,
   ChevronsDownUp,
   ChevronsUpDown,
+  CircleAlert,
   CircleHelp,
   CircleUserRound,
   Download,
@@ -29,12 +30,14 @@ import {
   PanelBottomOpen,
   Plus,
   Redo2,
+  Save,
   Scissors,
   Search,
   Settings,
   Shrink,
   Spline,
   SquareDashed,
+  Tag,
   Undo2,
   WholeWord,
   X,
@@ -60,6 +63,8 @@ const icons = {
   notes: NotebookPen,
   vocab: Book,
   check: Check,
+  saved: Save,
+  alert: CircleAlert,
   help: CircleHelp,
   close: X,
   info: Info,
@@ -84,6 +89,7 @@ const icons = {
   leaveFullScreen: Shrink,
   /** Word forms: the ṣarf pass (docs/HANDOFF-sarf.md §2a). */
   forms: WholeWord,
+  role: Tag,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof icons;

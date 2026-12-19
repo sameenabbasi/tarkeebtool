@@ -1,13 +1,16 @@
 import type { ButtonHTMLAttributes, CSSProperties } from 'react';
+import studio from '../styles/instruments.module.css';
+import { Icon } from './Icon.tsx';
 import styles from './Tile.module.css';
 
 export type TileProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   edge?: string;
   textColour?: string;
   labelled?: boolean;
-  /** Has a type but no role yet: solid no-case edge (§4a). */
+  /** A type is recorded, so the tile does not have the unlabelled dash. */
   typed?: boolean;
   selected?: boolean;
+  picked?: boolean;
   pending?: boolean;
   hiddenWord?: boolean;
   /** Shows the small ink dot: this part is in a vocab bank. */
@@ -25,6 +28,7 @@ export function Tile({
   labelled = true,
   typed = false,
   selected = false,
+  picked = false,
   pending = false,
   hiddenWord = false,
   inBank = false,
@@ -41,12 +45,14 @@ export function Tile({
       type="button"
       lang="ar"
       dir="rtl"
-      aria-pressed={selected}
+      aria-pressed={selected || picked}
+      data-cursor={selected ? '' : undefined}
+      data-picked={picked ? '' : undefined}
+      data-pending={pending ? '' : undefined}
       className={[
         styles.tile,
-        !labelled && (typed ? styles.typed : styles.unlabelled),
-        selected && styles.selected,
-        pending && !selected && styles.pending,
+        !labelled && !typed && styles.unlabelled,
+        selected && studio.cursor,
         hiddenWord && styles.hidden,
         highlight && styles.highlight,
         className,
@@ -64,6 +70,12 @@ export function Tile({
       )}
       {/* The caller's accessible name says "has a note". */}
       {noted && <span aria-hidden="true" className={styles.noteMark} />}
+      {picked && (
+        <span className={studio.pickMark} aria-hidden="true" data-pick-mark="">
+          <Icon name="check" size={12} strokeWidth={2.5} />
+        </span>
+      )}
+      {pending && <span className={studio.sourceMark} aria-hidden="true" data-source-mark="" />}
       {children}
     </button>
   );

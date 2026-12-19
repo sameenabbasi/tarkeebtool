@@ -1,4 +1,5 @@
 import { type APIRequestContext, expect, type Page, test } from '@playwright/test';
+import { editorBox, expectNoPageOverflow, expectOutlinedControl } from '../editor-layout.ts';
 import { open } from './routes.ts';
 
 /**
@@ -111,6 +112,54 @@ test('every tap target on the pages is at least 44 × 44', async ({ page }) => {
   } finally {
     await unseed(page.request, made);
   }
+});
+
+test('compact paper headers keep the Library links and the bank search reachable at 320px', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await open(page, '/');
+  const banner = page.getByRole('banner');
+  const account = banner.getByRole('button', { name: 'Account' });
+  const shortcuts = banner.getByRole('navigation', { name: 'Library shortcuts' });
+  const news = shortcuts.getByRole('link', { name: /^What’s new/ });
+  const vocab = shortcuts.getByRole('link', { name: 'Vocab bank' });
+  const grammar = shortcuts.getByRole('link', { name: 'Grammar map' });
+  await expect(banner).toHaveCSS('background-color', 'rgb(255, 249, 235)');
+  const [top, first, second, third] = await Promise.all([
+    editorBox(account),
+    editorBox(news),
+    editorBox(vocab),
+    editorBox(grammar),
+  ]);
+  expect(first.y).toBeGreaterThan(top.y + top.height);
+  expect(second.y).toBeCloseTo(first.y);
+  expect(third.y).toBeCloseTo(first.y);
+  for (const control of [account, news, vocab, grammar]) await expectOutlinedControl(control);
+  await expectNoPageOverflow(page);
+
+  await account.tap();
+  const menu = banner.getByRole('dialog', { name: 'Account' });
+  await expect(menu).toBeInViewport({ ratio: 1 });
+  await account.tap();
+  await expect(menu).toHaveCount(0);
+
+  await vocab.tap();
+  await expect(page).toHaveURL(/\/vocab\/isms$/);
+  const back = banner.getByRole('link', { name: 'Back to the library' });
+  const search = banner.getByRole('searchbox', { name: 'Search the vocab bank' });
+  const download = banner.getByRole('button', { name: 'Export vocab bank' });
+  await expect(banner).toHaveCSS('background-color', 'rgb(255, 249, 235)');
+  await expect(search).not.toBeFocused();
+  const [b, s, d] = await Promise.all([editorBox(back), editorBox(search), editorBox(download)]);
+  expect(s.y).toBeGreaterThan(b.y + b.height);
+  expect(d.y).toBeCloseTo(s.y);
+  for (const control of [back, search, download]) await expectOutlinedControl(control);
+  await expectNoPageOverflow(page);
+  await search.tap();
+  await expect(search).toBeFocused();
+  await back.tap();
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test('the vocab bank is cards at phone width; Edit opens the entry under its card', async ({

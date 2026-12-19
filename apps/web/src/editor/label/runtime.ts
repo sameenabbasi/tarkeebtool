@@ -1,3 +1,4 @@
+import { partOf, type Step } from '@tarkeeb/core';
 import { create } from 'zustand';
 import { ADVANCE_PAUSE, DUR, prefersReducedMotion } from '../../ui/motion.ts';
 import { currentView, useDoc, useUi } from '../store.ts';
@@ -6,6 +7,7 @@ import {
   type FlowEvent,
   initialFlow,
   type LabelFlowState,
+  type LabelPopoverState,
   reduce,
 } from './labelFlow.ts';
 
@@ -20,24 +22,51 @@ interface FlowStore extends Omit<LabelFlowState, 'selectedId'> {
   /** The group the groups' advance will open next (vimRuntime.groupLabelled), while it waits: a
    * phone's sheet stays up for it. Null when nothing is pending, or what comes next opens no menu. */
   groupNext: string | null;
+  labelEdit: { id: string; step: Step; notice: string | null; from?: LabelPopoverState } | null;
 }
 
 export const useFlow = create<FlowStore>()(() => ({
   popover: initialFlow.popover,
   split: initialFlow.split,
   advancing: initialFlow.advancing,
-  both: initialFlow.both,
+  resume: initialFlow.resume,
+  labelEdit: null,
   announcement: { text: '', n: 0 },
   groupNext: null,
 }));
 
 let timer: number | undefined;
 
-const run = (e: Effect) => {
+const run = (e: Effect, popover: LabelPopoverState | null) => {
   switch (e.kind) {
     case 'commit': {
       const v = currentView();
-      if (v) useDoc.getState().apply(e.op(v));
+      if (!v) return;
+      const previous = partOf(v, e.id);
+      const op = e.op(v);
+      if (!op || !useDoc.getState().apply(op)) return;
+      const step = useDoc.getState().past.at(-1);
+      if (!step) return;
+      const after = currentView();
+      const current = after && partOf(after, e.id);
+      // Report the losses from the actual type/class op, not a guessed warning for each pick.
+      const facts =
+        op.op === 'batch' &&
+        (op.label === 'type' || op.label === 'class') &&
+        op.ops.some((x) => x.op === 'attr.set' && x.attr !== 'attr/unlabelled');
+      const role = previous?.role && !current?.role;
+      const lost =
+        role && facts
+          ? 'the previous role and incompatible facts'
+          : role
+            ? 'the previous role'
+            : facts
+              ? 'incompatible facts'
+              : null;
+      const notice = lost ? `Changing the word type cleared ${lost}.` : null;
+      const from = popover?.partId === e.id && popover.phase === 'enter' ? popover : undefined;
+      useFlow.setState({ labelEdit: { id: e.id, step, notice, from } });
+      if (notice) announce(notice);
       return;
     }
     case 'startAdvance': {
@@ -83,7 +112,7 @@ export function dispatch(ev: FlowEvent) {
       popover: f.popover,
       split: f.split,
       advancing: f.advancing,
-      both: f.both,
+      resume: f.resume,
     },
     ev,
     view,
@@ -92,23 +121,39 @@ export function dispatch(ev: FlowEvent) {
     popover: state.popover,
     split: state.split,
     advancing: state.advancing,
-    both: state.both,
+    resume: state.resume,
   });
   if (state.selectedId !== ui.selected) ui.select(state.selectedId);
-  for (const e of effects) run(e);
+  for (const e of effects) run(e, f.popover);
 }
 
-/** Type-ahead: a key meant for the next part arrived during the advance. Finish the advance now
- * (the next popover opens at once), so the key can act on it. True if there was one. */
-export function flushAdvance(): boolean {
-  if (!useFlow.getState().advancing) return false;
+/** A fast key reveals the next part without committing an unseen type. */
+export function flushAdvance() {
+  if (!useFlow.getState().advancing) return;
   window.clearTimeout(timer);
   dispatch({ type: 'ADVANCE' });
+}
+
+export function useLastLabel() {
+  const edit = useFlow((s) => s.labelEdit);
+  const latest = useDoc((s) => s.past.at(-1));
+  return latest === edit?.step ? edit : null;
+}
+
+/** Undo just the last label if it is still the newest edit, and let the learner try it again. */
+export function undoLastLabel(): boolean {
+  const edit = useFlow.getState().labelEdit;
+  const doc = useDoc.getState();
+  if (!edit || edit.step !== doc.past.at(-1)) return false;
+  doc.undo();
+  useFlow.setState({ labelEdit: null });
+  dispatch({ type: 'LABEL_UNDONE', id: edit.id, from: edit.from });
+  announce('Last label undone.');
   return true;
 }
 
 /** A fresh sentence: no popover, no pending advance. */
 export function resetFlow() {
   window.clearTimeout(timer);
-  useFlow.setState({ popover: null, split: null, advancing: null, groupNext: null, both: false });
+  useFlow.setState({ ...initialFlow, groupNext: null, labelEdit: null });
 }

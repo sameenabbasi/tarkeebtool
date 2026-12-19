@@ -65,25 +65,21 @@ test('a label menu is a non-modal dialog named for its step; the diagram stays r
   page: p,
 }) => {
   await open(p, '/preview/blank');
-  await tile(p, 'ذَهَبْتُ').tap();
-  const labelStep = sheetContent(p, /^Choose the label of ذَهَبْتُ$/);
-  await expect(labelStep).toBeVisible();
-  await expect(labelStep).toHaveAttribute('aria-modal', 'false');
-  // The same Arabic word can be either kind: a screen reader has to tell them apart.
-  await expect(
-    labelStep.getByRole('option', { name: 'فعل, word type', exact: true }),
-  ).toBeVisible();
-  await expect(labelStep.getByRole('option', { name: 'فعل, role', exact: true })).toBeVisible();
-  await labelStep.getByRole('switch', { name: 'Ask both' }).tap();
-  const typeStep = sheetContent(p, /^Choose the type of ذَهَبْتُ$/);
-  await expect(typeStep).toBeVisible();
+  await tile(p, 'مِنَ').tap();
+  const typeStep = sheetContent(p, /^Choose the type of مِنَ$/);
   await expect(typeStep).toHaveAttribute('aria-modal', 'false');
-  // Rule 11 of the label flow: the diagram is still there for a screen reader too.
-  await expect(tile(p, 'مِنَ')).toBeVisible();
+  await typeStep.getByRole('button', { name: 'حرف', exact: true }).tap();
+  const labelStep = sheetContent(p, /^Choose the label of مِنَ$/);
+  await expect(labelStep).toHaveAttribute('aria-modal', 'false');
+  // The same Arabic words can be either kind: a screen reader has to tell them apart.
+  await labelStep.getByRole('combobox').fill('preposition');
+  await expect(
+    labelStep.getByRole('option', { name: 'حرف جر, word type', exact: true }),
+  ).toBeVisible();
+  await expect(labelStep.getByRole('option', { name: /^حرف جر, role(?:,|$)/ })).toBeVisible();
   const tree = await p.locator('body').ariaSnapshot();
-  expect(tree).toContain('مِنَ');
-  // The cursor's tile says so.
-  await expect(tile(p, 'ذَهَبْتُ')).toHaveAttribute('aria-pressed', 'true');
+  expect(tree).toContain('ذَهَبْتُ');
+  await expect(tile(p, 'مِنَ')).toHaveAttribute('aria-pressed', 'true');
 });
 
 /** In Chromium, the browser's own accessibility tree (what TalkBack reads): is a node with this

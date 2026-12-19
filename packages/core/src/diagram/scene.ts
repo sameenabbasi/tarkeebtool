@@ -74,7 +74,7 @@ export interface Geometry {
   labelHeight: number;
   labelPadX: number;
   roleLabelGap: number;
-  /** Relation arcs above the words. */
+  /** Vertical step between relation crests above the words. */
   arcLevel: number;
   arcLabelHeight: number;
   bottomPadding: number;
@@ -85,7 +85,7 @@ export interface Geometry {
   edgeFade: number;
 }
 
-/** Geometry (8px grid). Tiles keep the editor's existing sizes (HANDOFF §6). */
+/** Geometry (HANDOFF §6). Leave room inside label borders for Amiri's ink, not just its line box. */
 const STANDARD: Geometry = {
   name: 'standard',
   sideMargin: 80,
@@ -100,24 +100,24 @@ const STANDARD: Geometry = {
   tileY: 16,
   tileHeight: 80,
   typeY: 112,
-  typeHeight: 24,
-  roleY: 144,
-  roleHeight: 32,
-  barY: 192,
+  typeHeight: 34,
+  roleY: 154,
+  roleHeight: 44,
+  barY: 208,
   barHeight: 8,
   barInset: 8,
-  bracketTop: 232,
-  rowStep: 96,
+  bracketTop: 248,
+  rowStep: 108,
   tick: 8,
   labelGap: 8,
-  labelHeight: 24,
+  labelHeight: 34,
   labelPadX: 12,
   roleLabelGap: 4,
-  arcLevel: 20,
-  arcLabelHeight: 20,
+  arcLevel: 42,
+  arcLabelHeight: 34,
   bottomPadding: 24,
   bottomPaddingWordsOnly: 16,
-  rowLabels: { words: 48, type: 116, role: 152 },
+  rowLabels: { words: 48, type: 122, role: 168 },
   edgeFade: 32,
 };
 
@@ -131,12 +131,12 @@ const COMPACT: Geometry = {
   tileY: 12,
   tileHeight: 64,
   typeY: 88,
-  roleY: 120,
-  roleHeight: 28,
-  barY: 158,
+  roleY: 128,
+  roleHeight: 38,
+  barY: 176,
   barHeight: 6,
-  bracketTop: 184,
-  rowStep: 88,
+  bracketTop: 204,
+  rowStep: 102,
   rowLabels: null,
 };
 
@@ -213,6 +213,7 @@ export interface Tile {
   width: number;
   centre: number;
   classLabel: string;
+  classWidth: number;
   roleLabel: string;
   /** Always false since labelling flow v3 (a class alone is a finished label). */
   rolePlaceholder: boolean;
@@ -451,7 +452,7 @@ export function scene(
           : ''));
     const roleLabel = roleText(parent?.child);
     const rolePlaceholder = false;
-    const chip = roleLabel;
+    const classWidth = classLabel ? m.typeChip(classLabel) + 2 * geo.chipPadX : 0;
     const done = s.group
       ? !!classLabel || !!roleLabel
       : !!roleLabel ||
@@ -462,8 +463,8 @@ export function scene(
       Math.max(
         geo.minPartWidth,
         m.sentence(text) + 2 * geo.tilePadX + letterRoom(geo, text),
-        chip ? m.roleChip(chip) + 2 * geo.chipPadX : 0,
-        classLabel ? m.typeChip(classLabel) + 2 * geo.chipPadX : 0,
+        roleLabel ? m.roleChip(roleLabel) + 2 * geo.chipPadX : 0,
+        classWidth,
       ),
     );
     const position = n ? (positionOf(view, n.id) ?? headPosition.get(n.id)) : undefined;
@@ -472,6 +473,7 @@ export function scene(
       n,
       text,
       classLabel,
+      classWidth,
       roleLabel,
       rolePlaceholder,
       done,
@@ -564,6 +566,7 @@ export function scene(
           width: t.width,
           centre: x + t.width / 2,
           classLabel: t.classLabel,
+          classWidth: t.classWidth,
           roleLabel: t.roleLabel,
           rolePlaceholder: t.rolePlaceholder,
           done: t.done,
@@ -727,17 +730,24 @@ export function scene(
   });
   drafts.sort((p, q) => Math.abs(p.x2 - p.x1) - Math.abs(q.x2 - q.x1));
   const arcLevels: { lo: number; hi: number; level: number }[] = [];
-  const arcLevel = new Map<Id, number>();
-  for (const d of drafts) {
-    const lo = Math.min(d.x1, d.x2);
-    const hi = Math.max(d.x1, d.x2);
-    let lv = 1;
-    for (const o of arcLevels) if (o.lo < hi && lo < o.hi && o.level >= lv) lv = o.level + 1;
-    arcLevels.push({ lo, hi, level: lv });
-    arcLevel.set(d.r.id, lv);
-  }
-  const maxArc = Math.max(0, ...arcLevel.values());
-  const top = maxArc ? maxArc * geo.arcLevel + geo.arcLabelHeight + geo.labelGap : 0;
+  const arcRise = (level: number) => (level - 0.5) * geo.arcLevel;
+  const placedArcs = drafts.map((d) => {
+    const name = relationTypeOf(d.r.type)?.ar ?? termLabel(d.r.type);
+    const text = d.stub ? `${name} ← ${d.stub}` : name;
+    const width = ceil8(m.label(text) + 2 * geo.labelPadX);
+    const x = (d.x1 + d.x2 - width) / 2;
+    // Arc spans alone aren't enough: adjacent links can have captions wider than their span.
+    const lo = Math.min(d.x1, d.x2, x);
+    const hi = Math.max(d.x1, d.x2, x + width);
+    let level = 1;
+    for (const o of arcLevels)
+      if (o.lo < hi + geo.labelGap && lo < o.hi + geo.labelGap && o.level >= level)
+        level = o.level + 1;
+    arcLevels.push({ lo, hi, level });
+    return { ...d, level, label: { text, x, width, height: geo.arcLabelHeight } };
+  });
+  const maxArc = Math.max(0, ...placedArcs.map((a) => a.level));
+  const top = maxArc ? arcRise(maxArc) + geo.arcLabelHeight / 2 + geo.labelGap - geo.tileY : 0;
 
   // ---- 5. brackets
   const brackets: Bracket[] = [];
@@ -786,9 +796,9 @@ export function scene(
       ? {
           text: L.rt,
           x: L.centre - rw / 2,
-          y: label.y + geo.labelHeight + geo.roleLabelGap,
+          y: label.y + label.height + geo.roleLabelGap,
           width: rw,
-          height: geo.labelHeight,
+          height: geo.roleHeight,
         }
       : null;
     let hx = label.x - geo.labelGap;
@@ -796,13 +806,14 @@ export function scene(
       .filter((e) => e.childId === null)
       .map((e) => {
         const text = e.role ? roleText({ edge: e, role: e.role, qualifiers: [], node: g }) : '؟';
-        const w = ceil8(m.roleChip(text) + 2 * geo.chipPadX);
+        const w = ceil8(m.label(text) + 2 * geo.chipPadX);
         hx -= w;
-        const box = { text, x: hx, y: label.y, width: w, height: geo.labelHeight, edgeId: e.id };
+        const box = { text, x: hx, y: label.y, width: w, height: label.height, edgeId: e.id };
         hx -= geo.labelGap;
         return box;
       });
-    const bottom = (role ?? label).y + geo.labelHeight;
+    const last = role ?? label;
+    const bottom = last.y + last.height;
     anchors.set(g.id, { x: L.centre, y: bottom });
     const parent = view.parentOf.get(g.id);
     brackets.push({
@@ -828,25 +839,17 @@ export function scene(
   }
 
   // ---- 6. arcs (above the tiles: y grows upward from the tile top)
-  const arcs: Arc[] = drafts.map((d) => {
-    const lv = arcLevel.get(d.r.id) ?? 1;
+  const arcs: Arc[] = placedArcs.map(({ r, x1, x2, stub, level, label }) => {
     const y0 = top + geo.tileY;
-    const yTop = y0 - lv * geo.arcLevel;
-    const text = relationTypeOf(d.r.type)?.ar ?? termLabel(d.r.type);
-    const lw = ceil8(m.label(d.stub ? `${text} ← ${d.stub}` : text) + 2 * geo.labelPadX);
-    const cx = (d.x1 + d.x2) / 2;
+    const rise = arcRise(level);
+    // At t = 1/2 the two controls contribute 3/4 of the height. Put the caption on the crest.
+    const controlY = y0 - (4 * rise) / 3;
     return {
-      relationId: d.r.id,
-      type: d.r.type,
-      d: `M ${d.x1} ${y0} C ${d.x1} ${yTop} ${d.x2} ${yTop} ${d.x2} ${y0}`,
-      label: {
-        text: d.stub ? `${text} ← ${d.stub}` : text,
-        x: cx - lw / 2,
-        y: yTop - geo.arcLabelHeight / 2 - 4,
-        width: lw,
-        height: geo.arcLabelHeight,
-      },
-      ...(d.stub ? { stub: d.stub } : {}),
+      relationId: r.id,
+      type: r.type,
+      d: `M ${x1} ${y0} C ${x1} ${controlY} ${x2} ${controlY} ${x2} ${y0}`,
+      label: { ...label, y: y0 - rise - label.height / 2 },
+      ...(stub ? { stub } : {}),
     };
   });
 
@@ -857,7 +860,7 @@ export function scene(
     top + geo.tileY + geo.tileHeight,
     tints.length ? top + geo.wordTint.top + geo.wordTint.height : 0,
     anyClass || anyRole ? top + geo.barY + geo.barHeight : 0,
-    ...brackets.map((b) => (b.role ?? b.label).y + geo.labelHeight),
+    ...brackets.map((b) => b.anchor.y),
   );
   // Without captions (compact) a row's y is its first line: the layers are still listed.
   const rl = geo.rowLabels ?? { words: geo.tileY, type: geo.typeY, role: geo.roleY };

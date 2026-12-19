@@ -26,6 +26,45 @@ export interface Deploy {
 
 export const DEPLOYS: readonly Deploy[] = [
   {
+    id: '2026-12-19',
+    date: '2026-12-19',
+    title: 'Start with a word’s basic type',
+    changes: [
+      {
+        kind: 'improved',
+        text: 'Choose اسم، فعل or حرف first, then pick a role under الإعراب or a precise type under الصرف. Add the other label if you want, or Skip to the next word. The choices are in Arabic; you can still search in English.',
+      },
+      {
+        kind: 'improved',
+        text: 'The labelling menu puts the word first and outlines its controls. On wider screens, Split, Group and Undo stay on one bar; look under More for Word forms and other tools.',
+      },
+      {
+        kind: 'improved',
+        text: 'The Library, word banks and Grammar map use the same paper header as the editor. On wide screens, header controls sit at the edges; on a phone, the Library’s three shortcuts fit on one row.',
+      },
+      {
+        kind: 'improved',
+        text: 'Gray type tags are easier to tell apart from case-coloured roles. The current word has one outline, a check marks a word picked for a group, and a failed save offers Retry.',
+      },
+      {
+        kind: 'fixed',
+        text: 'Arabic labels fit inside their tags, and relation labels no longer cover one another.',
+      },
+      {
+        kind: 'added',
+        text: 'Turn on Generated text in Settings to read I’rab, Tarkib and Sarf below the diagram. It starts off; you can still export the text either way.',
+      },
+      {
+        kind: 'improved',
+        text: 'Use Group when you’re ready, without a reminder after the last word. You can review member roles inside a group and place an implied word before or after its neighbour.',
+      },
+      {
+        kind: 'fixed',
+        text: 'Split stays within reach as you pan. On a phone, starting another group brings the nearby words back onto the screen.',
+      },
+    ],
+  },
+  {
     id: '2026-12-17',
     date: '2026-12-17',
     title: 'Label a word as the book does, one book’s terms, and search with a Latin keyboard',

@@ -282,7 +282,7 @@ export const KEYMAP: readonly KeyDef[] = [
     id: 'ism',
     keys: ['1'],
     chords: [digit('1')],
-    label: 'Label it اسم (with Ask both, then its role)',
+    label: 'Choose اسم and open the labels',
     when: 'On a part',
     section: 'Label',
     modes: ['normal'],
@@ -291,7 +291,7 @@ export const KEYMAP: readonly KeyDef[] = [
     id: 'fiil',
     keys: ['2'],
     chords: [digit('2')],
-    label: 'Label it فعل (with Ask both, then its role)',
+    label: 'Choose فعل and open the labels',
     when: 'On a part',
     section: 'Label',
     modes: ['normal'],
@@ -300,7 +300,7 @@ export const KEYMAP: readonly KeyDef[] = [
     id: 'harf',
     keys: ['3'],
     chords: [digit('3')],
-    label: 'Label it حرف (with Ask both, then its role)',
+    label: 'Choose حرف and open the labels',
     when: 'On a part',
     section: 'Label',
     modes: ['normal'],
@@ -364,7 +364,7 @@ export const KEYMAP: readonly KeyDef[] = [
     id: 'visual',
     keys: ['v'],
     chords: [letter('v')],
-    label: 'Visual mode: motions extend the selection',
+    label: 'Select a range: motions include every word in between',
     when: 'v again or Esc leaves',
     section: 'Build',
     modes: ['normal', 'visual'],
@@ -373,8 +373,8 @@ export const KEYMAP: readonly KeyDef[] = [
     id: 'toggle',
     keys: ['Space'],
     chords: [{ key: ' ' }, { code: ['Space'] }],
-    label: 'Add or remove this node (gaps are fine)',
-    when: 'Starts visual mode',
+    label: 'Pick just this node or remove it (gaps are fine)',
+    when: 'Start with Space, move, then press Space to pick more',
     section: 'Build',
     modes: ['normal', 'visual'],
   },
@@ -999,11 +999,13 @@ export function whichKeys(mode: Mode, cursor: CursorKind): WhichKey[] {
 
 /** Which menu is up (a sheet on a phone, a popover elsewhere), for the hint line on touch. */
 export type MenuUp =
-  | 'label'
   | 'type'
+  | 'label'
+  | 'class'
   | 'role'
   | 'construction'
   | 'groupRole'
+  | 'review'
   | 'split'
   | 'relation'
   | 'preset'
@@ -1013,21 +1015,14 @@ export type MenuUp =
 /** The editor's state as the hint line on touch reads it (docs/HANDOFF-mobile.md §4i). */
 export interface TapHintState {
   menu: MenuUp;
-  /** The type step's part can be split (two or more letters): the step offers it. */
-  canSplit: boolean;
-  mode: Mode;
   /** Picking words for a group (the Group tool waiting, or visual), and how many so far. */
   picking: boolean;
   picks: number;
   /** A one-shot tool waiting for its tap. */
   tool: string;
   overview: boolean;
-  complete: boolean;
   /** No part has a type or a role yet. */
   nothingLabelled: boolean;
-  /** Every part has a type and a role, the sentence isn't complete. */
-  allLabelled: boolean;
-  cursor: CursorKind;
   /** The ṣarf pass: on a word, or just through every word (docs/HANDOFF-sarf.md §2e). */
   pass?: 'on' | 'done' | null;
 }
@@ -1040,14 +1035,12 @@ export interface TapHintState {
 export function tapHint(s: TapHintState): string {
   if (s.pass === 'on') return 'Tap its form, or Skip.';
   switch (s.menu) {
-    case 'label':
-      return s.canSplit
-        ? 'Tap its role or its type (or both), or split it into parts.'
-        : 'Tap its role or its type, or Leave out.';
     case 'type':
-      return s.canSplit ? 'Tap its type, or split it into parts.' : 'Tap its type.';
+    case 'label':
+    case 'class':
     case 'role':
-      return 'Tap a role, or tap the search to type one.';
+    case 'review':
+      return ''; // The menu itself has the controls and context.
     case 'construction':
       return 'Tap what the group is: the best fit is first.';
     case 'groupRole':
@@ -1073,20 +1066,12 @@ export function tapHint(s: TapHintState): string {
     case 'relate':
       return 'Relate: tap a part or group, then the one it relates to.';
     case 'implicit':
-      return 'Implicit: tap a word to add an implied word after it.';
+      return 'Implicit: tap a word to add an implied word beside it.';
     case 'erase':
       return 'Erase: tap what to clear or remove. Undo brings it back.';
   }
   if (s.overview) return 'Tap a word to zoom back to it.';
-  if (s.complete) return 'Complete ✓ Next › opens the next sentence.';
-  if (s.nothingLabelled) {
-    return 'Tap a dashed word to label it. Press and hold a word to pick words for a group.';
-  }
-  if (s.mode === 'normal' && s.cursor === 'sentence') {
-    return 'Grouping done? Tap the sentence’s label. More to group? Tap Group.';
-  }
-  if (s.allLabelled) return 'All parts labelled. Tap Group, then the words that go together.';
-  return 'Tap a word to label it; the next one comes up by itself.';
+  return s.nothingLabelled ? 'Tap a dashed word to label it.' : '';
 }
 
 /**
@@ -1097,15 +1082,15 @@ export function tapHint(s: TapHintState): string {
 export const TAPS: readonly { tap: string; does: string; phone?: boolean }[] = [
   {
     tap: 'Tap a dashed word',
-    does: 'Label it: its role or its type, as the book writes one; the next word comes up by itself.',
+    does: 'Choose اسم, فعل or حرف. Add a role or a more specific type, or tap Skip to move on.',
   },
   { tap: 'Tap a role', does: 'Change it. A tap on a labelled word moves the cursor there.' },
   {
     tap: 'Tap a labelled word again',
-    does: 'Its label menu: change the label, or add the other half (its role, or its type).',
+    does: 'Review its labels or add what’s missing. Back takes you to the basic word type.',
   },
   {
-    tap: 'Split the word into parts',
+    tap: 'Split',
     does: 'In the label menu, or Split, then the word: tap the first letter of a part, then its last, and Make part.',
   },
   {
@@ -1119,7 +1104,7 @@ export const TAPS: readonly { tap: string; does: string; phone?: boolean }[] = [
     does: 'Each word’s form, word by word (tense, ṣīgha, number…): tap it, or Skip; the next word comes up by itself. In ⋯ on a phone, in the toolbar on a tablet.',
   },
   { tap: 'Relate, then two words', does: 'Draw a relation from the first to the second.' },
-  { tap: 'Implicit, then a word', does: 'Add an implied word after it.' },
+  { tap: 'Implicit, then a word', does: 'Add an implied word before or after it.' },
   {
     tap: 'Erase, then what to clear',
     does: 'A part’s labels, an implied word, a group, a slot or a relation. Undo brings it back.',

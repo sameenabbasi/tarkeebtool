@@ -10,6 +10,14 @@
 >
 > **Answers to the open questions (user, 2026-11-27):** all six as suggested; they are folded into
 > §2a (items 6–11), §4d and §4h below, and §8 records them.
+>
+> **Labelling today:** choose اسم / فعل / حرف, then a role or precise type in the mixed
+> menu. The other label is optional; Skip moves on. See
+> [Type first, then optional labels](decisions.md#type-first-then-optional-labels-2026-12-18).
+> Review stays in the sheet and returns to the same question. Group is a manual tool:
+> starting it after a group-role pick brings nearby parts back below the app bar, without
+> suggesting a group. The branch marker opens the readings at Alternatives. The one sheet,
+> Arabic-only choices, 44 px controls and tap-to-focus search still apply.
 
 ---
 
@@ -81,8 +89,9 @@ the overview (§4h).
    Contents. The type switch and Role ▾ are gone on compact: the sheet does their job.
 3. **On touch at any width** (an iPad too): role chips and menu rows are at least 44 px tall, key
    chips are hidden, the hint line speaks taps.
-4. **iPad** (wide and coarse): the wide layout and its popovers stay; the bar is two deliberate
-   rows (tools, then sentence navigation and the rest) instead of wrapping (frame L).
+4. **iPad** (wide and coarse): the single wide editor bar and its popovers stay. Split, Group,
+   undo/redo, Library and Settings stay visible; less-used actions live in More. Tapping a word
+   opens its menus.
 
 ---
 
@@ -92,30 +101,36 @@ the overview (§4h).
 
 | Zone | Spec |
 |---|---|
-| App bar | 56 px, `--surface-toolbar`, bottom border `--border-default`. ‹ (44) · title button (flex; place 12/16 500 over "Sentence n of m ▾" 14/20 600; opens Contents) · › (44, outlined; filled ink with the ring when the sentence is complete — the view's one filled button) · ⋯ (44) |
-| Workspace | Scrolls vertically under the bar; padding 8 px; bottom padding 96 px (460 px while a sheet is up, so the content can scroll above it) |
-| Card | Full width; radius `--radius-panel`; `--shadow-card`. Header: "Sentence n" 14/20 600 + "w words · p parts" 12/16 muted, then the status (Not started / "n of p parts" + 88×4 bar / Complete pill). The overview button (magnifier, 44) at the header's end. The mode pill is hidden in NORMAL; outside it, it becomes the picking chip |
+| App bar | 56 px, paper, with a subtle bottom edge. Outlined 44 px controls: ‹ · title button (place over "Sentence n of m ▾"; opens Contents) · › (filled ink when complete, no permanent ring) · ⋯ |
+| Workspace | Dotted gold backdrop; scrolls vertically under the bar with 8 px padding and extra bottom room for the action bar or sheet |
+| Card | Full width; radius `--radius-panel`; `--shadow-card`. Keep "Sentence n", the word and part count, progress and save status together, beside the 44 px overview button. A subtle divider separates the diagram. The non-normal mode is shown by the chip |
 | Diagram | Horizontal scroller, no scrollbar, height = the scene's height (transition 300, standard). 32 px faded edges in paper on a side that can scroll (§5 row 52) |
 | Hint line | 14/20 `--gold-900`, padding 10 16 12, top border `--border-subtle`, `aria-live="polite"`. Texts in §4i |
-| Generated text | I'rab \| Tarkib tabs side by side (44 px), the list at Amiri 20/32 |
+| Generated text | Optional reading panel, off by default (⋯ → Settings → Generated text). The I'rab, Tarkib and Sarf tabs are 44 px tall with Arabic above English; the list is Amiri 20/32 |
 | Picking chip | Only while picking: 56 px, ink, radius 16, 8 px from the sides, 8 px above the action bar. "PICKING (n)" caption · Preset… · Cancel (underlined text) · Group them (paper button, disabled below 2 picks) |
-| Action bar | 72 px (4 px padding, 12 px bottom, plus `env(safe-area-inset-bottom)`), `--surface-toolbar`, top border. Seven equal buttons, 56 px tall: icon 20 over a 12/16 500 label: Split · Group · Relate · Implicit · Erase · Undo · Redo. Group is pressed (ink) while picking. Still one-shot |
+| Action bar | 72 px (4 px padding, 12 px bottom, plus `env(safe-area-inset-bottom)`), paper, subtle top edge. Seven equal buttons, 56 px tall: icon 20 over a 12/16 500 label: Split · Group · Relate · Implicit · Erase · Undo · Redo. The pressed tool has a graphite fill and an underlined label. Still one-shot |
 | Toast | Ink, radius 12, 16 px from the sides; 8 px above the action bar (above the chip while picking); under the app bar (top 64) while a sheet is up |
 
-Corner controls (Library, Info, Settings) are not drawn on compact; they live in ⋯.
+The wide-screen workspace shortcuts (Library, Vocab, Info, Settings) are in ⋯ on a phone.
 
 `viewport-fit=cover` goes into `index.html` with the action bar (phase 2b); the bar and the sheets
 pad by `env(safe-area-inset-bottom)`.
 
 ### 3b. Other pages on compact
 
-- **Vocab bank** (frame `MobVocab`): the table becomes one card per entry: English and the word
-  (Amiri 32 700) on the first line, then a definition list (plural kind, root, seen in). The bar:
-  back link, title, search (48 px, 16 px text), the three banks as a segmented control of 44 px.
-- **My terms** (frame `MobTerms`): the list card, then the form, one column; the kind picker
-  wraps; selects and fields 48 px tall with 16 px text.
-- **Library, What's new, sign-in**: already fit (phase 0); phase 2e checks them against these
-  rules.
+The browse pages share the editor's paper header and outlined controls, not its sticky layout.
+A short Back label keeps its full accessible destination.
+
+- **Library:** brand and account on the first row; What's new, Vocab and Grammar on one row below
+  them, even at 320 px.
+- **Vocab bank** (frame `MobVocab`): Back and title; then a 44 px search with 16 px text alongside
+  Export. The bank tabs stay below the header. The table becomes one card per entry: English and
+  the word (Amiri 32 700), then a definition list (plural kind, root, seen in).
+- **My terms** (frame `MobTerms`): the header puts search on its own row. In the body, the list
+  and then the form make one column; the kind picker wraps; selects and form fields are 48 px tall
+  with 16 px text.
+- **Grammar map:** Back and title, then the three route tabs in one 44 px row. Map search remains
+  on the canvas. **What's new:** Back and title only. Sign-in is unchanged.
 
 ### 3c. The diagram's compact geometry (phase 3b; `core` gets a second geometry set)
 
@@ -125,15 +140,17 @@ pad by `env(safe-area-inset-bottom)`.
 | Gap between words | 48 | 32 |
 | Gap between parts of a word | 8 | 8 |
 | Tile | y16, h80, Amiri 40/56, radius 16 | y12, h64, Amiri 32/44, radius 14 |
-| Class chip | y112, h24, Amiri 16 | y88, h24, Amiri 16 |
-| Role chip | y144, h32, Amiri 20 700 | y120, h28, Amiri 18 700 |
-| Bar | y192, h8 | y158, h6 |
-| First bracket row | y232, +96 per row | y184, +88 per row |
-| Group labels | 28 px chips, Amiri 16 700 | same |
+| Class chip | y112, h34, Amiri 16 | y88, h34, Amiri 16 |
+| Role chip | y154, h44, Amiri 20 700 | y128, h38, Amiri 18 700 |
+| Bar | y208, h8 | y176, h6 |
+| First bracket row | y248, +108 per row | y204, +102 per row |
+| Construction, slot and relation labels | 34 px, Amiri 16 700 | same |
 | Minimum width | 960 (`hostMinWidth`) | the scroller's width (phase 3a, both sets) |
 
 The practice sentence is 664 px wide in the compact set: about half of it shows at 390 px. Tile
-widths follow the same formula with the compact sizes; Arabic never goes under 16 px.
+widths follow the same formula with the compact sizes; Arabic never goes under 16 px. Heights
+leave room for Amiri's descenders and marks. The editor and SVG use the same label boxes. Relation
+captions sit on their arc crests, with at least 8 px between tiers when their widths collide.
 
 ### 3d. On its side (`(height < 500px)`, frame M)
 
@@ -144,9 +161,8 @@ the cursor in it.
 
 ### 3e. iPad (wide and coarse, frame L)
 
-The wide layout: the bar in two rows (row 1: Select … Erase, Undo, Redo; row 2: ‹ title › on the
-left, the type switch, Notes, Inspector, Vocab on the right), the card, popovers on the word, the
-corner controls. The touch rules of §2b.3 apply.
+The wide layout: sentence navigation, common analysis tools and workspace shortcuts in one row,
+with word-anchored popovers. The touch rules of §2b.3 apply.
 
 ---
 
@@ -171,23 +187,26 @@ corner controls. The touch rules of §2b.3 apply.
 
 ### 4b. The label sheet (frames B, D, E, G)
 
-- **Type step**: three 80 px buttons in a row (Arabic 24/36 700 over English 12/16 muted), in
-  reading order (`dir="rtl"`). For a word that can split, an outlined "Split the word into parts"
-  under them. No key chips.
-- **Role step** (part or group): a search field (48 px, 16 px text, magnifier, placeholder "Search:
-  فاعل, fa'il or subject") that is **not focused** on touch; the caption "Roles for اسم" (or
-  "Matches"); every role as a 44 px chip (Amiri 20 700, radius 22, the case colours), wrapping in
-  reading order. All 16 ism roles fit without scrolling. Back returns to the type step.
-- **Construction step**: 56 px rows, English muted at the start and the Arabic at the end, best fit
-  first.
-- Tapping the field focuses it (the phone keyboard rises, §4j); typing ranks as on the desktop.
+The title shows the Arabic word first, with the current label beside it in smaller type and a
+line wrap if needed. Back, Close, Browse all and footer actions are outlined and at least 44 px.
+
+- **Type**: three Arabic buttons, right to left, with no key badges or search. The footer offers
+  Split when possible and Leave out when the part has no labels.
+- **Mixed search**: roles and precise types, short groups headed الإعراب and الصرف. Picking one
+  opens a single-kind follow-up; Skip works from either list. Review and undo appear only when
+  there is something to review or undo. Options and group headings omit English glosses.
+- **Group role and construction**: separate from the word flow; role chips and right-aligned
+  Arabic construction rows are still at least 44 px high. Best fit first.
+- Search is **not focused** on touch. Tapping the field brings up the keyboard (§4j); typing
+  ranks as on desktop.
 
 ### 4c. The advance in the sheet
 
-After a role, if another part needs work: the cursor moves at once (the diagram starts following),
-the sheet's content fades out (100), the 80 ms pause, the next part's type step fades in (200).
-The sheet never closes between parts. With nothing left it slides down. After a group's role, the
-next other group or hole; else the sheet closes and the cursor waits on the sentence's label.
+Picking the second label, skipping or leaving out moves on. The same sheet stays docked between
+parts; the next question opens after the 180 ms interval, without waiting for a chip animation.
+Reduced motion skips the interval and the step slide. With nothing left the sheet closes, without
+a grouping prompt. Finishing a group's role can still open another group or slot; otherwise the
+cursor waits on the sentence's label.
 
 ### 4d. Split (frame C)
 
@@ -196,13 +215,13 @@ part, then its last (a second tap on another letter makes the range; a tap on a 
 letter, or a third tap, starts again); dragging across the keys works too. Selected keys: 2.5 px ink
 edge, `--gold-100`. **Make part** (filled) cuts and goes straight on: the sheet's content steps
 forward to the type step of the word's first part (§5 row 46's motion). That type step offers
-"Split the word into parts" again while the part has two or more letters, for a third part.
+Split again while the part has two or more letters, for a third part.
 
 ### 4e. Picking several words (frame F)
 
 Group in the action bar, or press and hold a part, starts picking. Taps add or remove top-level
-parts (picked: 2.5 px ink edge, tint background). The chip offers Group them (≥ 2), Preset… and
-Cancel; Group again, or Cancel, leaves. Group them opens the construction step in the sheet.
+parts. A check marks a picked member and brackets mark the current word; neither changes its
+case edge. The chip offers Group them (≥ 2), Preset… and Cancel; Group again, or Cancel, leaves. Group them opens the construction step in the sheet.
 
 ### 4f. Press and hold
 
@@ -242,19 +261,9 @@ From the keymap's same conditions; the first that applies:
 
 | Condition | Text |
 |---|---|
-| Type sheet up (a word that can split) | Tap its type, or split it into parts. |
-| Type sheet up | Tap its type. |
-| Role sheet up | Tap a role, or tap the search to type one. |
-| Construction sheet up | Tap what the group is: the best fit is first. |
-| Group role sheet up | Tap the group's role. |
-| Split sheet up | Tap the first letter of a part, then its last. |
-| Picking, fewer than 2 / 2 or more | Tap the words that go together. / Tap Group them, or tap more words. |
-| Overview | Tap a word to zoom back to it. |
-| Complete | Complete ✓ Next › opens the next sentence. |
-| Nothing labelled yet | Tap a dashed word to label it. Press and hold a word to pick words for a group. |
-| Cursor waits on the sentence | Grouping done? Tap the sentence's label. More to group? Tap Group. |
-| Every part labelled, words left to group | All parts labelled. Tap Group, then the words that go together. |
-| Otherwise | Tap a word to label it; the next one comes up by itself. |
+The menus show the available choices directly, without a second hint under the diagram. Hints
+still explain active tools such as Split, picking and Overview. Reaching the end of the word
+labels does not show a grouping prompt; grouping starts from the Group tool or a deliberate pick.
 
 ### 4j. The phone keyboard (phase 5d)
 
@@ -294,7 +303,7 @@ chip landing, Arabic letters never move on their own. New keyframes go into `sty
 
 | t (ms) | What happens |
 |---|---|
-| 0 | Role chip lands on the tile (300, spring). The cursor ring moves (100). The diagram starts following (300, standard). The sheet's content fades out (100, exit) |
+| 0 | Role chip lands on the tile (300, spring). The cursor brackets move immediately. The diagram starts following (300, standard). The sheet's content fades out (100, exit) |
 | 100–180 | The 80 ms pause; the sheet stays, empty |
 | 180 | The type step for مِنَ fades in (200, enter), its buttons rising 30 ms apart |
 | 380 | Settled: inside timeline C's 400 ms. A tap during the swap goes to the new content |
@@ -303,7 +312,7 @@ chip landing, Arabic letters never move on their own. New keyframes go into `sty
 
 | t (ms) | What happens |
 |---|---|
-| 0 | Cursor ring (100). The diagram follows (300). The sheet slides up (300, enter); the action bar slides down (150, exit) |
+| 0 | Cursor brackets appear immediately. The diagram follows (300). The sheet slides up (300, enter); the action bar slides down (150, exit) |
 | 0 / 30 / 60 | The type buttons rise (200 each) |
 | 300 | Settled |
 

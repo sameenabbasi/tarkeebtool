@@ -76,8 +76,8 @@ export const w = (
 type Placement = { side?: 'before' | 'after'; ref?: string };
 
 /**
- * A hidden pronoun (ضمير مستتر) after its verb: `hidden('هُوَ', 'fail', 'يَرْضَى')`. Beside an
- * elided verb, anchor it to that verb with `side: 'before'` so it reads after it.
+ * A hidden pronoun (ضمير مستتر) after its verb: `hidden('هُوَ', 'fail', 'يَرْضَى')`.
+ * The same works beside an elided verb: the pronoun shares the verb's written anchor.
  */
 export const hidden = (
   text: string | null,

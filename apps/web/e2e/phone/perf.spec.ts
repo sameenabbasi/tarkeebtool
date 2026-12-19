@@ -114,11 +114,12 @@ test(`the advance with the CPU ${RATE}× slower`, async ({ page: p }, info) => {
   await tile(p, 'ذَهَبْ').tap();
   const step = (name: string) =>
     p.locator('[data-sheet-content]:not([inert])').and(p.getByRole('dialog', { name }));
-  // As in the practice sentence, time the advance from a role to the next part's type.
-  await step('Choose the label of ذَهَبْ').getByRole('switch', { name: 'Ask both' }).tap();
-  await step('Choose the type of ذَهَبْ').getByRole('button', { name: 'فعل verb', exact: true }).tap();
-  const roleStep = step('Choose the role of ذَهَبْ');
-  await expect(roleStep).toBeVisible();
+  await step('Choose the type of ذَهَبْ').getByRole('button', { name: 'فعل', exact: true }).tap();
+  await step('Choose the label of ذَهَبْ')
+    .getByRole('option', { name: /^فعل, role(?:,|$)/ })
+    .tap();
+  const skip = step('Choose the class of ذَهَبْ').getByRole('button', { name: 'Skip', exact: true });
+  await expect(skip).toBeVisible();
   await p.waitForTimeout(500);
   const timing = p.evaluate(
     () =>
@@ -142,7 +143,7 @@ test(`the advance with the CPU ${RATE}× slower`, async ({ page: p }, info) => {
         mo.observe(document.body, { subtree: true, childList: true, attributes: true });
       }),
   );
-  await roleStep.getByRole('option', { name: 'فعل', exact: true }).tap();
+  await skip.tap();
   const { arrive, settled } = await timing;
   const line = `next content at ${Math.round(arrive)} ms, settled at ${Math.round(settled)} ms (designed 180 / 380)`;
   console.log(`PERF advance ${RATE}× CPU (${info.project.name}): ${line}`);

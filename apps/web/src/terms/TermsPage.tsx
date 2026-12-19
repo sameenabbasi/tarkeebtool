@@ -1,15 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type CaseSpec, registry, type UserTerm } from '@tarkeeb/core';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 import { api } from '../app/api.ts';
 import { backTarget } from '../app/lastSentence.ts';
 import shell from '../app/Shell.module.css';
 import { ariaKeys } from '../editor/keymap.ts';
-import { Button, buttonClass } from '../ui/Button.tsx';
+import { Button } from '../ui/Button.tsx';
 import { useTouch } from '../ui/breakpoints.ts';
 import { panelEscape } from '../ui/focus.ts';
 import { Icon } from '../ui/Icon.tsx';
+import { BackPageHeader, HeaderSearch } from '../ui/PageHeader.tsx';
 import { readAs } from '../ui/readAs.ts';
 import { rovingKey, searchFieldKey, useSlashToSearch } from '../ui/roving.ts';
 import forms from '../vocab/forms.module.css';
@@ -176,33 +177,17 @@ export function TermsPage() {
 
   return (
     <>
-      <header className={page.bar}>
-        <Link to={back.href} className={buttonClass('toolbar', false, page.back)}>
-          <Icon name="back" />
-          {back.label}
-        </Link>
-        <div className={page.titleBlock}>
-          <span className={page.bookTitle}>{back.bookTitle}</span>
-          <h1 className={page.pageTitle}>My terms</h1>
-        </div>
-        <div className={page.tools}>
-          <label className={page.search}>
-            <Icon name="search" />
-            <span className="visually-hidden">Search your terms</span>
-            <input
-              ref={searchRef}
-              type="search"
-              autoCapitalize="none"
-              autoCorrect="off"
-              placeholder="Arabic, English or id"
-              aria-keyshortcuts={ariaKeys('search')}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => searchFieldKey(e, query, () => setQuery(''), toList)}
-            />
-          </label>
-        </div>
-      </header>
+      <BackPageHeader back={back} title="My terms">
+        <HeaderSearch
+          label="Search your terms"
+          ref={searchRef}
+          placeholder="Arabic, English or id"
+          aria-keyshortcuts={ariaKeys('search')}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => searchFieldKey(e, query, () => setQuery(''), toList)}
+        />
+      </BackPageHeader>
       <main className={`${shell.workspace} m-fade`}>
         <div className={page.page}>
           <div className={page.layout}>

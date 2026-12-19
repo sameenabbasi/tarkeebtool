@@ -35,9 +35,10 @@ import {
   type Value,
   type View,
 } from '@tarkeeb/core';
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, type Ref, useLayoutEffect, useRef, useState } from 'react';
 import { api } from '../app/api.ts';
 import { useSettings } from '../app/settings.ts';
+import studio from '../styles/instruments.module.css';
 import { Button } from '../ui/Button.tsx';
 import { giveBack, panelEscape, useOpener } from '../ui/focus.ts';
 import { Icon } from '../ui/Icon.tsx';
@@ -72,12 +73,25 @@ export interface CardSheet {
  * registry; every change is a spec op. On a phone (`sheet`) it is a full-height modal sheet in one
  * column instead (mobile §2b.1, frame MobInspector).
  */
-export function Inspector({ view, id, sheet }: { view: View; id: Id; sheet?: CardSheet }) {
+export function Inspector({
+  view,
+  id,
+  sheet,
+  section,
+  active = true,
+}: {
+  view: View;
+  id: Id;
+  sheet?: CardSheet;
+  section?: 'alternatives' | null;
+  active?: boolean;
+}) {
   const node = view.doc.nodes[id];
   // Esc or × closes it and focus goes back to what opened it (the toolbar button, or the cursor
   // for `i`). With focus inside, the editor's single keys don't fire (data-own-keys).
   const opener = useOpener();
   const root = useRef<HTMLElement>(null);
+  const showAlternatives = section === 'alternatives';
   const close = () => {
     useUi.getState().toggleInspector(false);
     giveBack(opener, focusHome);
@@ -86,8 +100,17 @@ export function Inspector({ view, id, sheet }: { view: View; id: Id; sheet?: Car
   const text = surfaceText(view, node);
   const kind =
     node.kind === 'composition' ? 'Group' : node.kind === 'implicit' ? 'Implicit word' : 'Part';
+  const alternatives = (
+    <AlternativeFields
+      key={`alternatives:${id}`}
+      view={view}
+      id={id}
+      spotlight={showAlternatives && active}
+    />
+  );
   const fields = (
     <div className={styles.grid}>
+      {showAlternatives && alternatives}
       {node.kind === 'composition' ? (
         <GroupFields view={view} node={node} />
       ) : (
@@ -98,7 +121,7 @@ export function Inspector({ view, id, sheet }: { view: View; id: Id; sheet?: Car
       <MoveField view={view} id={id} />
       <NoteFields key={id} id={id} />
       <RelationFields view={view} id={id} />
-      <AlternativeFields view={view} id={id} />
+      {!showAlternatives && alternatives}
       <AdvisoryFields view={view} id={id} />
     </div>
   );
@@ -111,6 +134,7 @@ export function Inspector({ view, id, sheet }: { view: View; id: Id; sheet?: Car
         full
         side={sheet.side}
         state={sheet.state}
+        className={studio.instruments}
         label={`Inspector for ${text}`}
         onDismiss={close}
       >
@@ -150,7 +174,6 @@ export function Inspector({ view, id, sheet }: { view: View; id: Id; sheet?: Car
           </h2>
         </div>
         <Button
-          variant="ghost"
           iconOnly
           aria-label="Close the inspector"
           icon={<Icon name="close" />}
@@ -165,16 +188,20 @@ export function Inspector({ view, id, sheet }: { view: View; id: Id; sheet?: Car
 function Section({
   title,
   wide,
+  titleRef,
   children,
 }: {
   title: string;
   /** Across the card's columns (the part's own facts and their sections). */
   wide?: boolean;
+  titleRef?: Ref<HTMLHeadingElement>;
   children: ReactNode;
 }) {
   return (
     <section className={`${styles.section} ${wide ? styles.wide : ''}`}>
-      <h3 className={styles.sectionTitle}>{title}</h3>
+      <h3 className={styles.sectionTitle} ref={titleRef} tabIndex={titleRef ? -1 : undefined}>
+        {title}
+      </h3>
       {children}
     </section>
   );
@@ -621,7 +648,33 @@ function RelationFields({ view, id }: { view: View; id: Id }) {
   );
 }
 
-function AlternativeFields({ view, id }: { view: View; id: Id }) {
+function AlternativeFields({ view, id, spotlight }: { view: View; id: Id; spotlight: boolean }) {
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    const title = titleRef.current;
+    if (!spotlight || !title) return;
+    title.focus({ preventScroll: true });
+    const panel = title.closest('[data-panel="inspector"]');
+    const target = panel ? (title.closest('section') ?? title) : title;
+    let observer: ResizeObserver | undefined;
+    const reveal = () => {
+      // Scrolling before the desktop card grows is clamped to the old page height.
+      if (panel && panel.getBoundingClientRect().bottom < target.getBoundingClientRect().bottom)
+        return;
+      observer?.disconnect();
+      if (!panel || document.activeElement === title)
+        target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
+    if (panel) {
+      observer = new ResizeObserver(reveal);
+      observer.observe(panel);
+    }
+    const frame = requestAnimationFrame(reveal);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+    };
+  }, [spotlight]);
   const apply = useDoc((s) => s.apply);
   const pick = useDoc((s) => s.pick);
   const doc = view.doc;
@@ -634,7 +687,11 @@ function AlternativeFields({ view, id }: { view: View; id: Id }) {
     if (r && apply(r.op)) pick(r.choiceId, r.alternativeId);
   };
   return (
-    <Section title="Alternatives (وجوه)">
+    <Section
+      title="Alternatives (وجوه)"
+      titleRef={spotlight ? titleRef : undefined}
+      wide={spotlight}
+    >
       {choice?.kind === 'choice' && (
         <ul className={styles.list}>
           {choice.alternatives.map((a, i) => {
@@ -759,10 +816,8 @@ function AdvisoryItem({
 }) {
   const [reason, setReason] = useState('');
   return (
-    <li
-      className={`${styles.advisory} ${a.overridden ? styles.overridden : ''}`}
-      data-severity={a.severity}
-    >
+    <li className={`${styles.advisory} ${a.overridden ? styles.overridden : ''}`}>
+      {a.severity === 'warn' && <strong className={styles.fitWarning}>Check fit</strong>}
       <span>{a.message}</span>
       {a.overridden ? (
         <span className={styles.meta}>

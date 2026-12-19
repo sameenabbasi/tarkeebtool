@@ -326,6 +326,34 @@ export function sentenceTodo(g: NavGraph, view: View, from: string | null): stri
   return tops.find((key) => (g.byKey.get(key)?.index ?? 0) > after) ?? tops[0] ?? null;
 }
 
+/** Where to show the word row when a phone goes back to picking after labelling a bracket. */
+export function groupPickStart(
+  g: NavGraph,
+  cursor: string | null,
+  fromGroup: string | null = null,
+): string | null {
+  const partUnder = (key: string | null): string | null => {
+    const n = key ? g.byKey.get(key) : undefined;
+    if (n?.kind === 'part' || n?.kind === 'folded') return n.key;
+    for (const child of n?.children ?? []) {
+      const part = partUnder(child);
+      if (part) return part;
+    }
+    return null;
+  };
+  const from = fromGroup ? g.byKey.get(fromGroup) : undefined;
+  const siblings = from?.parent ? g.byKey.get(from.parent)?.children : undefined;
+  if (from && siblings) {
+    const i = siblings.indexOf(from.key);
+    const nearby = [...siblings.slice(0, i).reverse(), ...siblings.slice(i + 1)];
+    for (const other of nearby) {
+      const part = partUnder(other);
+      if (part) return part;
+    }
+  }
+  return partUnder(cursor) ?? g.order.find((key) => isPart(g.byKey.get(key))) ?? null;
+}
+
 /**
  * Visual mode's contiguous range: the nodes in reading order from `a` to `b`, of the same family
  * as `a` (parts and folded groups together; groups together). Holes and arcs never join a range.

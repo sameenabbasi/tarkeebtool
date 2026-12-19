@@ -1,18 +1,18 @@
-/* Label popover (docs/HANDOFF-labelling-flow.md §4b–4d). Motion comes from styles/motion.css. */
-
+/* Anchored menus and their shared chips. */
 .popover {
+  composes: instruments from "../../styles/instruments.module.css";
   z-index: 30;
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  max-height: var(--label-room, none);
   padding: var(--space-md);
   border: var(--border-thin) solid var(--border-subtle);
   border-radius: var(--radius-panel);
   background: var(--surface-paper);
   color: var(--text-ink);
   box-shadow: var(--shadow-pop);
-  /* The room Floating UI's size middleware leaves under (or over) the word. */
-  display: flex;
-  flex-direction: column;
-  max-height: var(--label-room, none);
 }
 
 .caret {
@@ -40,19 +40,18 @@
   min-height: 0;
 }
 
-/* ---------- header ---------- */
-
 .header {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
+  flex: none;
 }
 
 .title {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--space-xs);
+  align-items: flex-start;
   min-width: 0;
 }
 
@@ -65,7 +64,6 @@
 
 .captionAr {
   font: var(--ar-label);
-  font-weight: 700;
   letter-spacing: 0;
   text-transform: none;
 }
@@ -78,77 +76,129 @@
   margin-inline-start: auto;
 }
 
-/* ---------- type step ---------- */
-
-.typeStep {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-}
-
-.types {
+.labelHeader {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-sm);
-}
-
-.type {
-  position: relative;
-  display: flex;
-  flex-direction: column;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: center;
-  height: var(--size-type-option);
-  padding: 0;
-  border: var(--border-control) solid var(--border-default);
-  border-radius: var(--radius-chip);
-  background: var(--surface-paper);
-  color: var(--text-ink);
-  cursor: pointer;
+  gap: var(--space-sm);
+  flex: none;
 }
 
-.type[aria-pressed="true"] {
-  background: var(--fill-subtle);
+.labelHeader[data-sheet-drag] {
+  padding: 0 var(--space-md) var(--space-sm);
+  touch-action: none;
+  cursor: grab;
+}
+
+.labelBack {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.labelTitle,
+.reviewTitle {
+  grid-column: 2;
+  grid-row: 1;
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.labelTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-xs) var(--space-sm);
+  overflow-wrap: anywhere;
+}
+
+.labelWord {
+  max-inline-size: 100%;
+  font: var(--ar-title);
+}
+
+.labelContext {
+  max-inline-size: 100%;
+  color: var(--text-muted);
+  font: var(--ar-label);
+}
+
+.reviewTitle {
+  font: var(--text-subhead);
+}
+
+.labelClose {
+  grid-column: 3;
+  grid-row: 1;
 }
 
 @media (hover: hover) {
-  .type:hover {
+  .labelHeader button:hover,
+  .labelActions button:hover,
+  .browse:hover {
     background: var(--fill-subtle);
   }
 }
 
-.type:focus-visible {
-  outline: var(--border-selected) solid var(--ink);
-  outline-offset: var(--space-2xs);
-  box-shadow: none;
+.types {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-sm);
 }
 
-.typeAr {
-  font: var(--ar-option);
+@media not (pointer: coarse) {
+  .types:focus-visible {
+    outline: var(--border-tile) solid var(--ink);
+    outline-offset: var(--space-2xs);
+    border-radius: var(--radius-control);
+  }
 }
 
-.typeEn {
-  font: var(--text-caption);
-  font-weight: 500;
-  color: var(--text-muted);
+.type {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: var(--size-menu-row);
+  padding: var(--space-2xs) 0;
+  border: var(--border-control) solid var(--border-default);
+  border-radius: var(--radius-control);
+  background: var(--structure-fill);
+  color: var(--structure-text);
+  font: var(--ar-title);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .type:hover {
+    border-color: var(--ink);
+  }
+}
+
+.typeRecorded {
+  position: absolute;
+  inset: var(--space-xs) auto auto var(--space-xs);
 }
 
 .typeKey {
   position: absolute;
-  top: var(--space-xs);
-  left: var(--space-xs);
-  height: var(--size-kbd);
-  padding: 0 calc(var(--space-xs) + var(--space-2xs));
-  border-bottom-width: var(--border-selected);
+  inset: var(--space-xs) var(--space-xs) auto auto;
 }
 
-.footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.labelMenu {
   gap: var(--space-sm);
-  padding-top: var(--space-sm);
-  border-top: var(--border-control) solid var(--border-subtle);
+}
+
+.browse {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Label changes animate together, not as a queue of individual chips. */
+.labelMenu [data-stagger] > [role="option"] {
+  animation: none;
 }
 
 .textButton {
@@ -157,83 +207,20 @@
   gap: var(--space-sm);
   min-height: var(--hit-target);
   padding: 0 var(--space-sm);
-  margin-inline-start: calc(-1 * var(--space-sm));
   border: 0;
   border-radius: var(--radius-control);
   background: transparent;
-  color: var(--text-ink);
+  color: var(--text-muted);
   font: var(--text-small);
   font-weight: 500;
   cursor: pointer;
 }
 
 @media (hover: hover) {
-  .textButton:hover:not(:disabled) {
+  .textButton:hover {
     background: var(--fill-subtle);
+    color: var(--text-ink);
   }
-}
-
-.textButton:disabled {
-  color: var(--text-disabled);
-  cursor: default;
-}
-
-.later {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  font: var(--text-caption);
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--text-muted);
-}
-
-/* ---------- role step ---------- */
-
-.roleStep {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-}
-
-.suggestedRow {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: var(--space-sm);
-}
-
-.suggestedRow .caption {
-  align-self: flex-start;
-}
-
-.group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.groupHead {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-}
-
-.dot,
-.ring {
-  flex: none;
-  width: var(--space-sm);
-  height: var(--space-sm);
-  border-radius: 50%;
-}
-
-.ring {
-  box-sizing: border-box;
-  border: var(--border-tile) solid var(--case-none-edge);
 }
 
 .groupAr {
@@ -241,50 +228,72 @@
   font-weight: 700;
 }
 
-.groupEn {
-  font: var(--text-caption);
-  font-weight: 500;
-  color: var(--text-muted);
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
+.labelMenu .groupAr {
+  inline-size: 100%;
+  text-align: start;
 }
 
 .chip {
   display: inline-flex;
   align-items: center;
   gap: var(--space-sm);
-  height: var(--hit-target);
+  min-height: var(--hit-target);
+  max-inline-size: 100%;
   padding: 0 var(--space-md);
   border: var(--border-control) solid var(--role-edge);
   border-radius: calc(var(--hit-target) / 2);
   background: var(--role-fill);
   color: var(--role-text);
   font: var(--ar-chip);
-  white-space: nowrap;
   cursor: pointer;
 }
 
-.chip:focus-visible {
-  outline: var(--border-selected) solid var(--ink);
-  outline-offset: var(--space-2xs);
-  box-shadow: none;
+.labelMenu .chip {
+  justify-content: center;
+  gap: var(--space-xs);
+  min-inline-size: var(--hit-target);
+  padding-inline: var(--space-sm);
 }
 
-.chip[aria-pressed="true"] {
-  box-shadow:
-    0 0 0 var(--border-tile) var(--surface-paper),
-    0 0 0 calc(2 * var(--border-tile)) var(--role-text);
+.chipNeutral,
+.chipType {
+  --role-edge: var(--border-default);
+  --role-fill: var(--surface-paper);
+  --role-text: var(--text-ink);
 }
 
-.chipSuggested {
-  border-width: var(--border-tile);
+.chipType {
+  --role-fill: var(--structure-fill);
+  --role-text: var(--structure-text);
+  border-radius: var(--radius-control);
 }
 
-.chipKey {
+.chip[data-cx] {
+  border-inline-width: var(--border-tile);
+  border-radius: var(--space-xs);
+  color: var(--structure-text);
+}
+
+.chipLabel {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+}
+
+.chipKind {
+  border-inline-start: var(--border-control) solid currentColor;
+  padding-inline-start: var(--space-xs);
+  font: var(--ar-label);
+}
+
+/* Not listed for this filler: still choosable. */
+.chipUnlisted {
+  border-style: dashed;
+  background: var(--surface-paper);
+}
+
+.fitMark {
+  color: var(--text-muted);
   font-family: var(--font-ui);
 }
 
@@ -294,148 +303,12 @@
   color: var(--text-muted);
 }
 
-.search {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  height: var(--hit-target);
-  padding: 0 var(--space-sm);
-  border: var(--border-control) solid var(--border-default);
-  border-radius: var(--radius-control);
-  background: var(--surface-paper);
-  color: var(--text-muted);
-}
-
-.search:focus-within {
-  box-shadow: 0 0 0 var(--glow-ring) var(--selected-glow);
-}
-
-.search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--text-ink);
-  font: var(--text-small);
-}
-
-.search input:focus-visible {
-  outline: none;
-  box-shadow: none;
-}
-
-/* ---------- phrase popover: kind step ---------- */
-
-.kinds {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: var(--space-sm);
-}
-
-.kindAr {
-  font: var(--ar-chip);
-  font-weight: 700;
-}
-
-.chipNeutral {
-  --role-edge: var(--border-default);
-  --role-fill: var(--surface-paper);
-  --role-text: var(--text-ink);
-}
-
-/* ---------- role menu from the registry (spec §7) ---------- */
-
-/* Many roles can fit: the groups scroll, the search field stays in view. */
-.groups {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-  max-height: var(--size-role-menu);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-/* Not listed for this filler: still choosable (fit is advice), drawn quieter. */
-.chipUnlisted {
-  border-style: dashed;
-  background: var(--surface-paper);
-}
-
-/* Fits with notes: the reason is in the title. */
-.fitMark {
-  color: var(--text-muted);
-  font-family: var(--font-ui);
-}
-
-/* The step leaving during Back/forward: over the new one (which waits --dur-fast), then gone. */
-.stepLeaving {
-  position: absolute;
-  top: var(--space-md);
-  inset-inline: var(--space-md);
-  background: var(--surface-paper);
-  pointer-events: none;
-}
-
-/* The popover takes focus itself on touch (its search field waits for a tap): no ring for that. */
 .popover:focus-visible {
   outline: none;
   box-shadow: var(--shadow-pop);
 }
 
-/* ---------- touch at any width (mobile §2b.3): no key hints ---------- */
-
-@media (pointer: coarse) {
-  .later {
-    display: none;
-  }
-}
-
-/* ---------- in a phone's sheet (mobile §4b–4d, frames B–G) ---------- */
-
-.sheetStep {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-}
-
-.typeStepSheet {
-  gap: var(--space-sm);
-}
-
-.typeStepSheet .type {
-  height: var(--size-type-option-compact);
-  gap: var(--space-2xs);
-  border-radius: var(--radius-chip);
-}
-
-.typeStepSheet .typeAr {
-  font: var(--ar-title);
-}
-
-.splitButton {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-sm);
-  height: var(--size-input);
-  padding: 0 var(--space-md);
-  border: var(--border-control) solid var(--border-default);
-  border-radius: var(--radius-segmented);
-  background: transparent;
-  color: var(--text-ink);
-  font: var(--text-small);
-  font-weight: 500;
-  cursor: pointer;
-}
-
-@media (hover: hover) {
-  .splitButton:hover {
-    background: var(--fill-subtle);
-  }
-}
-
-/* A construction as a row: English muted at the start, the Arabic at the end (frame G). */
+/* A construction as a full-width row, with the Arabic at the right. */
 .row {
   display: flex;
   align-items: center;
@@ -443,103 +316,51 @@
   gap: var(--space-sm);
   min-height: var(--size-menu-row);
   padding: 0 var(--space-md);
-  border: var(--border-control) solid var(--border-subtle);
-  border-radius: var(--radius-chip);
+  border: var(--border-thin) solid var(--structure-edge);
+  border-inline-width: var(--border-tile);
+  border-radius: var(--space-xs);
   background: var(--surface-paper);
-  color: var(--text-ink);
-}
-
-.row[data-current] {
-  border-color: var(--border-default);
-  background: var(--fill-subtle);
-}
-
-.rowEn {
-  min-width: 0;
-  font: var(--text-small);
-  font-weight: 500;
-  color: var(--text-muted);
+  color: var(--structure-text);
 }
 
 .rowAr {
-  flex: none;
+  margin-inline-start: auto;
   font: var(--ar-chip);
 }
 
-/* Untyped group, as a row's height on touch. */
-@media (pointer: coarse) {
-  .textButton {
-    min-height: var(--hit-target);
-  }
+.menuActions,
+.labelActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+  min-width: 0;
 }
 
-/* ---------- the one label menu (labelling flow v3) ---------- */
+.labelActions {
+  flex: none;
+  inline-size: 100%;
+}
 
-.labelStep {
+.labelActions > p {
+  flex-basis: 100%;
+}
+
+.continue {
+  margin-inline-start: auto;
+}
+
+.reviewList {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
-}
-
-/* Which kind a group of options is: a word type or a role, never only by colour. */
-.kindTag {
-  padding: 0 var(--space-xs);
-  border: var(--border-control) solid var(--border-subtle);
-  border-radius: var(--radius-pill);
-  font: var(--text-caption);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-/* A word type is drawn as the class chip is in the diagram: paper, a plain outline, square-ish;
-   a role as its case colour (`.chip`). The shapes differ as the diagram's two rows do. */
-.chipType {
-  --role-edge: var(--border-default);
-  --role-fill: var(--surface-paper);
-  --role-text: var(--text-ink);
-  border-radius: var(--radius-control);
-}
-
-.chipEn {
-  font: var(--text-caption);
-  font-weight: 500;
-  color: var(--text-muted);
-}
-
-.labelFooter {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  justify-content: space-between;
   gap: var(--space-sm);
-  padding-top: var(--space-sm);
-  border-top: var(--border-control) solid var(--border-subtle);
+  margin: 0;
+  padding: var(--space-xs);
+  list-style: none;
+  overflow-y: auto;
 }
 
-/* Ask both: the shared Switch beside its label (the label is the row's text, the switch its
-   control); the whole row is the 44 px target. */
-.bothRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  font: var(--text-small);
-  font-weight: 500;
-  color: var(--text-ink);
-}
-
-/* In a phone's sheet the footer is the sheet's own (it draws the rule). */
-.labelFooterSheet {
-  padding-top: 0;
-  border-top: 0;
-}
-
-/* In a popover short of room, the menu's options give way (they scroll); the rest stays. */
-.labelStep {
-  min-height: 0;
-  flex: 0 1 auto;
-}
-.labelStep > :first-child {
-  min-height: 0;
-  flex: 0 1 auto;
+.reviewList button {
+  width: 100%;
+  justify-content: start;
 }

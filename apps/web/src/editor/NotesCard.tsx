@@ -19,9 +19,11 @@ import {
 } from '@tarkeeb/core';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { api, BANK_SLUG } from '../app/api.ts';
+import studio from '../styles/instruments.module.css';
 import { Button } from '../ui/Button.tsx';
 import { Chip } from '../ui/Chip.tsx';
 import { giveBack, panelEscape, useOpener } from '../ui/focus.ts';
+import { Icon } from '../ui/Icon.tsx';
 import { DUR, TOAST_HOLD, useLinger, useReducedMotion } from '../ui/motion.ts';
 import { Sheet, SheetFooter, SheetHead, SheetScroll, sheetPanel } from '../ui/Sheet.tsx';
 import { Toast } from '../ui/Toast.tsx';
@@ -118,7 +120,8 @@ export function NotesCard({ part, bank, sheet }: { part: Part; bank: Bank; sheet
   const status = (
     <>
       {save.error && (
-        <span role="alert" className={styles.error}>
+        <span role="alert" className={studio.failure}>
+          <Icon name="alert" size={16} />
           {save.error.message}
         </span>
       )}
@@ -192,6 +195,7 @@ export function NotesCard({ part, bank, sheet }: { part: Part; bank: Bank; sheet
         full
         side={sheet.side}
         state={sheet.state}
+        className={studio.instruments}
         label={`Notes for ${segment.text}`}
         onDismiss={close}
       >

@@ -203,6 +203,10 @@ From the code map (`/tmp/labelling-code-map.md`, scout run `ba55b377`):
 
 ## 7. The council's choice (2026-12-17)
 
+> This section records the earlier decision. The shipped interaction was revised after
+> [the Playwright audit](labelling-ux-audit.md): see
+> [Type first, then optional labels](decisions.md#type-first-then-optional-labels-2026-12-18).
+
 `oracle` and `reviewer` (both `openai/gpt-6.3-astra`, fresh reads, one pass; runs `d1961e02`,
 `8f4cc7a9`) ranked **A 8 · B 6/4 · C 4/5** and chose the same thing: **Plan A, with B's full
 type → role sequence only as a visible "Ask both" switch**. No saved depth, no per-part toggles,

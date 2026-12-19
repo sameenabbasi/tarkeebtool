@@ -1,117 +1,30 @@
-import { G } from '@tarkeeb/core';
-import { useId, useRef, useState } from 'react';
+import { useId } from 'react';
 import { Link } from 'react-router';
 import { signOut, useAccount } from '../app/auth.ts';
 import { useSettings } from '../app/settings.ts';
 import { Button, buttonClass } from '../ui/Button.tsx';
-import { usePhone } from '../ui/breakpoints.ts';
-import { Icon } from '../ui/Icon.tsx';
-import { DUR, usePresence, useReducedMotion } from '../ui/motion.ts';
-import { Popover } from '../ui/Popover.tsx';
 import { Switch } from '../ui/Switch.tsx';
 import styles from './CornerControls.module.css';
-import { InfoModal } from './InfoModal.tsx';
 
-/**
- * Library, Info and Settings, floating in the workspace's bottom-left corner so the top bar stays
- * as drawn. Settings opens upwards; Info opens a modal. Not drawn on a phone: they live in ⋯
- * (docs/HANDOFF-mobile.md §3a).
- */
-export function CornerControls() {
-  const [open, setOpen] = useState<'settings' | 'info' | null>(null);
-  const phone = usePhone();
-  const reduced = useReducedMotion();
-  // Both play their exit before unmounting (§5d rows 23 and 25).
-  const settingsP = usePresence(open === 'settings', reduced ? 0 : DUR.fast);
-  const infoP = usePresence(open === 'info', reduced ? 0 : DUR.normal);
-  const gear = useRef<HTMLButtonElement>(null);
-  const close = () => {
-    setOpen(null);
-    gear.current?.focus();
-  };
-
-  if (phone) return null;
-  return (
-    <div className={styles.corner}>
-      <Link
-        to="/"
-        aria-label="Library"
-        title="Library"
-        className={buttonClass('secondary', true, styles.round)}
-      >
-        <Icon name="library" />
-      </Link>
-      <button
-        type="button"
-        aria-label="How Tarkeeb works"
-        title="How Tarkeeb works"
-        className={buttonClass('secondary', true, styles.round)}
-        onClick={() => setOpen('info')}
-      >
-        <Icon name="info" />
-      </button>
-      <span className={styles.anchor}>
-        <button
-          ref={gear}
-          type="button"
-          aria-label="Settings"
-          aria-expanded={open === 'settings'}
-          title="Settings"
-          className={buttonClass('secondary', true, styles.round)}
-          // Keep the popover's outside-click from closing it just before this click reopens it.
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={() => setOpen(open === 'settings' ? null : 'settings')}
-        >
-          <Icon name="settings" />
-        </button>
-        {settingsP.mounted && (
-          <Popover
-            state={settingsP.state}
-            label="Settings"
-            bottom={G.popoverGap + (gear.current?.offsetHeight ?? 0)}
-            left={0}
-            width={G.settingsPopover.width}
-            caretX={(gear.current?.offsetWidth ?? 0) / 2}
-            onClose={close}
-          >
-            <SettingsPanel />
-          </Popover>
-        )}
-      </span>
-      {infoP.mounted && <InfoModal state={infoP.state} onClose={() => setOpen(null)} />}
-    </div>
-  );
-}
-
-/**
- * The settings: the Suggestions switch, My terms and, set apart, the account. In the Settings
- * popover above the gear, and in ⋯ on a phone (without its caption: the menu names it).
- */
+/** Shared by the Settings popover and the Settings page in the phone's ⋯ menu. */
 export function SettingsPanel({ caption = true }: { caption?: boolean }) {
-  const settings = useSettings();
+  const { suggestions, generatedText, set } = useSettings();
   const { account } = useAccount();
-  const labelId = useId();
-  const hintId = useId();
   return (
     <>
       {caption && <h2 className={styles.caption}>Settings</h2>}
-      <div className={styles.row}>
-        <div className={styles.rowText}>
-          <span id={labelId} className={styles.rowLabel}>
-            Suggestions
-          </span>
-          <span id={hintId} className={styles.rowHint}>
-            Suggest مقدم / مؤخر where the word order differs from the construction’s. You always
-            decide.
-          </span>
-        </div>
-        <Switch
-          checked={settings.suggestions}
-          onChange={(suggestions) => settings.set({ suggestions })}
-          aria-labelledby={labelId}
-          aria-describedby={hintId}
-        />
-      </div>
+      <SettingSwitch
+        label="Suggestions"
+        hint="Suggest مقدم / مؤخر where the word order differs from the construction’s. You always decide."
+        checked={suggestions}
+        onChange={(suggestions) => set({ suggestions })}
+      />
+      <SettingSwitch
+        label="Generated text"
+        hint="Show I’rab, Tarkib and Sarf below the diagram."
+        checked={generatedText}
+        onChange={(generatedText) => set({ generatedText })}
+      />
       <div className={styles.row}>
         <div className={styles.rowText}>
           <span className={styles.rowLabel}>My terms</span>
@@ -135,5 +48,38 @@ export function SettingsPanel({ caption = true }: { caption?: boolean }) {
         </Button>
       </div>
     </>
+  );
+}
+
+function SettingSwitch({
+  label,
+  hint,
+  checked,
+  onChange,
+}: {
+  label: string;
+  hint: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  const labelId = useId();
+  const hintId = useId();
+  return (
+    <div className={styles.row}>
+      <div className={styles.rowText}>
+        <span id={labelId} className={styles.rowLabel}>
+          {label}
+        </span>
+        <span id={hintId} className={styles.rowHint}>
+          {hint}
+        </span>
+      </div>
+      <Switch
+        checked={checked}
+        onChange={onChange}
+        aria-labelledby={labelId}
+        aria-describedby={hintId}
+      />
+    </div>
   );
 }

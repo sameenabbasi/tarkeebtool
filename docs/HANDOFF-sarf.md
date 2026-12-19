@@ -51,7 +51,7 @@ goes on by itself. Al-Jadwal keeps ṣarf in a section of its own; so does the p
 
 | | Desktop (mouse and keys) | iPad (wide, touch) | Phone (compact; on its side) |
 |---|---|---|---|
-| Start | `t` on the cursor; the toolbar's **Word forms** toggle (icon `forms`, Lucide `WholeWord`, beside Notes and Inspector; `aria-pressed` while the pass runs) | the toggle in the toolbar's second row | ⋯ › **Word forms** (a `MoreMenu` row; the action bar keeps its seven buttons, `docs/HANDOFF-mobile.md` §2a.9) |
+| Start | `t` on the cursor or More → **Word forms** (`aria-pressed` while the pass runs) | the same More action | ⋯ › **Word forms** (a `MoreMenu` row; the action bar keeps its seven buttons, `docs/HANDOFF-mobile.md` §2a.9) |
 | Starts on | the cursor's word if it has rows, else the next one in reading order (wrapping) | same | same |
 | Surface | an `Anchored` card under the word, like the label popover | same, with the touch rules (§10) | the shared non-modal label sheet: the pass renders `SheetContent` into it (mobile §4a); on its side, docked beside the rail |
 | Ends | Esc; the toggle; Close (×); after the last word | the toggle; × | ×, a drag down, the phone's Back (one history entry), after the last word |
@@ -190,9 +190,9 @@ word the pass has *not been on*, so it visits every word once however it started
 key for a row during the advance brings the next word at once and acts there (the label flow's
 rule 16c), Esc only stops it; a long flat row keeps its first five values and the rest behind
 More…, a noun's kind is grouped by `derivation` with Other kinds… a search; on a phone the counter
-is the sheet's kicker (the sheet covers the chip's place for the whole pass); a tool, a label menu,
-⋯ and Contents end the pass; the toolbar's Vocab link became an icon button so the bar keeps one
-row with Word forms in it.
+is the sheet's kicker (the sheet covers the chip's place for the whole pass). A tool or label menu
+ends the pass, as does opening ⋯ or Contents on a phone. The wide editor's More flyout stays above
+the pass card so Word forms can turn the pass off.
 
 ## 3. The ṣīgha grid (component)
 
@@ -318,7 +318,8 @@ section of its own, one line per word that has something to say.
 
 - **Tab.** A third tab after I'rab and Tarkib, in the same `Tabs`: `{id: 'sarf', label: 'Sarf',
   labelAr: «الصرف»}` (the Arabic from `projectionOf('proj/sarf_word').ar`). The tab is always
-  there once the generated text is; it does not appear and disappear with its lines.
+  there once the generated text is; it does not appear and disappear with its lines. The panel
+  is off by default; enable it in Settings. Export and Copy still include these lines when hidden.
 - **Lines.** `proj/sarf_word`, one line per word in reading order that records any of: the verb
   form (`attr/verb_form`), the source verb or lemma (`attr/lemma`), the pattern (`attr/wazn`),
   sound change (`attr/ilal`, `attr/asl`). The shape is al-Jadwal's: «(مالك) اسم فاعل من ملك يملك،
@@ -332,7 +333,7 @@ section of its own, one line per word that has something to say.
 - **Empty.** A muted line: "No word has its form recorded yet: add it in the Inspector's Sarf
   section." (English UI chrome; the section's name in the course's pair.)
 - **Phone.** The three tabs share the one 44 px row (`docs/HANDOFF-mobile.md` §3a); each tab at
-  least 44 px wide; the heading stays visually hidden; lines at Amiri 20/32.
+  least 44 px wide; the heading is visible above the tabs; lines at Amiri 20/32.
 - **Export.** `render/exportText.ts` writes a «الصرف» section after Tarkib and before Notes, only
   when there are lines; Copy includes it. JSON and SVG exports are unchanged.
 

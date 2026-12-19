@@ -1,4 +1,4 @@
-import type { WordType } from '@tarkeeb/core';
+import { G, type Where } from '@tarkeeb/core';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { ContentsPanel } from '../library/ContentsPanel.tsx';
@@ -6,7 +6,10 @@ import { Button, buttonClass } from '../ui/Button.tsx';
 import { usePhone } from '../ui/breakpoints.ts';
 import { Icon, type IconName } from '../ui/Icon.tsx';
 import { DUR, usePresence, useReducedMotion } from '../ui/motion.ts';
+import { Popover } from '../ui/Popover.tsx';
+import { SettingsPanel } from './CornerControls.tsx';
 import { isPlainClick, useGoTo } from './goTo.ts';
+import { InfoModal } from './InfoModal.tsx';
 import { ariaKeys, type KeyId, keyDef } from './keymap.ts';
 import { MoreMenu, type MoreMenuProps } from './MoreMenu.tsx';
 import styles from './Toolbar.module.css';
@@ -29,12 +32,6 @@ export const TOOLS: { id: Tool; label: string; keys: KeyId[]; icon: IconName }[]
 
 const toolKeys = (t: (typeof TOOLS)[number]) => t.keys.map((k) => keyDef(k).keys[0]).join(' … ');
 
-const WORD_TYPES: { id: WordType; ar: string }[] = [
-  { id: 'ism', ar: 'اسم' },
-  { id: 'fiil', ar: 'فعل' },
-  { id: 'harf', ar: 'حرف' },
-];
-
 export interface ToolbarProps {
   /** A one-shot tool waiting for its click (Select otherwise). */
   tool: Tool;
@@ -46,16 +43,14 @@ export interface ToolbarProps {
   onUndo: () => void;
   onRedo: () => void;
   /** Where the sentence is: "Qisas 1.4" over "Sentence 2 of 17". */
-  place: { label: string; line: string };
+  place: Pick<Where, 'label' | 'line' | 'index' | 'size'>;
   /** The book in the editor, for the Contents panel; null in previews (no panel). */
   book: { slug: string; position: number } | null;
   prevHref: string | null;
   nextHref: string | null;
   complete: boolean;
-  /** Labelling tools act on the selected part; null when nothing is selected. */
-  selectedType: WordType | undefined | null;
-  onType: (t: WordType) => void;
-  roleOpen: boolean;
+  /** The word-specific actions belong to the cursor, not the whole sentence. */
+  hasSelectedWord: boolean;
   onRole: () => void;
   notesOpen: boolean;
   notesEnabled: boolean;
@@ -68,128 +63,226 @@ export interface ToolbarProps {
   onForms: () => void;
 }
 
+const FIRST_TOOLS = TOOLS.filter((t) => t.id === 'split' || t.id === 'group');
+const MORE_TOOLS = TOOLS.filter((t) => ['relate', 'implicit', 'erase'].includes(t.id));
+
 export function Toolbar(p: ToolbarProps) {
-  const hasSelection = p.selectedType !== null;
+  const [open, setOpen] = useState<'actions' | 'settings' | 'info' | null>(null);
+  const reduced = useReducedMotion();
+  const actions = usePresence(open === 'actions', reduced ? 0 : DUR.fast);
+  const settings = usePresence(open === 'settings', reduced ? 0 : DUR.fast);
+  const info = usePresence(open === 'info', reduced ? 0 : DUR.normal);
+  const more = useRef<HTMLButtonElement>(null);
+  const gear = useRef<HTMLButtonElement>(null);
+  const close = (button: HTMLButtonElement | null) => {
+    setOpen(null);
+    button?.focus({ preventScroll: true });
+  };
+  const toggle = (panel: 'actions' | 'settings', button: HTMLButtonElement) => {
+    if (open !== panel && !p.formsOn) dismissMenus(false);
+    button.focus({ preventScroll: true });
+    setOpen(open === panel ? null : panel);
+  };
+  const choose = (action: () => void) => () => {
+    close(more.current);
+    action();
+  };
+  const pressed = (tool: Tool) => p.tool === tool || (tool === 'relate' && !!p.relating);
+  const moreActive = MORE_TOOLS.some((t) => pressed(t.id)) || p.formsOn;
+  const moreWidth = more.current?.offsetWidth ?? 0;
+  const gearWidth = gear.current?.offsetWidth ?? 0;
+  const panelWidth = G.settingsPopover.width;
+
   return (
     <header className={styles.bar}>
-      <div role="toolbar" aria-label="Analysis tools" className={`${styles.group} ${styles.tools}`}>
-        {TOOLS.map((t) => (
-          <Button
-            key={t.id}
-            variant="tool"
-            aria-pressed={p.tool === t.id || (t.id === 'relate' && !!p.relating)}
-            aria-keyshortcuts={t.keys.length === 1 ? ariaKeys(t.keys[0] as KeyId) : undefined}
-            title={`${t.label} (${toolKeys(t)})`}
-            icon={<Icon name={t.icon} />}
-            onClick={() => p.onTool(t.id)}
-          >
-            {t.label}
-          </Button>
-        ))}
-        <span aria-hidden="true" className={styles.divider} />
-        <Button
-          variant="tool"
-          iconOnly
-          aria-label="Undo"
-          aria-keyshortcuts={ariaKeys('undo')}
-          disabled={!p.canUndo}
-          icon={<Icon name="undo" />}
-          onClick={p.onUndo}
-        />
-        <Button
-          variant="tool"
-          iconOnly
-          aria-label="Redo"
-          aria-keyshortcuts={ariaKeys('redo')}
-          disabled={!p.canRedo}
-          icon={<Icon name="redo" />}
-          onClick={p.onRedo}
-        />
-      </div>
+      <div className={styles.inner}>
+        <nav aria-label="Sentences" className={styles.nav}>
+          <NavLink href={p.prevHref} label="Previous sentence" icon="prev" primary={false} />
+          <Place place={p.place} book={p.book} shortCount />
+          <NavLink href={p.nextHref} label="Next sentence" icon="next" primary={p.complete} />
+        </nav>
 
-      <nav aria-label="Sentences" className={styles.nav}>
-        <NavLink href={p.prevHref} label="Previous sentence" icon="prev" primary={false} />
-        <Place place={p.place} book={p.book} />
-        <NavLink href={p.nextHref} label="Next sentence" icon="next" primary={p.complete} />
-      </nav>
-
-      <div
-        role="toolbar"
-        aria-label="Label the selected word"
-        className={`${styles.group} ${styles.labelling}`}
-      >
-        <fieldset className={styles.segmented}>
-          <legend className="visually-hidden">Word type</legend>
-          {WORD_TYPES.map((t) => (
-            <button
+        <div role="toolbar" aria-label="Analysis tools" className={styles.tools}>
+          {FIRST_TOOLS.map((t) => (
+            <Button
               key={t.id}
-              type="button"
-              lang="ar"
-              className={`${styles.segment} m-state m-press`}
-              aria-pressed={p.selectedType === t.id}
-              disabled={!hasSelection}
-              onClick={() => p.onType(t.id)}
+              className={styles.directTool}
+              aria-pressed={pressed(t.id)}
+              aria-keyshortcuts={t.keys.length === 1 ? ariaKeys(t.keys[0] as KeyId) : undefined}
+              title={`${t.label} (${toolKeys(t)})`}
+              icon={<Icon name={t.icon} />}
+              onClick={() => p.onTool(t.id)}
             >
-              {t.ar}
-            </button>
+              {t.label}
+            </Button>
           ))}
-        </fieldset>
-        <Button
-          variant="toolbar"
-          className={styles.role}
-          aria-expanded={p.roleOpen}
-          disabled={!hasSelection}
-          onClick={p.onRole}
-        >
-          Role
-          <Icon name="chevronDown" size={16} strokeWidth={2} />
-        </Button>
-        {/* Notes and Inspector are icon buttons (named for assistive tech) so the bar keeps one row. */}
-        <Button
-          variant="toolbar"
-          iconOnly
-          aria-label="Notes"
-          aria-keyshortcuts={ariaKeys('notes')}
-          aria-pressed={p.notesOpen}
-          disabled={!p.notesEnabled}
-          title={
-            hasSelection && !p.notesEnabled
-              ? 'Give the part a type first'
-              : 'Notes for the vocab banks (M)'
-          }
-          icon={<Icon name="notes" />}
-          onClick={p.onNotes}
-        />
-        <Button
-          variant="toolbar"
-          iconOnly
-          aria-label="Inspector"
-          aria-pressed={p.inspectorOpen}
-          disabled={!p.inspectorEnabled}
-          title="Inspector (I): class, attributes, position, relations, advisories, alternatives"
-          aria-keyshortcuts={ariaKeys('inspector')}
-          icon={<Icon name="inspector" />}
-          onClick={p.onInspector}
-        />
-        <Button
-          variant="toolbar"
-          iconOnly
-          aria-label="Word forms"
-          aria-pressed={p.formsOn}
-          aria-keyshortcuts={ariaKeys('sarf')}
-          title="Word forms (T): each word’s form, word by word"
-          icon={<Icon name="forms" />}
-          onClick={p.onForms}
-        />
-        <Link
-          to="/vocab/isms"
-          title="Vocab banks"
-          className={buttonClass('toolbar', false, styles.vocab)}
-        >
-          <Icon name="vocab" />
-          <span className={styles.vocabText}>Vocab</span>
-        </Link>
+          <Button
+            variant="tool"
+            iconOnly
+            aria-label="Undo"
+            aria-keyshortcuts={ariaKeys('undo')}
+            title="Undo"
+            disabled={!p.canUndo}
+            icon={<Icon name="undo" />}
+            onClick={p.onUndo}
+          />
+          <Button
+            variant="tool"
+            iconOnly
+            aria-label="Redo"
+            aria-keyshortcuts={ariaKeys('redo')}
+            title="Redo"
+            disabled={!p.canRedo}
+            icon={<Icon name="redo" />}
+            onClick={p.onRedo}
+          />
+          <div className={styles.anchor}>
+            <Button
+              ref={more}
+              className={styles.more}
+              aria-label="More actions"
+              aria-haspopup="dialog"
+              aria-expanded={open === 'actions'}
+              data-active-tool={moreActive || undefined}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => toggle('actions', e.currentTarget)}
+            >
+              More <Icon name="chevronDown" size={16} />
+            </Button>
+            {actions.mounted && (
+              <Popover
+                state={actions.state}
+                label="More actions"
+                className={styles.flyout}
+                top={G.popoverGap + (more.current?.offsetHeight ?? 0)}
+                left={moreWidth - panelWidth}
+                width={panelWidth}
+                caretX={panelWidth - moreWidth / 2}
+                onClose={() => close(more.current)}
+              >
+                <div className={styles.actionList}>
+                  <h2 className={styles.actionHeading}>Build the diagram</h2>
+                  {MORE_TOOLS.map((t) => (
+                    <Button
+                      key={t.id}
+                      variant="tool"
+                      aria-pressed={pressed(t.id)}
+                      aria-keyshortcuts={ariaKeys(t.keys[0] as KeyId)}
+                      icon={<Icon name={t.icon} />}
+                      onClick={choose(() => p.onTool(t.id))}
+                    >
+                      {t.id === 'implicit' ? 'Add an implied word' : t.label}
+                    </Button>
+                  ))}
+                  {(p.tool !== 'select' || p.relating) && (
+                    <Button
+                      variant="tool"
+                      icon={<Icon name="close" />}
+                      onClick={choose(() => p.onTool('select'))}
+                    >
+                      Cancel tool
+                    </Button>
+                  )}
+                  <h2 className={styles.actionHeading}>Study the words</h2>
+                  {p.hasSelectedWord && (
+                    <Button
+                      variant="tool"
+                      aria-keyshortcuts={ariaKeys('role')}
+                      icon={<Icon name="role" />}
+                      onClick={choose(p.onRole)}
+                    >
+                      Edit role
+                    </Button>
+                  )}
+                  {p.notesEnabled && (
+                    <Button
+                      variant="tool"
+                      aria-keyshortcuts={ariaKeys('notes')}
+                      aria-pressed={p.notesOpen}
+                      icon={<Icon name="notes" />}
+                      onClick={choose(p.onNotes)}
+                    >
+                      Notes
+                    </Button>
+                  )}
+                  {p.inspectorEnabled && (
+                    <Button
+                      variant="tool"
+                      aria-pressed={p.inspectorOpen}
+                      aria-keyshortcuts={ariaKeys('inspector')}
+                      icon={<Icon name="inspector" />}
+                      onClick={choose(p.onInspector)}
+                    >
+                      Inspector
+                    </Button>
+                  )}
+                  <Button
+                    variant="tool"
+                    aria-pressed={p.formsOn}
+                    aria-keyshortcuts={ariaKeys('sarf')}
+                    icon={<Icon name="forms" />}
+                    onClick={choose(p.onForms)}
+                  >
+                    Word forms
+                  </Button>
+                  <h2 className={styles.actionHeading}>Workspace</h2>
+                  <Link to="/vocab/isms" className={buttonClass('tool')}>
+                    <Icon name="vocab" /> Vocab banks
+                  </Link>
+                  <Button
+                    variant="tool"
+                    icon={<Icon name="info" />}
+                    onClick={choose(() => setOpen('info'))}
+                  >
+                    How Tarkeeb works
+                  </Button>
+                </div>
+              </Popover>
+            )}
+          </div>
+        </div>
+
+        <nav aria-label="Workspace shortcuts" className={styles.shortcuts}>
+          <Link
+            to="/"
+            aria-label="Library"
+            title="Library"
+            className={buttonClass('secondary', true)}
+          >
+            <Icon name="library" />
+          </Link>
+          <div className={styles.anchor}>
+            <Button
+              ref={gear}
+              iconOnly
+              aria-label="Settings"
+              aria-haspopup="dialog"
+              aria-expanded={open === 'settings'}
+              title="Settings"
+              icon={<Icon name="settings" />}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => toggle('settings', e.currentTarget)}
+            />
+            {settings.mounted && (
+              <Popover
+                state={settings.state}
+                label="Settings"
+                className={styles.flyout}
+                top={G.popoverGap + (gear.current?.offsetHeight ?? 0)}
+                left={gearWidth - panelWidth}
+                width={panelWidth}
+                caretX={panelWidth - gearWidth / 2}
+                onClose={() => close(gear.current)}
+              >
+                <div className={styles.settingsList}>
+                  <SettingsPanel />
+                </div>
+              </Popover>
+            )}
+          </div>
+        </nav>
       </div>
+      {info.mounted && <InfoModal state={info.state} onClose={() => close(more.current)} />}
     </header>
   );
 }
@@ -208,7 +301,7 @@ export function AppBar(p: AppBarProps) {
   return (
     <header className={styles.appBar}>
       <nav aria-label="Sentences" className={styles.appNav}>
-        <NavLink href={p.prevHref} label="Previous sentence" icon="prev" primary={false} quiet />
+        <NavLink href={p.prevHref} label="Previous sentence" icon="prev" primary={false} />
         <Place place={p.place} book={p.book} />
         <NavLink href={p.nextHref} label="Next sentence" icon="next" primary={p.complete} />
       </nav>
@@ -219,7 +312,11 @@ export function AppBar(p: AppBarProps) {
 
 /** The book and sentence, centred in the bar; with a book it opens the Contents panel (on a
  * phone, a full-height sheet that leaves as a sheet does). */
-function Place({ place, book }: Pick<ToolbarProps, 'place' | 'book'>) {
+function Place({
+  place,
+  book,
+  shortCount,
+}: Pick<ToolbarProps, 'place' | 'book'> & { shortCount?: boolean }) {
   const [open, setOpen] = useState(false);
   const reduced = useReducedMotion();
   const phone = usePhone();
@@ -231,7 +328,9 @@ function Place({ place, book }: Pick<ToolbarProps, 'place' | 'book'>) {
         {place.label}
       </span>{' '}
       <span data-leave="" className={styles.position}>
-        {place.line}
+        <span className={styles.positionText}>
+          {shortCount ? `${place.index}/${place.size}` : place.line}
+        </span>
         {book && (
           <Icon
             name="chevronDown"
@@ -254,6 +353,7 @@ function Place({ place, book }: Pick<ToolbarProps, 'place' | 'book'>) {
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={`Contents: ${place.label}, ${place.line}`}
+        title={place.label}
         onClick={() => {
           // One sheet at a time on a phone: a menu up over the diagram goes first.
           if (!open && phone) dismissMenus();
@@ -283,20 +383,19 @@ function NavLink({
   label,
   icon,
   primary,
-  quiet = false,
 }: {
   href: string | null;
   label: string;
   icon: IconName;
   primary: boolean;
-  /** No outline (the phone's ‹). */
-  quiet?: boolean;
 }) {
   const go = useGoTo();
   const glyph = <Icon name={icon} size={20} strokeWidth={2} />;
-  const plain = quiet ? 'ghost' : 'toolbar';
-  const variant = primary ? 'primary' : plain;
-  if (!href) return <Button variant={plain} iconOnly aria-label={label} disabled icon={glyph} />;
+  const variant = primary ? 'primary' : 'secondary';
+  if (!href)
+    return (
+      <Button className={styles.navDisabled} iconOnly aria-label={label} disabled icon={glyph} />
+    );
   return (
     <Link
       to={href}
@@ -304,7 +403,7 @@ function NavLink({
       aria-keyshortcuts={icon === 'next' ? ariaKeys('nextSentence') : ariaKeys('prevSentence')}
       title={`${label} (${icon === 'next' ? ']' : '['})`}
       data-next-sentence={icon === 'next' ? '' : undefined}
-      className={buttonClass(variant, true, primary ? styles.ringed : undefined)}
+      className={buttonClass(variant, true)}
       onClick={(e) => {
         // The old sentence fades out first (Book flow motion, "Go to a sentence").
         if (!isPlainClick(e)) return;

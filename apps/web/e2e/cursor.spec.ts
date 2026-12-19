@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { chooseEditorAction, editorMore } from './editor-more.ts';
 
 // The cursor (labelling flow v2 · A · Vim): one node of the diagram always has focus; vim-style
 // motions move it; verbs act on it. ex01: قَرَأَ الطَّالِبُ كِتَابَ النَّحْوِ (an iḍāfa in a clause).
@@ -117,14 +118,14 @@ test.describe('on ex01', () => {
 
   test('no key leaks behind the Info modal; ? opens the key sheet', async ({ page: p }) => {
     await tile(p, 'قَرَأَ').click();
-    await p.getByRole('button', { name: 'How Tarkeeb works' }).click();
+    await chooseEditorAction(p, 'How Tarkeeb works');
     const info = p.getByRole('dialog', { name: 'How Tarkeeb works' });
     await expect(info).toBeVisible();
     await p.keyboard.press('h');
     await p.keyboard.press('x');
     await p.keyboard.press('Escape');
     await expect(info).toHaveCount(0);
-    await expect(p.getByRole('button', { name: 'How Tarkeeb works' })).toBeFocused();
+    await expect(editorMore(p)).toBeFocused();
     await expect(tile(p, 'قَرَأَ')).toHaveAttribute('aria-label', /فعل/);
     await expect(tile(p, 'الطَّالِبُ')).not.toBeFocused();
 

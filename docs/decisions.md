@@ -164,7 +164,7 @@ The vocab bank, autosave, export, Remove/Undo and the test database still hold.
 ## Labelling flow and motion (handoff, 2026-11-22)
 
 > **Superseded by the tarkīb spec v0.2 (2026-11-25)** where it talks about type/role steps on segments, phrases or Connect; see "Tarkīb spec v0.2" below.
-> **And by labelling flow v3 (2026-12-17)** where it says a part takes a type, then a role: the type → role steps now run only under Ask both; see "Labelling flow v3".
+> The current prompts are in [Type first, then optional labels](#type-first-then-optional-labels-2026-12-18).
 
 `docs/HANDOFF-labelling-flow.md` decides most of this; recorded here are its defaults and what
 differs in the build.
@@ -590,8 +590,8 @@ structure Qiṣaṣ properly and set up a format for importing structured storie
 
 ## Labelling flow v2 — A · Vim (2026-11-27)
 
-> **Labelling a part changed in v3 (2026-12-17)**: one label menu, one pick per part, Ask both for
-> type → role; see "Labelling flow v3". The cursor, keys, modes and advance below still hold.
+> The prompts below are historical; see [Type first, then optional labels](#type-first-then-optional-labels-2026-12-18).
+> The cursor, modes and advance still apply.
 
 Branch `lf-vim` ("cursor + verbs"); the record, with its benchmark and the three flows compared:
 `docs/labelling-flow-v2.md`. What changed from "Labelling flow and motion" above and from
@@ -1722,6 +1722,109 @@ a role, before Complete (2026-11-22, v2 2026-11-27), and ṣarf a separate pass 
   ال) as a close match from three letters: `huruf` finds «الحروف …».
 - **Not done**: a box for a verb with its subject («فعل مع فاعله»), and the book's small tags
   (مقدم، نكرة، خبر 1) in the flow; the Inspector still edits both halves as before.
+
+## Labelling flow v3 after the Playwright audit (2026-12-18)
+
+The eight blank spec examples exposed problems with reaching controls and telling the steps apart
+(`docs/labelling-ux-audit.md`). These were the first fixes; the picker and structure prompts were
+then revised in [Type first, then optional labels](#type-first-then-optional-labels-2026-12-18).
+
+- **Empty field: seven roles, then the three roots**. Use roles that fit the construction first,
+  then roles the learner uses, then common roles across families. A slice of the old order
+  showed mostly governing words and hid even مجرور. **All roles** opens the full browse;
+  **Word type** opens the three roots and exact-class search. Matching role/type spellings also
+  say their kind on the option itself. Search still covers both full lists, role first on ties.
+- **Show the grammar choices in Arabic only** (user). Group headings appear once, the three types
+  need no English gloss, and only same-spelling role/type choices add a short «دور» or «نوع» cue.
+  The menu controls and Arabic/Latin/English search are unchanged.
+- **Ask both asks what's missing**. The Type step searches exact classes; a first type takes
+  no role away and does not ask again for a preserved role. Both steps name the walk and its
+  step, show what's left, and offer Stop asking both. Review labels can edit an earlier part
+  and return to the same question, even over a covered diagram. Selecting a part with only
+  one half offers a direct Add role / Add word type action.
+- **Early search text goes to the next search** when another part is coming. A digit,
+  Enter or Space during the gap opens the picker without taking an unseen option. Once it is
+  open, its numbered picks work as shown. Undo last label is available after a pick; a type
+  change that clears a role or facts says so. Ctrl/⌘+Z in an empty, untouched search can
+  undo the last label; editing a query keeps native text undo.
+- **Split stays in the viewport while the diagram pans** (the same floating placement as the
+  other cards). On a phone, entering Group after finishing a bracket brings its adjacent
+  words back under the app bar; it doesn't pick any for you. The key hints distinguish a
+  range (`v`) from individual picks (`Space`).
+- **Part labels and structure are separate**: after the parts, the card counts unnamed
+  groups and open roles/slots and offers buttons for the next actions. Complete still only
+  reports structural completion. The relation count is for explicit links in the current
+  reading, not links mentioned in generated text.
+- **Group and reading follow-ups**: browse all constructions even if the member roles don't
+  appear to fit, or review those roles without ungrouping. The branch marker opens the
+  Alternatives section. A manually implied word can go Before or After its anchor (After
+  remains the default); the cursor selects the word just added.
+
+## Type first, then optional labels (2026-12-18)
+
+- **Start with اسم / فعل / حرف** (user), replacing Ask both and the role-first entry. A basic
+  type orients the learner and narrows the next list. **Leave out** is still an explicit
+  choice on a blank part; **Split** stays beside it when the part can split.
+- **One search next: الإعراب and الصرف.** A precise type replaces the basic one and opens
+  roles; picking a role opens precise types. **Skip** moves on from either question without
+  changing what's already recorded, and also works from the mixed menu (basic type alone).
+  A type refinement stays in the chosen family and keeps a compatible role. **Back** changes
+  the question, not the document; undo reverses the actual pick.
+- **Keep the shortlists and Arabic-only choices**; Browse all and Arabic/English/Latin-keyboard
+  search still reach the full role list and the types in the chosen family. Same-spelling
+  results get one short kind cue. Review returns to the same question and query. Word forms
+  remains a separate tool.
+- **One panel and one step transition**, not staggered chips or a second walking mode. The
+  next part still opens after the existing 180 ms interval (no intentional delay with
+  reduced motion). A key arrives early only to reveal the picker, not to pick an unseen
+  type or fire a diagram shortcut. Touch keeps one non-modal sheet and 44 px targets.
+- **Grouping is learner-initiated** (user). Remove the count-and-action strip and its
+  grouping nudges; keep the Group tool, range and individual picking, and the clickable
+  sentence bracket. Progress and Complete still mean what they did before.
+
+## Sentence editor visual hierarchy (2026-12-18)
+
+- **Keep the gold workspace** (user). The editor uses the original dotted Gold-400 backdrop;
+  keep its visual identity while quieting the chrome.
+- **One editor bar on wide screens** (user). Keep sentence navigation, Split, Group, Undo/Redo,
+  Library and Settings visible. Put less-used diagram and study actions, Vocab and help in More.
+  Basic and detailed types belong to the word's picker, not a duplicate switch in the bar. The
+  shorter visual count keeps the Contents button readable near 640 px; its accessible name still
+  describes the place in full. On phones, keep the top bar, bottom tools and ⋯ in their places.
+- **Group by purpose.** Sentence counts, progress and save status read together. The diagram is
+  the main layer. **Generated text is off by default** (user), so the editor opens on the work.
+  Turn it on in Settings (⋯ → Settings on a phone); the browser remembers it at
+  `tarkeeb.generated-text`. The reading panel appears once it has content; exports are unchanged.
+- **Lead with the Arabic word.** The label header uses one right-to-left line when it fits, with a
+  smaller current-label caption, outlined controls and the existing focus cues and 44 px targets.
+  The visual pass changes neither the label flow nor what counts as Complete.
+
+## Gold & Graphite editor (2026-12-18)
+
+- **Apply direction A** (user; [colour audit](editor-colour-audit.md)). Keep dotted Gold-400
+  and paper. Give word types square graphite tags, constructions bracket edges and relations
+  dashed graphite lines so none of them reads as a grammatical case. Keep the case colours,
+  including inherited case and the neutral gold role. Export those same distinctions to SVG.
+- **State follows the mark, not a repaint.** Brackets mark the cursor, giving way to the
+  outline when it has visible keyboard focus so there is only one cue. A tick marks a group
+  member; a hollow endpoint marks a pending relation. The menu's field outline, Enter underline
+  and recorded tick answer three different questions. Pressed tools and active reading tabs get
+  an underline; filled Next no longer has a permanent focus-like ring.
+- **Fit diagram labels to the font.** Keep the Arabic type size, give the ink room inside the
+  box in the editor and SVG, and stagger relation captions by measured width so none hides another.
+- **Complete describes structure; Saved describes persistence.** Distinct icons accompany the
+  text. A failed save uses a dedicated warm alert and a retry, never a grammatical case colour
+  or a verdict on the analysis. These diagram and status colours are editor-only.
+
+## Shared page headers (2026-12-18)
+
+- **Match the editor's paper header, not its tools** (user request; council agreed in one pass).
+  A single surface and 16 px viewport gutters align navigation across the site without bringing
+  back the editor's second bar. The user chose screen-edge alignment over a centred frame so the
+  controls sit at the ends even on wide screens. Library keeps its destinations and account;
+  browse pages keep Back, their heading and only their own search or tabs. The 320 px layouts keep named
+  destinations and 44 px targets. Navigation state, the phone editing tools, gold workspace
+  and case colours stay as they were.
 
 ## Worktrees with herdr (user, 2026-12-17)
 

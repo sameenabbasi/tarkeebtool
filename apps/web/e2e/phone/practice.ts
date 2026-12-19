@@ -1,10 +1,10 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { labelRole } from '../word-labels.ts';
 
 /**
  * The practice sentence ذَهَبْتُ مِنَ البَيْتِ إِلَى المَسْجِدِ from /preview/blank to Complete by taps
- * only (docs/HANDOFF-mobile.md §1): turn on Ask both for the full analysis, split ذَهَبْتُ by the
- * type sheet's Split (the last letter is marked, Make part goes straight on); each part's type,
- * then its role, the next part's sheet coming up by itself; Group in the action bar, two words,
+ * only: split ذَهَبْتُ, then label each part with a broad type and a role (skip ṣarf).
+ * Group in the action bar, two words,
  * Group them, جار ومجرور, متعلِّق (twice); then the sentence's label, جملة فعلية, جملة ابتدائية.
  * `tap` does each tap (the benchmark counts them, the timing spec times them).
  */
@@ -19,7 +19,6 @@ const sheet = (p: Page, name: RegExp) =>
   p.locator('[data-sheet-content]:not([inert])').and(p.getByRole('dialog', { name }));
 const groupLabel = (p: Page, label: RegExp) => host(p).getByRole('button', { name: label });
 
-const TYPE = { اسم: 'اسم noun', فعل: 'فعل verb', حرف: 'حرف particle' } as const;
 export const LABELS: [string, string][] = [
   ['ذَهَبْ', 'ذَهَبْ, فعل, فعل'],
   ['تُ', 'تُ, اسم, فاعل'],
@@ -30,12 +29,6 @@ export const LABELS: [string, string][] = [
 ];
 
 export async function practice(p: Page, tap: (l: Locator) => Promise<void>) {
-  const label = async (word: string, t: keyof typeof TYPE, role: string) => {
-    const typeStep = sheet(p, new RegExp(`^Choose the type of ${word}$`));
-    await tap(typeStep.getByRole('button', { name: TYPE[t], exact: true }));
-    const roleStep = sheet(p, new RegExp(`^Choose the role of ${word}$`));
-    await tap(roleStep.getByRole('option', { name: role, exact: true }));
-  };
   const bar = p.getByRole('toolbar', { name: 'Analysis tools' });
   const chip = p.getByRole('toolbar', { name: 'Picking words' });
   const group = async (a: string, b: string) => {
@@ -43,11 +36,12 @@ export async function practice(p: Page, tap: (l: Locator) => Promise<void>) {
     await tap(tile(p, a));
     await tap(tile(p, b));
     await tap(chip.getByRole('button', { name: 'Group them' }));
-    await tap(
-      sheet(p, /^Choose the construction of the group/).getByRole('option', {
-        name: 'جار ومجرور',
-      }),
-    );
+    const pp = sheet(p, /^Choose the construction of the group/).getByRole('option', {
+      name: 'جار ومجرور',
+    });
+    await expect(pp).toBeVisible();
+    await expect(pp).not.toContainText(/[A-Za-z]/);
+    await tap(pp);
     await tap(
       sheet(p, /^Choose the role of the group/).getByRole('option', {
         name: 'متعلِّق',
@@ -58,30 +52,23 @@ export async function practice(p: Page, tap: (l: Locator) => Promise<void>) {
 
   await expect(p.getByText('Not started')).toBeVisible();
 
-  // Ask both stays on through the split: Make part cuts the marked تُ off and goes straight on
-  // to ذَهَبْ's type.
   await tap(tile(p, 'ذَهَبْتُ'));
-  await tap(sheet(p, /^Choose the label of ذَهَبْتُ$/).getByRole('switch', { name: 'Ask both' }));
   await tap(
-    sheet(p, /^Choose the type of ذَهَبْتُ$/).getByRole('button', {
-      name: 'Split the word into parts',
-    }),
+    sheet(p, /^Choose the type of ذَهَبْتُ$/).getByRole('button', { name: 'Split', exact: true }),
   );
   await tap(sheet(p, /^Split ذَهَبْتُ into parts$/).getByRole('button', { name: 'Make part' }));
 
-  await label('ذَهَبْ', 'فعل', 'فعل');
-  await label('تُ', 'اسم', 'فاعل');
-  await label('مِنَ', 'حرف', 'حرف جر');
-  await label('البَيْتِ', 'اسم', 'مجرور');
-  await label('إِلَى', 'حرف', 'حرف جر');
-  await label('المَسْجِدِ', 'اسم', 'مجرور');
+  await labelRole(p, 'ذَهَبْ', 'فعل', 'فعل', tap);
+  await labelRole(p, 'تُ', 'اسم', 'فاعل', tap);
+  await labelRole(p, 'مِنَ', 'حرف', 'حرف جر', tap);
+  await labelRole(p, 'البَيْتِ', 'اسم', 'مجرور', tap);
+  await labelRole(p, 'إِلَى', 'حرف', 'حرف جر', tap);
+  await labelRole(p, 'المَسْجِدِ', 'اسم', 'مجرور', tap);
   await expect(p.getByText('6 of 6 parts', { exact: true })).toBeVisible();
 
   await group('مِنَ', 'البَيْتِ');
   await group('إِلَى', 'المَسْجِدِ');
-  // Nothing else needs a menu: the cursor waits on the sentence's label (its menu never opens by
-  // itself), and the hint line says so in taps.
-  await expect(p.getByText(/^Grouping done\? Tap the sentence’s label/)).toBeVisible();
+  // Open the sentence's own group directly in the diagram.
   await tap(groupLabel(p, /^Group التركيب؟/));
   await tap(
     sheet(p, /^Choose the construction of the group ذَهَبْتُ/).getByRole('option', {

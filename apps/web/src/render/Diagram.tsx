@@ -9,16 +9,9 @@ import {
   termLabel,
   type View,
 } from '@tarkeeb/core';
-import {
-  type MouseEvent as ReactMouseEvent,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type MouseEvent as ReactMouseEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { arcKey, buildNav, holeKey, type NavGraph } from '../editor/nav.ts';
+import studio from '../styles/instruments.module.css';
 import { usePhone, useTouch } from '../ui/breakpoints.ts';
 import { Chip } from '../ui/Chip.tsx';
 import { Icon } from '../ui/Icon.tsx';
@@ -84,10 +77,10 @@ export interface DiagramProps {
   onBackground?: () => void;
   /** The part whose label popover is open (for aria-expanded). */
   openPart?: Id | null;
+  /** Reframe the cursor on entering Group picking. */
+  picking?: boolean;
   /** The group whose popover is open (for aria-expanded). */
   openGroup?: Id | null;
-  /** Popovers, positioned in host coordinates. Call `reportBottom` so the host grows to fit. */
-  overlay?: (s: Scene, reportBottom: (px: number) => void) => ReactNode;
 }
 
 /**
@@ -126,7 +119,7 @@ export function Diagram(props: DiagramProps) {
 
 /** Room the alternatives marker (before a group's label) and its collapse button (after it)
  * take, for keeping a bracket's labels on screen (3d). */
-const LABEL_SIDE = { before: 24, after: 24 };
+const LABEL_SIDE = { before: 32, after: 32 };
 
 function DiagramBody({
   doc,
@@ -153,7 +146,7 @@ function DiagramBody({
   onBackground,
   openPart = null,
   openGroup = null,
-  overlay,
+  picking = false,
   measured,
 }: DiagramProps & { measured: ReturnType<typeof useMeasure> }) {
   const frameRef = useRef<HTMLDivElement>(null);
@@ -177,8 +170,6 @@ function DiagramBody({
   useEffect(() => {
     if (nav) onNav?.(nav);
   }, [nav, onNav]);
-  const [overlayBottom, setOverlayBottom] = useState(0);
-  const reportBottom = useCallback((px: number) => setOverlayBottom(px), []);
 
   // The words' places, relative to the drawing's centre: a resize (the minimum width) or the other
   // geometry set moves them without a relayout, so they jump instead of gliding.
@@ -212,6 +203,7 @@ function DiagramBody({
     selected,
     docId: doc.id,
     follows,
+    picking,
     frozen: zoomed,
     instant,
   });
@@ -230,8 +222,6 @@ function DiagramBody({
       hostRef={hostRef}
       zoom={zoom}
       viewWidth={viewWidth}
-      overlayBottom={overlayBottom}
-      reportBottom={reportBottom}
       moving={moving}
       instant={instant}
       drag={drag}
@@ -257,13 +247,10 @@ function DiagramBody({
         onBackground,
         openPart,
         openGroup,
-        overlay,
       }}
     />
   ) : null;
-  const height = S
-    ? Math.max(S.height, overlayBottom ? overlayBottom + S.geo.bottomPadding : 0)
-    : 0;
+  const height = S?.height ?? 0;
   const k = S ? Math.min(1, viewWidth / S.width) : 1;
 
   // Nothing animates until the first real layout has been shown (the words mount with it).
@@ -276,6 +263,7 @@ function DiagramBody({
         data-zoom={zoom.phase}
       >
         <div className={styles.view}>
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: preserve the press on a descendant button; the scroller itself is not a control. */}
           <div
             ref={scroller}
             className={`${styles.scroller} ${zoomed ? 'm-grow' : ''}`}
@@ -289,8 +277,14 @@ function DiagramBody({
                   }
                 : undefined
             }
-            // The host always grows to fit (popovers included), so the scroller never needs a vertical
-            // offset; one left by focus during a height transition would hide the words.
+            onMouseDown={(e) => {
+              // On touch, focus can move the cursor between pointerup and the synthesized
+              // click. Following it then pans a half-visible tile out from under the tap.
+              // In picking mode, move focus when the click actually picks the member.
+              if (picking && (e.target as Element).closest('[data-nav]')) e.preventDefault();
+            }}
+            // The host always grows to fit the drawing. A vertical offset left by focus during
+            // a height transition would hide the words.
             onScroll={(e) => {
               if (e.currentTarget.scrollTop) e.currentTarget.scrollTop = 0;
             }}
@@ -326,7 +320,6 @@ type SceneProps = Omit<
   | 'onMove'
   | 'onHold'
   | 'onNav'
-  | 'overlay'
   | 'selected'
   | 'picked'
   | 'pending'
@@ -335,8 +328,6 @@ type SceneProps = Omit<
   hostRef: React.RefObject<HTMLDivElement | null>;
   zoom: ReturnType<typeof useOverview>['zoom'];
   viewWidth: number;
-  overlayBottom: number;
-  reportBottom: (px: number) => void;
   moving: boolean;
   instant: boolean;
   drag: DragState | null;
@@ -348,7 +339,6 @@ type SceneProps = Omit<
   selected: Id | null;
   picked: readonly Id[];
   pending: Id | null;
-  overlay?: DiagramProps['overlay'];
 };
 
 /** The drawing itself, in host coordinates. */
@@ -357,8 +347,6 @@ function DiagramScene({
   hostRef,
   zoom,
   viewWidth,
-  overlayBottom,
-  reportBottom,
   moving,
   instant,
   drag,
@@ -383,11 +371,10 @@ function DiagramScene({
   onBackground,
   openPart = null,
   openGroup = null,
-  overlay,
 }: SceneProps) {
   const G = S.geo;
   const touch = useTouch();
-  const height = Math.max(S.height, overlayBottom ? overlayBottom + G.bottomPadding : 0);
+  const height = S.height;
   // Columns end at the tile until class/role rows exist, then at the case bar (the label
   // popover anchors to the column, so it rides down as layers are added).
   const columnHeight = S.rows.some((r) => r.id === 'type' || r.id === 'role')
@@ -585,7 +572,8 @@ function DiagramScene({
           ))}
 
           {S.arcs.map((a) => {
-            const style = { left: a.label.x, top: a.label.y, width: a.label.width };
+            const { x, y, width, height } = a.label;
+            const style = { left: x, top: y, width, height };
             const key = arcKey(a.relationId);
             return onNode ? (
               <Appear
@@ -594,7 +582,8 @@ function DiagramScene({
                 cls="m-fade"
                 type="button"
                 lang="ar"
-                className={`${styles.arcLabel} m-state m-press`}
+                dir="rtl"
+                className={`${styles.arcLabel} ${selected === key ? studio.cursor : ''} m-state m-press`}
                 style={style}
                 data-relation={a.relationId}
                 data-cursor={selected === key ? '' : undefined}
@@ -610,6 +599,7 @@ function DiagramScene({
                 as="div"
                 cls="m-fade"
                 lang="ar"
+                dir="rtl"
                 className={styles.arcLabel}
                 style={style}
                 data-relation={a.relationId}
@@ -623,13 +613,16 @@ function DiagramScene({
         {S.tiles.map((p) => {
           const c = caseOfPosition(p.position);
           const cs = caseStyle(c);
+          const showCaseEdge = c !== 'none' || !!p.roleLabel;
           const barWidth = p.width - 2 * G.barInset;
           const roleChip = p.roleLabel ? (
-            <Chip kind="role" case={c}>
+            <Chip kind="role" case={c} style={{ height: G.roleHeight }}>
               {p.roleLabel}
             </Chip>
           ) : p.rolePlaceholder ? (
-            <Chip kind="rolePlaceholder">{'الدور؟'}</Chip>
+            <Chip kind="rolePlaceholder" style={{ height: G.roleHeight }}>
+              {'الدور؟'}
+            </Chip>
           ) : null;
           // A changed role re-keys the chip, so it lands again (§5d row 9).
           const chipKey = p.roleLabel || 'placeholder';
@@ -653,11 +646,12 @@ function DiagramScene({
               <NewTile
                 className={`${styles.tile} m-tile m-press`}
                 style={{ top: G.tileY, width: p.width }}
-                edge={p.roleLabel ? cs.edge : undefined}
+                edge={showCaseEdge ? cs.edge : undefined}
                 textColour={cs.text}
                 labelled={p.done}
                 typed={!!p.classLabel}
-                selected={selected === p.nodeId || isPicked(p.nodeId)}
+                selected={selected === p.nodeId}
+                picked={isPicked(p.nodeId)}
                 pending={pending === p.nodeId}
                 hiddenWord={p.kind === 'implicit'}
                 inBank={inBank?.has(p.nodeId)}
@@ -682,7 +676,10 @@ function DiagramScene({
                   .join(', ')}
                 {...(folded
                   ? { 'data-group-label': p.nodeId, 'data-collapsed': '' }
-                  : { 'data-part-id': p.nodeId })}
+                  : {
+                      'data-part-id': p.nodeId,
+                      'data-word-index': p.kind === 'leaf' ? p.wordIndex : undefined,
+                    })}
                 data-lifted={lifted === p.nodeId ? '' : undefined}
                 aria-haspopup={onTile ? 'dialog' : undefined}
                 aria-expanded={onTile ? (folded ? openGroup : openPart) === p.nodeId : undefined}
@@ -704,10 +701,12 @@ function DiagramScene({
                   <Icon name="expand" size={12} strokeWidth={2.25} />
                 </button>
               )}
-              {p.choiceId && <AltMarker choiceId={p.choiceId} top={0} onChoice={onChoice} />}
+              {p.choiceId && <AltMarker choiceId={p.choiceId} onChoice={onChoice} />}
               {p.classLabel && (
                 <Appear as="span" cls="m-rise" className={styles.slot} style={{ top: G.typeY }}>
-                  <Chip kind="type">{p.classLabel}</Chip>
+                  <Chip kind={folded ? 'construction' : 'type'} style={{ height: G.typeHeight }}>
+                    {p.classLabel}
+                  </Chip>
                 </Appear>
               )}
               {roleChip &&
@@ -745,7 +744,8 @@ function DiagramScene({
                   style={{
                     top: G.barY,
                     width: barWidth,
-                    background: p.roleLabel ? cs.stroke : 'var(--border-subtle)',
+                    height: G.barHeight,
+                    background: showCaseEdge ? cs.stroke : 'var(--structure-edge)',
                   }}
                 />
               )}
@@ -756,8 +756,6 @@ function DiagramScene({
         {drag && <DragLayer S={S} drag={drag} />}
 
         {hints && nav && <HintLayer nav={nav} hints={hints} typed={hintTyped} shift={shift} />}
-
-        {overlay?.(S, reportBottom)}
 
         <ul className="visually-hidden">
           {S.brackets.map((b) => (
@@ -778,11 +776,9 @@ function DiagramScene({
 
 function AltMarker({
   choiceId,
-  top,
   onChoice,
 }: {
   choiceId: Id;
-  top: number;
   onChoice: ((id: Id) => void) | undefined;
 }) {
   return (
@@ -790,7 +786,6 @@ function AltMarker({
       type="button"
       tabIndex={-1}
       className={`${styles.alt} m-press`}
-      style={{ top }}
       title="Has alternative analyses"
       aria-label="Alternative analyses"
       data-choice={choiceId}
@@ -818,7 +813,7 @@ function DragLayer({ S, drag }: { S: Scene; drag: DragState }) {
               Math.max(target.x2, target.label.x + target.label.width) -
               Math.min(target.x1, target.label.x) +
               16,
-            height: (target.role ?? target.label).y + S.geo.labelHeight - target.y + 32,
+            height: target.anchor.y - target.y + 32,
           }}
         />
       )}
@@ -873,12 +868,12 @@ function BracketLabels({
 }) {
   const c = caseOfPosition(b.position);
   const at = (x: number) => `calc(${x}px + ${shift})`;
-  const box = { left: at(b.label.x), top: b.label.y, width: b.label.width };
+  const box = { left: at(b.label.x), top: b.label.y, width: b.label.width, height: b.label.height };
+  const middle = b.label.y + b.label.height / 2;
   const cls = [
     styles.groupLabel,
     b.untyped && styles.groupUntyped,
-    (selected || picked) && styles.groupSelected,
-    pending && styles.pendingLabel,
+    selected && studio.cursor,
     note?.highlight && styles.groupHighlight,
     note?.text && styles.groupNoted,
   ]
@@ -898,13 +893,22 @@ function BracketLabels({
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-pressed={selected || picked}
-          aria-label={`Group ${b.label.text}${b.role ? `, ${b.role.text}` : ''}${b.discontinuous ? ', split' : ''}${note?.text ? ', has a note' : ''}`}
+          data-cursor={selected ? '' : undefined}
+          data-picked={picked ? '' : undefined}
+          data-pending={pending ? '' : undefined}
+          aria-label={`Group ${b.label.text}${b.role ? `, ${b.role.text}` : ''}${b.discontinuous ? ', split' : ''}${note?.text ? ', has a note' : ''}${picked ? ', picked' : ''}`}
           className={`${cls} m-state m-press`}
           style={box}
           title={note?.text || undefined}
           onClick={(e) => onNode(b.nodeId, e)}
         >
           {b.label.text}
+          {picked && (
+            <span className={studio.pickMark} aria-hidden="true" data-pick-mark="">
+              <Icon name="check" size={12} strokeWidth={2.5} />
+            </span>
+          )}
+          {pending && <span className={studio.sourceMark} aria-hidden="true" data-source-mark="" />}
         </button>
       ) : (
         <div lang="ar" dir="rtl" data-group-label={b.nodeId} className={cls} style={box}>
@@ -915,8 +919,8 @@ function BracketLabels({
         <button
           type="button"
           tabIndex={-1}
-          className={`${styles.fold} m-state m-press`}
-          style={{ left: at(b.label.x + b.label.width + 4), top: b.label.y + 2 }}
+          className={`${styles.fold} ${styles.groupFold} m-state m-press`}
+          style={{ left: at(b.label.x + b.label.width + 8), top: middle }}
           aria-label={`Collapse group ${b.label.text}`}
           title="Collapse the group into one tile (-)"
           onClick={() => onCollapse(b.nodeId)}
@@ -929,22 +933,32 @@ function BracketLabels({
           key={h.edgeId}
           type="button"
           lang="ar"
+          dir="rtl"
           data-hole={h.edgeId}
           {...navProps(holeKey(h.edgeId))}
           data-cursor={cursor === holeKey(h.edgeId) ? '' : undefined}
           aria-pressed={filling === h.edgeId}
           aria-label={`Empty slot: ${h.text}`}
           title="An empty slot: click it (or Enter), then the part or group that fills it"
-          className={`${styles.hole} m-state m-press`}
-          style={{ left: at(h.x), top: h.y, width: h.width }}
+          className={`${styles.hole} ${cursor === holeKey(h.edgeId) ? studio.cursor : ''} m-state m-press`}
+          style={{ left: at(h.x), top: h.y, width: h.width, height: h.height }}
           onClick={(e) => onNode?.(holeKey(h.edgeId), e)}
         >
           {h.text}
+          {filling === h.edgeId && (
+            <span className={studio.sourceMark} aria-hidden="true" data-source-mark="" />
+          )}
         </button>
       ))}
       {b.choiceId && (
-        <span className={styles.altSlot} style={{ left: at(b.label.x - 24), top: b.label.y }}>
-          <AltMarker choiceId={b.choiceId} top={0} onChoice={onChoice} />
+        <span
+          className={styles.altSlot}
+          style={{
+            left: at(Math.min(b.label.x, ...b.holes.map((h) => h.x)) - LABEL_SIDE.before),
+            top: middle,
+          }}
+        >
+          <AltMarker choiceId={b.choiceId} onChoice={onChoice} />
         </span>
       )}
       {b.role &&
@@ -953,20 +967,20 @@ function BracketLabels({
             type="button"
             tabIndex={-1}
             className={`${styles.chipButton} ${styles.groupRole} m-press`}
-            style={{ left: at(b.role.x), top: b.role.y }}
+            style={{ left: at(b.role.x), top: b.role.y, width: b.role.width }}
             aria-label={`Role of the group ${b.label.text}: ${b.role.text}`}
             onClick={() => onGroupRole(b.nodeId)}
           >
-            <Chip kind="role" case={c}>
+            <Chip kind="role" case={c} style={{ width: '100%', height: b.role.height }}>
               {b.role.text}
             </Chip>
           </button>
         ) : (
           <span
             className={`${styles.chipSlot} ${styles.groupRole}`}
-            style={{ left: at(b.role.x), top: b.role.y }}
+            style={{ left: at(b.role.x), top: b.role.y, width: b.role.width }}
           >
-            <Chip kind="role" case={c}>
+            <Chip kind="role" case={c} style={{ width: '100%', height: b.role.height }}>
               {b.role.text}
             </Chip>
           </span>

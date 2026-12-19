@@ -254,6 +254,7 @@ export interface ImplicitSpec {
   implicitKind: ImplicitKind;
   text?: string;
   wordClass?: TermId;
+  /** Position relative to the selected node; inside places it within the written anchor. */
   side?: 'before' | 'after' | 'inside';
   necessity?: ImplicitNode['necessity'];
 }
@@ -274,6 +275,12 @@ export function addImplicitOps(
         : undefined;
   if (!segmentId) return null;
   const holder = view.parentOf.get(anchorId);
+  // Implied words share a written anchor. When adding beside one, inherit its surface position;
+  // the insertion order in their group distinguishes the two at that same position.
+  const side =
+    anchor?.kind === 'implicit' && spec.side !== 'inside'
+      ? (anchor.anchor?.side ?? 'after')
+      : (spec.side ?? 'after');
   const nid = newId();
   const ops: Op[] = [
     {
@@ -283,7 +290,7 @@ export function addImplicitOps(
       ...(spec.text ? { text: spec.text } : {}),
       ...(spec.wordClass ? { wordClass: spec.wordClass } : {}),
       ...(spec.necessity ? { necessity: spec.necessity } : {}),
-      anchor: { segmentId, side: spec.side ?? 'after' },
+      anchor: { segmentId, side },
     },
   ];
   if (holder) {
@@ -294,7 +301,7 @@ export function addImplicitOps(
       newParentId: holder.parent.id,
       edgeId: newId(),
       role: null,
-      index: index + 1,
+      index: index + (spec.side === 'before' ? 0 : 1),
     });
   }
   return { op: 'batch', label: 'implicit', ops };

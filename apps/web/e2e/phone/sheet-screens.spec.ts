@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { labelRole, mixedRole, wordQuestion } from '../word-labels.ts';
 import { open } from './routes.ts';
 
 /**
@@ -16,31 +17,17 @@ const tile = (p: Page, t: string) =>
     .filter({ hasText: new RegExp(`^${t}$`) });
 const menu = (p: Page, name: RegExp) =>
   p.locator('[role="dialog"]:not([inert])').and(p.getByRole('dialog', { name }));
-const TYPE = { اسم: 'اسم noun', فعل: 'فعل verb', حرف: 'حرف particle' } as const;
 
 async function shot(p: Page, name: string) {
   await p.waitForTimeout(500); // past every 300 ms move and the advance
   await p.screenshot({ path: `${process.env.SHOTS}/sheet-${name}.png` });
 }
 
-/** The first tap opens the label menu. Ask both takes it to the type step (frame B). */
+/** The first tap opens the three basic types. */
 async function start(p: Page, word: string, width: number) {
   await tile(p, word).tap();
-  const labelStep = menu(p, new RegExp(`^Choose the label of ${word}$`));
-  await expect(labelStep).toBeVisible();
-  await shot(p, `label-${width}`);
-  await labelStep.getByRole('switch', { name: 'Ask both' }).tap();
-  await expect(menu(p, new RegExp(`^Choose the type of ${word}$`))).toBeVisible();
+  await expect(wordQuestion(p, 'type', word)).toBeVisible();
   await shot(p, `type-${width}`);
-}
-
-async function label(p: Page, word: string, t: keyof typeof TYPE, role: string) {
-  await menu(p, new RegExp(`^Choose the type of ${word}$`))
-    .getByRole('button', { name: TYPE[t], exact: true })
-    .tap();
-  await menu(p, new RegExp(`^Choose the role of ${word}$`))
-    .getByRole('option', { name: role, exact: true })
-    .tap();
 }
 
 test('sheet screenshots', async ({ page: p }, info) => {
@@ -52,32 +39,34 @@ test('sheet screenshots', async ({ page: p }, info) => {
   await open(p, '/preview/blank');
   await start(p, 'ذَهَبْتُ', 390);
   await menu(p, /^Choose the type of ذَهَبْتُ$/)
-    .getByRole('button', { name: 'Split the word into parts' })
+    .getByRole('button', { name: 'Split', exact: true })
     .tap();
   await expect(menu(p, /^Split ذَهَبْتُ into parts$/)).toBeVisible();
   await shot(p, 'split-390');
   await menu(p, /^Split ذَهَبْتُ into parts$/)
     .getByRole('button', { name: 'Make part' })
     .tap();
-  await label(p, 'ذَهَبْ', 'فعل', 'فعل');
-  await menu(p, /^Choose the type of تُ$/)
-    .getByRole('button', { name: TYPE.اسم, exact: true })
-    .tap();
-  await expect(menu(p, /^Choose the role of تُ$/)).toBeVisible();
-  await shot(p, 'role-390');
-  const field = menu(p, /^Choose the role of تُ$/).getByRole('combobox');
+  const tap = (target: ReturnType<Page['locator']>) => target.tap();
+  await labelRole(p, 'ذَهَبْ', 'فعل', 'فعل', tap);
+  await wordQuestion(p, 'type', 'تُ').getByRole('button', { name: 'اسم', exact: true }).tap();
+  const mixed = wordQuestion(p, 'label', 'تُ');
+  await expect(mixed).toBeVisible();
+  await shot(p, 'label-390');
+  const field = mixed.getByRole('combobox');
   await field.tap();
   await field.fill('fa');
   await shot(p, 'search-390');
-  await menu(p, /^Choose the role of تُ$/)
-    .getByRole('option', { name: 'فاعل', exact: true })
-    .tap();
-  await expect(menu(p, /^Choose the type of مِنَ$/)).toBeVisible();
+  await mixedRole(mixed, 'فاعل').tap();
+  const classes = wordQuestion(p, 'class', 'تُ');
+  await expect(classes).toBeVisible();
+  await shot(p, 'class-390');
+  await classes.getByRole('button', { name: 'Skip', exact: true }).tap();
+  await expect(wordQuestion(p, 'type', 'مِنَ')).toBeVisible();
   await shot(p, 'advance-390');
-  await label(p, 'مِنَ', 'حرف', 'حرف جر');
-  await label(p, 'البَيْتِ', 'اسم', 'مجرور');
-  await label(p, 'إِلَى', 'حرف', 'حرف جر');
-  await label(p, 'المَسْجِدِ', 'اسم', 'مجرور');
+  await labelRole(p, 'مِنَ', 'حرف', 'حرف جر', tap);
+  await labelRole(p, 'البَيْتِ', 'اسم', 'مجرور', tap);
+  await labelRole(p, 'إِلَى', 'حرف', 'حرف جر', tap);
+  await labelRole(p, 'المَسْجِدِ', 'اسم', 'مجرور', tap);
   await expect(p.locator('[data-sheet]')).toHaveCount(0);
   await shot(p, 'labelled-390');
 
@@ -126,21 +115,20 @@ test('sheet screenshots', async ({ page: p }, info) => {
   await open(p, '/preview/split');
   await start(p, 'ذَهَبْ', 820);
   await menu(p, /^Choose the type of ذَهَبْ$/)
-    .getByRole('button', { name: TYPE.فعل, exact: true })
+    .getByRole('button', { name: 'فعل', exact: true })
     .tap();
-  await shot(p, 'role-820');
+  await shot(p, 'label-820');
 
   // ---- on its side: the side sheet beside the rail (frame M)
   await p.setViewportSize({ width: 844, height: 390 });
   await open(p, '/preview/split');
   await start(p, 'ذَهَبْ', 844);
   await menu(p, /^Choose the type of ذَهَبْ$/)
-    .getByRole('button', { name: TYPE.فعل, exact: true })
+    .getByRole('button', { name: 'فعل', exact: true })
     .tap();
-  await shot(p, 'role-844');
-  await menu(p, /^Choose the role of ذَهَبْ$/)
-    .getByRole('option', { name: 'فعل', exact: true })
-    .tap();
-  await expect(menu(p, /^Choose the type of تُ$/)).toBeVisible();
+  await shot(p, 'label-844');
+  await mixedRole(wordQuestion(p, 'label', 'ذَهَبْ'), 'فعل').tap();
+  await wordQuestion(p, 'class', 'ذَهَبْ').getByRole('button', { name: 'Skip', exact: true }).tap();
+  await expect(wordQuestion(p, 'type', 'تُ')).toBeVisible();
   await shot(p, 'advance-844');
 });

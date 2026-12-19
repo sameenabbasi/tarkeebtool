@@ -1,5 +1,6 @@
 import { type ComponentProps, type ReactNode, useCallback, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import studio from '../styles/instruments.module.css';
 import { useRail } from '../ui/breakpoints.ts';
 import { Icon, type IconName } from '../ui/Icon.tsx';
 import { DUR, usePresence, useReducedMotion } from '../ui/motion.ts';
@@ -148,7 +149,7 @@ export function MoreMenu(p: MoreMenuProps) {
         row="settings"
         icon="settings"
         label="Settings"
-        detail="suggestions, My terms, account"
+        detail="generated text, suggestions, account"
         more
         onClick={() => go('settings')}
       />
@@ -230,6 +231,7 @@ export function MoreMenu(p: MoreMenuProps) {
           modal
           side={rail}
           state={menu.state}
+          className={studio.instruments}
           label={page === 'main' ? 'More' : TITLES[page]}
           onDismiss={close}
         >

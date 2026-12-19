@@ -147,7 +147,7 @@ test('a real tap opens the sheet; a swipe on the diagram leaves it open and the 
   await tile(p, 'مِنَ').tap();
   const menu = p
     .locator('[data-sheet-content]:not([inert])')
-    .and(p.getByRole('dialog', { name: 'Choose the label of مِنَ' }));
+    .and(p.getByRole('dialog', { name: 'Choose the type of مِنَ' }));
   await expect(menu).toBeVisible();
   const other = await centre(p, 'البَيْتِ');
   await f.swipe(other.x, other.y, 120, 0);

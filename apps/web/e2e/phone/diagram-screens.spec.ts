@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { labelRole, wordQuestion } from '../word-labels.ts';
 import { open } from './routes.ts';
 
 /**
@@ -34,18 +35,13 @@ test('diagram screenshots', async ({ page: p }, info) => {
 
   // 3c: one word type and one role bring the cursor to مِنَ, centred, its label menu open.
   await open(p, '/preview/split');
-  const menu = (name: string) =>
-    p.locator('[role="dialog"]:not([inert])').and(p.getByRole('dialog', { name }));
   await host(p).locator('button[data-part-id]').first().tap();
-  await menu('Choose the label of ذَهَبْ')
-    .getByRole('option', { name: 'فعل, word type', exact: true })
-    .tap();
-  await menu('Choose the label of تُ')
-    .getByRole('option', { name: 'فاعل, role', exact: true })
-    .tap();
-  await expect(menu('Choose the label of مِنَ')).toBeVisible();
+  await labelRole(p, 'ذَهَبْ', 'فعل', 'فعل', (target) => target.tap());
+  await labelRole(p, 'تُ', 'اسم', 'فاعل', (target) => target.tap());
+  const next = wordQuestion(p, 'type', 'مِنَ');
+  await expect(next).toBeVisible();
   await shot(p, 'follows-390');
-  await menu('Choose the label of مِنَ').getByRole('button', { name: 'Close' }).tap();
+  await next.getByRole('button', { name: 'Close' }).tap();
 
   // 3d: ex03 scrolled half way: each construction label in the part of its bracket that shows.
   await open(p, '/preview/examples/ex03');
