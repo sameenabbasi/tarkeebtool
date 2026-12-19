@@ -648,7 +648,7 @@ function lexgroupsOfTerm(t: TermBase): TermId[] {
 const keysFor = (t: TermBase): Key[] => [
   keyOf(t.id.slice(t.id.indexOf('/') + 1)),
   ...arabicLabels(t).map((ar) => keyOf(ar)),
-  ...glosses(t.en).map((g) => keyOf(g, true)),
+  ...[...glosses(t.en), ...(t.alt ?? []).flatMap((a) => glosses(a.en))].map((g) => keyOf(g, true)),
 ];
 
 const keyCache = new WeakMap<TermBase, Key[]>();

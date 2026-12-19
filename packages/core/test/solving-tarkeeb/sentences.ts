@@ -315,7 +315,7 @@ export const sentences: Sentence[] = [
         'jumla_fiiliyya',
         'khabar',
         omitted('يُعْرَفُوْنَ', 'fiil_mudari', 'fiil', 'بِ'),
-        inside(null, 'fail', 'يُعْرَفُوْنَ', { side: 'before', ref: 'فاعل يعرفون' }),
+        inside(null, 'fail', 'يُعْرَفُوْنَ', { ref: 'فاعل يعرفون' }),
         g(
           'jar_majrur',
           'mutaalliq',
@@ -583,7 +583,7 @@ export const sentences: Sentence[] = [
         'jumla_fiiliyya',
         'khabar',
         omitted('يُحْصَلُ', 'fiil_mudari', 'fiil', 'بِ'),
-        hidden(null, 'fail', 'يُحْصَلُ', { side: 'before', ref: 'فاعل يحصل' }),
+        hidden(null, 'fail', 'يُحْصَلُ', { ref: 'فاعل يحصل' }),
         g(
           'murakkab_atfi',
           'mutaalliq',

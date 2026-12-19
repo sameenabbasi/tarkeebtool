@@ -1,4 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
+import { editorActions, editorMore } from './editor-more.ts';
+import { labelRole, wordQuestion } from './word-labels.ts';
 
 // The ṣarf pass on a desktop (docs/HANDOFF-sarf.md §2): `t`, a card under the word, rows of the
 // course's pairs and the ṣīgha grid, every pick one undo step, the advance, Esc. On
@@ -25,16 +27,12 @@ const pill = (p: Page) => p.getByRole('status').filter({ hasText: 'WORD FORMS' }
 const focusedRole = (p: Page) =>
   p.evaluate(() => document.activeElement?.getAttribute('role') ?? document.activeElement?.tagName);
 
-/** Ask both: ذَهَبْ gets فعل for both labels (no tense yet), and تُ gets اسم and فاعل. */
+/** Keep the broad classes so the word forms pass can still ask for details. */
 async function labelTwo(p: Page) {
   await tile(p, 'ذَهَبْ').click();
-  await live(p).getByRole('switch', { name: 'Ask both' }).click();
-  await live(p).getByRole('button', { name: 'فعل verb', exact: true }).click();
-  await live(p).getByRole('option', { name: 'فعل', exact: true }).click();
-  await expect(live(p).and(p.getByRole('dialog', { name: 'Choose the type of تُ' }))).toBeVisible();
-  await live(p).getByRole('button', { name: 'اسم noun', exact: true }).click();
-  await live(p).getByRole('option', { name: 'فاعل', exact: true }).click();
-  await expect(live(p).and(p.getByRole('dialog', { name: 'Choose the type of مِنَ' }))).toBeVisible();
+  await labelRole(p, 'ذَهَبْ', 'فعل', 'فعل');
+  await labelRole(p, 'تُ', 'اسم', 'فاعل');
+  await expect(wordQuestion(p, 'type', 'مِنَ')).toBeVisible();
   await p.keyboard.press('Escape');
   await expect(live(p)).toHaveCount(0);
   await expect(p.getByText('2 of 6 parts labelled')).toBeVisible();
@@ -121,25 +119,30 @@ test('Esc stops the advance first, then the pass; the toggle; t never over the l
   await expect(anyCard(p)).toHaveCount(0);
   await expect(tile(p, 'ذَهَبْ')).toBeFocused();
 
-  // The toolbar's Word forms is a toggle, pressed while the pass runs.
-  const toggle = p.getByRole('button', { name: 'Word forms' });
+  // More → Word forms is a toggle; opening More again must not stop the pass.
+  const more = editorMore(p);
+  const toggle = editorActions(p).getByRole('button', { name: 'Word forms', exact: true });
+  await more.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await toggle.click();
   await expect(card(p, 'ذَهَبْ')).toBeVisible();
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(more).toHaveAttribute('data-active-tool', 'true');
   // A click on another word goes there (the card glides); one with no form says so and stays.
   await tile(p, 'تُ').click();
   await expect(card(p, 'تُ')).toBeVisible();
   await tile(p, 'مِنَ').click();
   await expect(liveRegion(p)).toHaveText('مِنَ: no form to record.');
   await expect(card(p, 'تُ')).toBeVisible();
+  await more.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   await toggle.click();
   await expect(anyCard(p)).toHaveCount(0);
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(more).not.toHaveAttribute('data-active-tool');
 
   // In the label menu, t goes into the search field instead of starting the pass.
   await tile(p, 'مِنَ').click();
-  const label = live(p).and(p.getByRole('dialog', { name: 'Choose the label of مِنَ' }));
+  await wordQuestion(p, 'type', 'مِنَ').getByRole('button', { name: 'حرف', exact: true }).click();
+  const label = wordQuestion(p, 'label', 'مِنَ');
   await expect(label).toBeVisible();
   await p.keyboard.press('t');
   await expect(label.getByRole('combobox')).toHaveValue('t');

@@ -2,15 +2,16 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
-  margin-top: var(--space-sm);
-  padding-top: var(--space-lg);
-  border-top: var(--border-control) solid var(--border-subtle);
+  padding: var(--space-md);
+  border: var(--border-thin) solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+  background: color-mix(in srgb, var(--fill-subtle) 50%, var(--surface-paper));
 }
 
 .header {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-sm) var(--space-md);
 }
@@ -20,13 +21,24 @@
   font: var(--text-subhead);
 }
 
-.titleAr {
-  font: var(--ar-chip);
-  color: var(--text-muted);
+.tabs {
+  padding: var(--space-xs);
+  border: var(--border-thin) solid var(--border-subtle);
+  border-radius: calc(var(--size-tab) / 2 + var(--space-xs));
+  background: var(--fill-subtle);
 }
 
-.hint {
-  font: var(--text-small);
+.tabs [role="tab"][aria-selected="true"]::after {
+  position: absolute;
+  inset-block-end: var(--space-2xs);
+  inset-inline: 0;
+  inline-size: var(--space-md);
+  margin-inline: auto;
+  border-block-end: var(--border-tile) solid var(--ink);
+  content: "";
+}
+
+.tabs [role="tab"][aria-selected="false"] {
   color: var(--text-muted);
 }
 
@@ -45,7 +57,8 @@
 
 .line {
   display: flex;
-  gap: var(--space-md);
+  gap: var(--space-sm);
+  overflow-wrap: anywhere;
 }
 
 .dot {
@@ -57,7 +70,7 @@
 }
 
 .summaryDot {
-  border: var(--border-tile) solid var(--link-neutral);
+  border: var(--border-tile) solid var(--structure-text);
 }
 
 .label {
@@ -86,39 +99,36 @@
   font-weight: 600;
 }
 
-/* Phones: the card has no side padding (the diagram runs edge to edge), so the text pads itself.
-   The I'rab | Tarkib | Sarf tabs sit side by side in one 44 px row (mobile §3a; HANDOFF-sarf §6;
-   the heading stays for screen readers), the lines at Amiri 20/32. */
+/* Phones: keep the reading panel edge to edge and the three tabs in one 44px row. */
 @media (width < 640px), (height < 500px) and (pointer: coarse) {
   .section {
     gap: var(--space-sm);
     padding: var(--space-md) var(--space-md) var(--space-lg);
+    border-width: var(--border-thin) 0 0;
+    border-radius: 0 0 var(--radius-panel) var(--radius-panel);
   }
 
   .title {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+    font: var(--text-body);
+    font-weight: 600;
   }
 
-  /* Tabs (ui/Tabs) size their tabs and pill by --size-tab. */
   .header {
     --size-tab: var(--hit-target);
-    flex-wrap: nowrap;
+    flex-direction: column;
+    align-items: flex-start;
   }
 
   /* Three tabs in 270 px (a 320 px screen): each name's pair is stacked, the Arabic at the
      compact chip size over the English caption (24 + 16 in the 44 px tab), so a tab is as wide as
      its longer line. The chosen tab keeps its heavier weight. */
   .header .tabs {
-    flex-wrap: nowrap;
+    max-inline-size: 100%;
     gap: var(--space-xs);
   }
 
   .header .tabs [role="tab"] {
+    min-inline-size: var(--hit-target);
     flex-direction: column;
     justify-content: center;
     gap: 0;

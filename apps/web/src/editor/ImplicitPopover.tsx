@@ -10,6 +10,7 @@ import {
   type View,
 } from '@tarkeeb/core';
 import { useState } from 'react';
+import { Button } from '../ui/Button.tsx';
 import { SearchMenu } from '../ui/SearchMenu.tsx';
 import styles from './ImplicitPopover.module.css';
 import { Anchored } from './label/Anchored.tsx';
@@ -27,7 +28,7 @@ const PRESETS = hiddenPresets.map((h) => ({ id: h.ar, ar: h.ar, en: h.en }));
 /**
  * Implicit tool (spec §13.2 "Add implicit material"): a hidden pronoun (ضمير مستتر), an elided or
  * estimated word (محذوف، مقدر), or a pronoun "inside the verb" (tarkīb's convention), drawn in
- * brackets after the part and placed in its group. Its text is optional (spec §10.1).
+ * brackets beside that part and placed in its group. Its text is optional (spec §10.1).
  *
  * Search first (labelling flow v2): the field filters the common pronouns and doubles as the
  * implied word's text, so "كائن" then Enter adds (كائن) as محذوف; 1–9 pick at once.
@@ -43,11 +44,16 @@ export function ImplicitPopover({
 }) {
   const apply = useDoc((s) => s.apply);
   const [query, setQuery] = useState('');
+  const [side, setSide] = useState<'before' | 'after'>('after');
   const part = partOf(view, id);
   const close = () => useUi.getState().closePopover();
   const add = (spec: Parameters<typeof addImplicitOps>[2]) => {
-    apply(addImplicitOps(view, id, spec, newId));
-    close();
+    const op = addImplicitOps(view, id, { ...spec, side }, newId);
+    const implicit = op?.op === 'batch' && op.ops.find((o) => o.op === 'implicit.create');
+    if (implicit && apply(op)) {
+      useUi.getState().select(implicit.nodeId);
+      close();
+    }
   };
   if (!part) return null;
   const text = query.trim();
@@ -92,8 +98,8 @@ export function ImplicitPopover({
   return (
     <Anchored
       anchor={anchorOf(view, id)}
-      label={`Add an implicit word after ${part.text}`}
-      caption="Implicit word after"
+      label={`Add an implicit word ${side} ${part.text}`}
+      caption="Add an implicit word beside"
       title={part.text}
       width={432}
       onClose={close}
@@ -103,6 +109,30 @@ export function ImplicitPopover({
         groups={text && presets.length === 0 ? [other] : [pronouns, other]}
         query={query}
         onQuery={setQuery}
+        tools={
+          <fieldset
+            aria-label="Position in reading order"
+            className={`${labelStyles.menuActions} ${styles.placement}`}
+          >
+            <span className={styles.position}>Place it</span>
+            <Button
+              variant="secondary"
+              className={styles.side}
+              aria-pressed={side === 'before'}
+              onClick={() => setSide('before')}
+            >
+              Before
+            </Button>
+            <Button
+              variant="secondary"
+              className={styles.side}
+              aria-pressed={side === 'after'}
+              onClick={() => setSide('after')}
+            >
+              After
+            </Button>
+          </fieldset>
+        }
         onPick={(pick) => {
           if (pick.startsWith('preset:')) {
             add({

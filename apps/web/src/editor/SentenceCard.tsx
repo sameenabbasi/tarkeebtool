@@ -9,8 +9,10 @@ import {
   type View,
   writtenWords,
 } from '@tarkeeb/core';
-import { type ReactNode, useMemo } from 'react';
+import { type ReactNode, useMemo, useRef } from 'react';
+import { useSettings } from '../app/settings.ts';
 import { AppearProvider } from '../render/appear.tsx';
+import studio from '../styles/instruments.module.css';
 import { Button } from '../ui/Button.tsx';
 import { Chip } from '../ui/Chip.tsx';
 import { Icon } from '../ui/Icon.tsx';
@@ -27,6 +29,7 @@ export interface SentenceCardProps {
   splitting?: string | null;
   /** Autosave state; omitted for previews, which never save. */
   save?: SaveState;
+  onRetrySave?: () => void;
   onExport: (kind: ExportKind) => Promise<void>;
   /** Named readings and the one shown (spec §10.1 views). */
   readingId?: string | null;
@@ -38,6 +41,8 @@ export interface SentenceCardProps {
   onGenerated: (g: GeneratedTab) => void;
   /** The diagram. */
   children: ReactNode;
+  /** A label change that cleared a previous choice. */
+  notice?: ReactNode;
   /** Hint row under the diagram: the keys that apply now (which-key). */
   hint?: ReactNode;
   /** The cursor's mode pill (A · Vim), in the header. On a phone the header leaves out the pill,
@@ -52,6 +57,7 @@ export function SentenceCard({
   title,
   splitting,
   save,
+  onRetrySave,
   onExport,
   readingId = null,
   onReading,
@@ -60,17 +66,16 @@ export function SentenceCard({
   generated,
   onGenerated,
   children,
+  notice,
   hint,
   mode,
   overview,
 }: SentenceCardProps) {
+  const heading = useRef<HTMLHeadingElement>(null);
   const doc = view.doc;
   const status = docStatus(doc);
   const { labelled, parts } = progress(doc);
-  // A word with nothing labelled yet has nothing to say: its line is left out.
-  const lines = useMemo(() => irab(doc, view).filter((l) => l.body !== '.'), [doc, view]);
-  const story = useMemo(() => narrative(doc, view), [doc, view]);
-  const forms = useMemo(() => sarf(doc, view), [doc, view]);
+  const showGeneratedText = useSettings((s) => s.generatedText);
   const open = useMemo(() => openAdvisories(advisories(doc, view)), [doc, view]);
   const words = writtenWords(doc).length;
   const readings = Object.values(doc.readings ?? {});
@@ -80,32 +85,61 @@ export function SentenceCard({
     <AppearProvider>
       <section aria-label="Sentence analysis" data-leave="" className={`${styles.card} m-fade`}>
         <div className={styles.header}>
-          <div className={styles.heading}>
-            <h1 className={styles.title}>{title}</h1>
-            <span className={styles.meta}>
-              {words} {words === 1 ? 'word' : 'words'}
-              {parts !== words && ` · ${parts} ${parts === 1 ? 'part' : 'parts'}`}
-            </span>
-          </div>
-          <div className={styles.actions}>
-            {mode}
-            {save?.state === 'error' ? (
-              <span role="alert" className={styles.error}>
-                Not saved: {save.error}
+          <div className={styles.summary}>
+            <div className={styles.heading}>
+              <h1 ref={heading} tabIndex={-1} className={styles.title}>
+                {title}
+              </h1>
+              <span className={styles.meta}>
+                {words} {words === 1 ? 'word' : 'words'}
+                {parts !== words && ` · ${parts} ${parts === 1 ? 'part' : 'parts'}`}
               </span>
-            ) : (
-              save && (
+            </div>
+            <div className={styles.metrics}>
+              {splitting ? (
+                <span className={styles.statusText}>
+                  Splitting{' '}
+                  <bdi lang="ar" className={styles.statusAr}>
+                    {splitting}
+                  </bdi>
+                </span>
+              ) : (
+                <Status status={status} labelled={labelled} total={parts} />
+              )}
+              {save && (
                 <span aria-live="polite" className={styles.live}>
                   {save.state === 'saving' && <span className={styles.saveText}>Saving…</span>}
                   {save.state === 'saved' && (
                     <span className={`${styles.saveText} m-fade`}>
-                      <Icon name="check" size={16} strokeWidth={2} />
+                      <Icon name="saved" size={16} strokeWidth={2} />
                       Saved
                     </span>
                   )}
                 </span>
-              )
-            )}
+              )}
+              {save?.state === 'error' && (
+                <div className={styles.recovery}>
+                  <span role="alert" className={studio.failure}>
+                    <Icon name="alert" size={16} strokeWidth={2} />
+                    <span>Not saved: {save.error}</span>
+                  </span>
+                  {onRetrySave && (
+                    <Button
+                      onClick={() => {
+                        // Retry goes away when the save starts. Leave focus in the sentence card.
+                        heading.current?.focus({ preventScroll: true });
+                        onRetrySave();
+                      }}
+                    >
+                      Retry save
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+          <div className={styles.actions}>
+            {mode}
             {readings.length > 0 && onReading && (
               <label className={`${styles.reading} ${styles.wideOnly}`}>
                 <span className="visually-hidden">Reading</span>
@@ -140,18 +174,9 @@ export function SentenceCard({
                 aria-pressed={relationsShown}
                 onClick={onRelations}
               >
+                {relationsShown && <Icon name="check" size={16} strokeWidth={2} />}
                 Relations ({relations})
               </Button>
-            )}
-            {splitting ? (
-              <span className={styles.statusText}>
-                Splitting{' '}
-                <span lang="ar" className={styles.statusAr}>
-                  {splitting}
-                </span>
-              </span>
-            ) : (
-              <Status status={status} labelled={labelled} total={parts} />
             )}
             <ExportMenu onExport={onExport} className={styles.wideOnly} />
           </div>
@@ -159,20 +184,32 @@ export function SentenceCard({
         </div>
 
         {children}
+        {notice}
         {hint && <div className={styles.hint}>{hint}</div>}
-        {/* Growth rule: the generated text is the last layer; it appears with the first role. */}
-        {lines.length > 0 && (
-          <GeneratedText
-            irab={lines}
-            narrative={story}
-            sarf={forms}
-            tab={generated}
-            onTab={onGenerated}
-          />
-        )}
+        {showGeneratedText && <ReadingPanel view={view} tab={generated} onTab={onGenerated} />}
       </section>
     </AppearProvider>
   );
+}
+
+function ReadingPanel({
+  view,
+  tab,
+  onTab,
+}: {
+  view: View;
+  tab: GeneratedTab;
+  onTab: (tab: GeneratedTab) => void;
+}) {
+  const text = useMemo(() => {
+    const { doc } = view;
+    const lines = irab(doc, view).filter((line) => line.body !== '.');
+    return lines.length
+      ? { irab: lines, narrative: narrative(doc, view), sarf: sarf(doc, view) }
+      : null;
+  }, [view]);
+
+  return text && <GeneratedText {...text} tab={tab} onTab={onTab} />;
 }
 
 function Status({
@@ -186,8 +223,12 @@ function Status({
 }) {
   if (status === 'complete') {
     return (
-      <Chip kind="status" className="m-fade">
-        <Icon name="check" size={16} strokeWidth={2.5} />
+      <Chip
+        kind="status"
+        className="m-fade"
+        title="Parts and required structure are filled in. This is not a grammar check."
+      >
+        <Icon name="group" size={16} strokeWidth={2} />
         Complete
       </Chip>
     );

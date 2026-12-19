@@ -15,6 +15,7 @@ const doc = examples.ex01 as AnalysisDoc;
 const view = makeView(doc);
 const measure = { sentence: () => 64, typeChip: () => 64, roleChip: () => 64, label: () => 48 };
 const S = scene(doc, measure, view);
+const clauseY = S.geo.bracketTop + S.geo.rowStep;
 const touch = { pointerType: 'touch', pointerId: 7 };
 const wait = (ms: number) =>
   act(() => {
@@ -137,7 +138,7 @@ describe('moving a word or group by pointer', () => {
   it('reorders within the same group using the nested bracket centre and excludes the moving word', () => {
     const { host, word, over, move, click } = diagram();
     fireEvent.pointerDown(word);
-    over(300, 328); // Left of the subject, right of the idafa.
+    over(300, clauseY); // Left of the subject, right of the idafa.
     fireEvent.pointerUp(host);
     expect(move).toHaveBeenCalledWith(verb, clause, 1);
     wait(0);
@@ -156,7 +157,7 @@ describe('moving a word or group by pointer', () => {
     const layout = { ...S, tiles: S.tiles.filter((t) => t.nodeId !== subject) };
     const { word, over, host, move } = diagram({ layout, tree });
     fireEvent.pointerDown(word);
-    over(90, 328);
+    over(90, clauseY);
     fireEvent.pointerUp(host);
     expect(move).toHaveBeenCalledWith(verb, clause, 3);
   });
@@ -192,7 +193,7 @@ describe('moving a word or group by pointer', () => {
     fireEvent.pointerDown(inner);
     over(200, 232);
     expect(state.dataset.target).toBeUndefined();
-    over(300, 328);
+    over(300, clauseY);
     fireEvent.pointerUp(host);
     expect(move).not.toHaveBeenCalled();
   });

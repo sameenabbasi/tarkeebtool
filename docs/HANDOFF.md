@@ -43,9 +43,9 @@ The user does the analysis. The app never parses automatically; it only **sugges
 | Environment | Existing NixOS **devenv** provides Postgres and the toolchain |
 | Content | Preloaded books; the user analyses one sentence at a time and moves between sentences with arrows at the top |
 | Word splitting | **Manual, letter by letter**, by drag-selecting letters (no automatic segmentation) |
-| Layout | Sentence card at the centre that **grows downward** as layers are added; tools on both sides of the top bar, sentence arrows in the middle |
+| Layout | Sentence card at the centre that **grows downward** as layers are added; wide screens use one editor bar for sentence navigation, core tools and More |
 | Labelling | Type (اسم / فعل / حرف), role, links between parts, hidden words, phrases |
-| Colour | **Automatic**: colour follows the case of the role. Scheme **Gold & Parchment** with high-contrast keys (text ≥ 7:1, outlines ≥ 3:1) |
+| Colour | Gold workspace and paper page headers with graphite control edges. **Gold & Graphite** in the editor: graphite types and structure, roles and case marks coloured by grammatical position (text ≥ 7:1, outlines ≥ 3:1). Other page bodies keep Gold & Parchment. |
 | Notes → vocab | Three separate banks. **Ism**: singular, sound plural and/or broken plural (either, both, several), English, root. **Verb**: past, present/future, source noun (مصدر), form (one of the six simple patterns, or a complex form II–X), English, root. **Particle**: the particle (a word or a single letter) and its meaning |
 | Design rules | Follow the `owl-listener/designer-skills` guidance (installed in §9) |
 
@@ -94,24 +94,31 @@ Design canvas (private to the user; if you cannot open it, this section is the s
 | `/whats-new` | What's new: each deploy learners would notice, newest first (`whats-new/deploys.ts`); linked from the Library, with a dot until this browser has seen the newest (*added 2026-11-27*) |
 | `/grammar`, `/grammar/overview`, `/grammar/<construction id>`, `/grammar/focus/<term id>[?can=<term id>]` | The Grammar map: the registry as an interactive graph (`grammar/`, React Flow on core `grammar-graph`); **public**, no sign-in. Families and word classes open in place, a construction opens its own view, Download SVG gives the original drawing of the whole view; the key shows from the start and a Full screen button sits with the zoom controls; linked from the Library (*added 2026-11-27*). A search card on the canvas finds any role, construction, category or word class; picking one opens its focus view (what uses it, what can fill it) and asks "Can X be a Y?" (`docs/HANDOFF-grammar-search.md`, *added 2026-11-29*) |
 
+The Library, editor, Vocab, My terms, Grammar map and What's new share a full-width paper header
+and a thin bottom rule (`apps/web/src/ui/PageHeader.module.css`). The wide row runs between
+16 px viewport gutters even where the content below is centred. The row is at least 56 px and
+its controls at least 44 px. Pages keep
+their own navigation: the Library has links and account, and leaf pages put Back next to the
+title, with search or route tabs only where needed. Compact browse pages can use an accessory row;
+the editor keeps its sticky phone bar and separate tools.
+
 ### 3b. Editor
 
-**Top bar** (gold toolbar, one row):
+**Top bar** (wide screens; phones use the app bar and action bar in [the mobile handoff](HANDOFF-mobile.md#3a-the-editor-top-to-bottom-frame-a-zones-in-artboard-mobmap)):
 
-- **Left, analysis tools:** Select, Split, Group, Relate, Implicit, Erase, then Undo / Redo. Since labelling flow v2 (2026-11-27) they are **one-shot verbs** on the cursor or the selection, and their keys come from the one keymap table (`apps/web/src/editor/keymap.ts`): Select `Esc`, Split `s`, Group `v` … `g`, Relate `a`, Implicit `o`, Erase `x`, Undo `u` / Ctrl/Cmd+Z, Redo Ctrl+R / Shift+Ctrl/Cmd+Z (*was V S G R H E, changed with v2*). The active tool is the one filled ink button.
-- **Centre, sentence navigation:** ‹ previous · *place* / "Sentence n of m ▾" · next ›. The place is the section or chapter ("Qisas 1.4", plus its English title when the book has one), and n of m counts within it. The title opens the **Contents panel** (Contents | Books tabs, chapters › sections › one square per sentence, Library and Vocab bank links; `docs/decisions.md`, "Library, contents and structured books"). From the keyboard it opens on the chapter filter (when there is one) or the current sentence's square; the squares, the tabs and the book list are each one Tab stop moved with arrows or h j k l, Enter opens, Esc closes and focus goes back to the title (`docs/HANDOFF-labelling-flow.md` §3g). When the sentence is complete, Next becomes the one filled button and takes focus; `[` `]` go to the previous / next sentence.
-- **Right, labelling tools** (act on the selected part): word-type segmented control اسم / فعل / حرف, Role ▾ menu (search first; focus goes back to Role ▾ when it closes), Notes, Inspector, then a Vocab link.
+- **One paper row:** previous · place / n/m ▾ · next, then Split, Group, Undo, Redo and More, with Library and Settings at the end. The place opens Contents: Contents | Books, chapters › sections › sentence squares. The squares, tabs and book list each take one Tab stop; arrows or h j k l move, Enter opens, Esc returns focus to the title. When the sentence is complete, Next fills with ink and takes focus; `[` and `]` go to the previous and next sentences.
+- **More** groups less-used actions into Build the diagram (Relate, Add an implied word, Erase), Study the words (Edit role, Notes and Inspector when applicable; Word forms), and Workspace (Vocab banks, How Tarkeeb works). Waiting tools are marked; Cancel tool puts one down. The flyout keeps focus inside until closed, then returns it to More. The word's picker handles type changes; all keys come from `apps/web/src/editor/keymap.ts`.
 
 **Sentence card** (paper surface, centred, max 1056px). It grows downward, and each layer appears only once it has content:
 
 1. Words (right-to-left tiles). Dashed outline = not analysed yet.
-2. Type chips.
-3. Role chips, coloured by case.
-4. Links (arcs under the words, arrow at the head).
-5. Phrase brackets (شبه جملة …) and their links.
-6. **Generated i'rab**: one line per part, coloured dot per case, Arabic at 24/40, measure capped near 70 characters.
+2. Square graphite type tags.
+3. Round role chips, coloured by case.
+4. Relations (dashed graphite arcs and labels above the words).
+5. Phrase brackets (شبه جملة …): case-coloured lines, with graphite-edged construction names.
+6. **Generated text**, off by default: one line per part in the i'rab, coloured dot per case, Arabic at 24/40.
 
-Small uppercase row labels on the left (Words, Type, Role, Links, Phrases) name each layer. The card header shows "Sentence n", the word and part count, a status (Not started / "4 of 6 parts labelled" with a thin bar / Complete pill), and **Export** (JSON, SVG, CoNLL-U), which lives there because it acts on this sentence.
+Small uppercase row labels on the left (Words, Type, Role, Links, Phrases) name each layer. The card header keeps "Sentence n", counts, labelling progress and save status together, apart from the reading, relations and export controls. A light divider leads into the diagram. **Settings → Generated text** shows the reading panel once a line exists (I'rab, Tarkib or Sarf). This browser preference does not change text export.
 
 **Popovers** (anchored under the word, caret pointing at it):
 
@@ -120,9 +127,9 @@ Small uppercase row labels on the left (Words, Type, Role, Links, Phrases) name 
 
 **Suggestions:** *superseded by the tarkīb spec*: the only suggestions are مقدم / مؤخر from word order, shown in the inspector, behind the Settings switch (off by default). (The v1 rule, a dashed "suggested · Enter" link from a `harf_jarr` to the next `ism_majrur`, is gone.)
 
-**Relate** (was the Connect tool): `a` on a node (or the toolbar's Relate) marks the source; move the cursor to the target and press Enter or `a` (or click it): the relation menu opens, the role's expected relation first.
+**Relate** (was the Connect tool): `a` on a node (or More → Relate) marks the source; move the cursor to the target and press Enter or `a` (or click it): the relation menu opens, the role's expected relation first.
 
-**Notes card:** opens **below** the sentence card for the selected part (`m`, or the toolbar's Notes). Its fields follow the part's type (§5d). The one filled button is **Save to vocab bank**. Tiles of parts already in a bank show a small ink dot (top-left). In it (and in the inspector card), Esc leaves a field, then closes the card, and focus goes back to what opened it; no editor shortcut fires while focus is inside.
+**Notes card:** opens **below** the sentence card for the selected part (`m`, or More → Notes). Its fields follow the part's type (§5d). The one filled button is **Save to vocab bank**. Tiles of parts already in a bank show a small ink dot (top-left). In it (and in the inspector card), Esc leaves a field, then closes the card, and focus goes back to what opened it; no editor shortcut fires while focus is inside.
 
 **Keyboard and focus** (labelling flow v2, `docs/HANDOFF-labelling-flow.md` §3c and §3g): the diagram is one Tab stop and its focused node is the cursor; every key is in one table (`apps/web/src/editor/keymap.ts`), which also feeds `aria-keyshortcuts`, the `<Kbd>` hints, the `?` key sheet and the Info modal. Keys match the physical key (`e.code`), so an Arabic layout works. No single key fires while typing in a field, behind a modal, or inside a popover, menu or card (only Ctrl/⌘ undo and redo reach through). Every menu, popover and modal gives focus back to its opener when it closes.
 
@@ -278,29 +285,25 @@ Templates live in JSON, keyed by role (+ case + sign), and are filled from the g
 
 ---
 
-## 6. Layout rules (`packages/core/src/layout`)
+## 6. Diagram layout (`packages/core/src/diagram/scene.ts`)
 
-The layout is a pure function from an analysis plus measured text widths to geometry. React only draws the result. All numbers are on the 8px grid, in px, inside the host: 960px wide in the design frames; since the phone work's phase 3, as wide as its scroller at least, with a compact set on phones (`docs/HANDOFF-mobile.md` §3c).
+The layout is a pure function of the current analysis view and measured text widths. Measure with
+Amiri in the browser so core stays DOM-free. The editor's host is at least as wide as the scroller;
+the standalone SVG is at least 960 px. Phones use the compact set in [the mobile handoff](HANDOFF-mobile.md).
 
-- Words are placed right-to-left with a 48px gap. Parts of one word sit 8px apart on a shared tint background (radius 20) so they still read as one word.
-- **Per part, vertically:**
-  - tile at y16, height 80 (Amiri 40/56)
-  - type chip at y112, height 24
-  - role chip at y144, height 32
-  - a bar at y192, height 8; links start from its bottom edge (y200)
-- **Links** are rounded U-paths (corner radius 12) hanging below the words. The first level bottoms at y248, with its label pill at y256 (height 24). The arrowhead sits at the head end, pointing up.
-- **Phrases:** bracket at y294–304 (ticks up), phrase label at y312, node dot at y344–352. Links from a phrase start at y352. Deeper levels bottom at y400, y456, … (+56 each).
-- **Ordering:** lay out short links first and push longer ones deeper using a height map, so lines never cross a label. Links into the same head enter at **separate ports** spread along the head's bar.
-- Stroke 2.5px. Dashed `6 6` for suggestions. Labels sit centred under the link's lowest segment.
-- Text must be measured before layout. Measure in the browser (`getBBox` on hidden text, or canvas `measureText`) and pass widths in, so core stays DOM-free.
-
-Reference for the idea only (GPL, do not copy): the Quranic Arabic Corpus v2 arc renderer, `src/layout/syntax-graph-visualizer.ts` and `docs/arcs/arc-rendering.md` in `kaisdukes/quranic-corpus`.
+- Words run right to left with a 48 px gap. Parts of one word sit 8 px apart on a shared tint.
+- In standard geometry, the tile is at y16, h80; the type at y112, h34; the role at y154, h44;
+  and the case bar at y208, h8. Leave room for Amiri's ink, including descenders and marks.
+- Groups use bracket rows from y248, 108 px apart. A parent's drop joins below the child's last
+  label. Construction labels and empty slots are 34 px high; group roles match word roles.
+- Relations are arcs above the words. Their 34 px captions sit on the arc crests; colliding
+  spans or captions get separate tiers. Export uses the same label boxes.
 
 ---
 
-## 7. Design tokens (Gold & Parchment)
+## 7. Design tokens (Gold & Parchment; Gold & Graphite in the editor)
 
-Put these in `apps/web/src/styles/tokens.css` and in `packages/core/src/colour/tokens.ts` (for exports and tests). Nothing else may hard-code a colour, size or spacing value.
+Values live in `apps/web/src/styles/tokens.css`, with colours mirrored in `packages/core/src/colour/tokens.ts` (for exports and tests). Nothing else may hard-code a colour, size or spacing value. The editor scopes its control edges to `--structure-edge`, including its portalled menus and sheets. Navigation outside the editor keeps the gold defaults.
 
 ```css
 :root {
@@ -308,19 +311,24 @@ Put these in `apps/web/src/styles/tokens.css` and in `packages/core/src/colour/t
   --gold-50:#FFF9EB; --gold-100:#FCEFCB; --gold-200:#F8E19A; --gold-300:#F1CF68; --gold-400:#E8BE45;
   --gold-500:#D4A72C; --gold-600:#B08519; --gold-700:#8A6512; --gold-800:#634810; --gold-900:#3D2C0B;
   --ink:#2A1A0B;
+  --graphite-100:#EEF0EF; --graphite-500:#73787B; --graphite-800:#344046;
 
   /* semantic */
   --surface-workspace: var(--gold-400);   /* around the card */
   --surface-toolbar:   var(--gold-500);
   --surface-paper:     var(--gold-50);    /* sentence card, panels, popovers */
-  --fill-subtle:       var(--gold-100);   /* type chips, rows, word groups */
+  --fill-subtle:       var(--gold-100);   /* warm hover, rows, word groups */
   --border-subtle:     var(--gold-200);
   --border-default:    var(--gold-600);   /* inputs, outlines, unlabelled dashed */
   --text-ink:          var(--ink);
   --text-muted:        var(--gold-800);
-  --link-neutral:      var(--gold-800);   /* متعلق links, phrase brackets */
-  --selected-ring:     var(--ink);        /* 2.5px + 5px glow */
-  --selected-glow:     rgba(42,26,11,.18);
+  --link-neutral:      var(--gold-800);   /* neutral case marks, other surfaces */
+  --structure-text:    var(--graphite-800);
+  --structure-edge:    var(--graphite-500);
+  --structure-fill:    var(--graphite-100);
+  --failure-text:#733400; --failure-fill:#FFEBDB; /* a real save error, not a case colour */
+  --selected-ring:     var(--ink);
+  --selected-glow:     rgba(42,26,11,.18); /* outside the editor */
   --toolbar-control-bg:   rgba(255,249,235,.45);
   --toolbar-control-edge: rgba(42,26,11,.45);
 
@@ -329,7 +337,7 @@ Put these in `apps/web/src/styles/tokens.css` and in `packages/core/src/colour/t
   --case-nasb-text:#861B12; --case-nasb-fill:#FADCD5; --case-nasb-edge:#C2584B;
   --case-jarr-text:#5C2170; --case-jarr-fill:#EEDDF4; --case-jarr-edge:#9A5BB0;
   --case-jazm-text:#084651; --case-jazm-fill:#D3ECEF; --case-jazm-edge:#3E8A96;
-  --case-none-text:#3D2C0B; --case-none-fill:#FCEFCB; --case-none-edge:#B08519;
+  --case-none-text:#3D2C0B; --case-none-fill:#FCEFCB; --case-none-edge:#AC8218;
 
   /* spacing (only these) */
   --space-2xs:2px; --space-xs:4px; --space-sm:8px; --space-md:16px;
@@ -369,7 +377,7 @@ Put these in `apps/web/src/styles/tokens.css` and in `packages/core/src/colour/t
 - One filled (ink) primary button per view; secondary buttons are outlined in `--border-default`; tertiary actions are underlined text.
 - Hit targets are at least 44px.
 - Arabic content is `dir="rtl" lang="ar"`; UI chrome is LTR. Use logical properties (`margin-inline-start`, `text-align: start`).
-- Contrast targets: text ≥ 7:1, outlines, chip edges, links and the focus ring ≥ 3:1 against paper. A **unit test** in core computes WCAG contrast for every token pair listed in the design tokens frame and fails below target.
+- Contrast targets: text ≥ 7:1, outlines, chip edges, links and the focus ring ≥ 3:1 on adjacent surfaces. [`contrast.test.ts`](../packages/core/test/contrast.test.ts) checks text and non-text token pairs on paper, graphite and warm fills. Geometry and text carry meaning without colour: cursor brackets (replaced by the focus outline on keyboard focus), a pick check, a relation endpoint, Enter underline, recorded tick and separately labelled Complete and Saved.
 - نصب is red and جزم is teal (not green), to keep them apart for red–green colour blindness.
 
 ---

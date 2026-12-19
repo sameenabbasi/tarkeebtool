@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { chooseEditorAction } from './editor-more.ts';
 
 const host = (p: Page) => p.getByTestId('diagram-host');
 const tile = (p: Page, t: string) =>
@@ -11,7 +12,7 @@ async function setUp(p: Page) {
   await p.goto('/preview/examples/ex02');
   await p.getByRole('combobox', { name: 'Reading' }).selectOption({ label: 'Kufan' });
   await tile(p, 'قَامَ').click();
-  await p.getByRole('button', { name: 'Inspector' }).click();
+  await chooseEditorAction(p, 'Inspector');
 }
 
 test('suggestions are off by default; turned on, the inspector suggests مؤخر', async ({
@@ -36,9 +37,44 @@ test('suggestions are off by default; turned on, the inspector suggests مؤخر
   await expect(host(p).getByRole('button', { name: 'Role for قَامَ: فعل مؤخر' })).toBeVisible();
 });
 
+test('generated text is off by default and the browser remembers the choice', async ({
+  page: p,
+}) => {
+  const gear = p.getByRole('button', { name: 'Settings', exact: true });
+  const settings = p.getByRole('dialog', { name: 'Settings' });
+  const generated = settings.getByRole('switch', { name: 'Generated text' });
+  const suggestions = settings.getByRole('switch', { name: 'Suggestions' });
+  const reading = p.getByRole('region', { name: 'Generated text' });
+  const diagram = p.getByTestId('diagram-host');
+
+  await p.goto('/preview/examples/ex01');
+  await expect(diagram).toBeVisible();
+  await expect(reading).toHaveCount(0);
+  await gear.click();
+  await expect(generated).toHaveAttribute('aria-checked', 'false');
+  await generated.press('Space');
+  await expect(generated).toHaveAttribute('aria-checked', 'true');
+  await expect(suggestions).toHaveAttribute('aria-checked', 'false');
+  await expect(reading).toBeVisible();
+  await p.keyboard.press('Escape');
+  await expect(gear).toBeFocused();
+
+  await p.reload();
+  await expect(reading.getByRole('tab')).toHaveCount(3);
+  await gear.click();
+  await expect(generated).toHaveAttribute('aria-checked', 'true');
+  await generated.click();
+  await expect(generated).toHaveAttribute('aria-checked', 'false');
+  await expect(reading).toHaveCount(0);
+  await expect(diagram).toBeVisible();
+  await p.reload();
+  await expect(diagram).toBeVisible();
+  await expect(reading).toHaveCount(0);
+});
+
 test('the info button opens a modal that Escape closes', async ({ page: p }) => {
   await p.goto('/preview/blank');
-  await p.getByRole('button', { name: 'How Tarkeeb works' }).click();
+  await chooseEditorAction(p, 'How Tarkeeb works');
   const modal = p.getByRole('dialog', { name: 'How Tarkeeb works' });
   await expect(modal).toBeVisible();
   await expect(modal.getByText('مرفوع')).toBeVisible();

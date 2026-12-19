@@ -3,7 +3,7 @@ import type { CSSProperties, HTMLAttributes } from 'react';
 import styles from './Chip.module.css';
 
 type ChipProps = HTMLAttributes<HTMLSpanElement> & {
-  kind: 'type' | 'role' | 'rolePlaceholder' | 'status';
+  kind: 'type' | 'construction' | 'role' | 'rolePlaceholder' | 'status';
   /** Role chips take their colours from the case. */
   case?: Case;
 };

@@ -1,8 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
+import { enableGeneratedText } from './generated-text.ts';
 
 test('Export offers the diagram as SVG and the generated text', async ({ page: p }) => {
   await p.goto('/preview/examples/ex01');
+  await expect(p.getByTestId('diagram-host')).toBeVisible();
+  await expect(p.getByRole('region', { name: 'Generated text' })).toHaveCount(0);
   await p.getByRole('button', { name: 'Export' }).click();
   const menu = p.getByRole('menu', { name: 'Export' });
   await expect(menu.getByRole('menuitem')).toHaveCount(4);
@@ -19,6 +22,9 @@ test('Export offers the diagram as SVG and the generated text', async ({ page: p
   expect(svg).toContain('<svg');
   expect(svg).toContain('@font-face');
   expect(svg).not.toContain('var(--');
+  expect(svg).toContain('rx="4" fill="#eef0ef" stroke="#73787b"'); // word type
+  expect(svg).toContain('rx="4" fill="#fff9eb" stroke="#73787b"'); // construction
+  expect(svg).toContain('fill="#fadcd5" stroke="#c2584b"'); // accusative role
   if (process.env.SHOTS) {
     await p.setContent(svg.replace(/^<svg/, '<svg id="x"'));
     await p.locator('#x').screenshot({ path: `${process.env.SHOTS}/export.png` });
@@ -66,6 +72,7 @@ test('A word that records its form has a «الصرف» line, in its tab and in 
   });
   expect((await p.request.put(`/api/analyses/${sentence.id}`, { data: doc })).ok()).toBe(true);
 
+  await enableGeneratedText(p);
   await p.goto('/books/spec-examples/1');
   const line = 'كِتَابَ: اسم فاعل من كتب، باب نصر، وزنه فعال.';
   await p.getByRole('tab', { name: /Sarf/ }).click();

@@ -1,10 +1,8 @@
 import { type CSSProperties, type ReactNode, useEffect, useMemo, useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { useLocation } from 'react-router';
 import { backTarget } from '../app/lastSentence.ts';
 import shell from '../app/Shell.module.css';
-import { buttonClass } from '../ui/Button.tsx';
-import { Icon } from '../ui/Icon.tsx';
-import page from '../vocab/VocabPage.module.css';
+import { BackPageHeader } from '../ui/PageHeader.tsx';
 import { type ChangeKind, DEPLOYS, type Deploy } from './deploys.ts';
 import { markSeen, newSince, seenId } from './seen.ts';
 import styles from './WhatsNewPage.module.css';
@@ -63,17 +61,7 @@ export function WhatsNewPage() {
 
   return (
     <>
-      <header className={page.bar}>
-        <Link to={back.href} className={buttonClass('toolbar', false, page.back)}>
-          <Icon name="back" />
-          {back.label}
-        </Link>
-        <div className={page.titleBlock}>
-          <span className={page.bookTitle}>{back.bookTitle}</span>
-          <h1 className={page.pageTitle}>What’s new</h1>
-        </div>
-        <div className={page.tools} />
-      </header>
+      <BackPageHeader back={back} title="What’s new" />
       <main className={`${shell.workspace} m-fade`}>
         <div className={styles.column}>
           <p className={`${styles.lede} ${styles.enter} m-line`} style={step(0)}>

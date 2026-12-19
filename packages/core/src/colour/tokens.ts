@@ -24,6 +24,12 @@ export const gold = {
   900: '#3D2C0B',
 } as const;
 
+export const graphite = {
+  100: '#EEF0EF',
+  500: '#73787B',
+  800: '#344046',
+} as const;
+
 export const ink = '#2A1A0B';
 
 /** The learner's highlight on a tile or group label (diagram notes): a pale marker green, so it
@@ -40,6 +46,11 @@ export const semantic = {
   textInk: ink,
   textMuted: gold[800],
   linkNeutral: gold[800],
+  structureFill: graphite[100],
+  structureEdge: graphite[500],
+  structureText: graphite[800],
+  failureText: '#733400',
+  failureFill: '#FFEBDB',
   selectedRing: ink,
 } as const;
 

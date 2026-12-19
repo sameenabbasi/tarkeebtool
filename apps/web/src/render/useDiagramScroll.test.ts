@@ -32,6 +32,7 @@ function viewport() {
     instant: false,
     frozen: false,
     follows: true,
+    picking: false,
   };
   return { sc, options };
 }
@@ -116,6 +117,19 @@ describe('cursor follow', () => {
     expect(sc.scrollLeft).toBe(subject.cx - 120);
     rerender({ ...options, docId: 'next', selected: book.key });
     expect(sc.scrollLeft).toBe(book.cx - 120);
+  });
+
+  it('recentres a stationary cursor immediately on entering touch picking, not on every pick', () => {
+    const { sc, options } = viewport();
+    const selected = { ...options, selected: subject.key };
+    const { rerender } = renderHook(useFollow, { initialProps: selected });
+    sc.scrollLeft = 0;
+    rerender({ ...selected, picking: true });
+    expect(sc.scrollLeft).toBe(subject.cx - sc.clientWidth / 2);
+    rerender({ ...selected, picking: true, selected: book.key });
+    expect(sc.scrollLeft).toBe(subject.cx - sc.clientWidth / 2);
+    finish();
+    expect(sc.scrollLeft).toBe(book.cx - sc.clientWidth / 2);
   });
 
   it('tracks the destination of an unfinished glide when the layout changes under a word', () => {

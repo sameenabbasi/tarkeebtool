@@ -5,6 +5,7 @@ import {
   flip,
   offset,
   shift,
+  size,
   useFloating,
 } from '@floating-ui/react';
 import { G } from '@tarkeeb/core';
@@ -32,14 +33,17 @@ export function Anchored({
   onClose,
   onBack,
   state = 'enter',
+  className,
   children,
 }: {
   /** CSS selector of the anchor element. */
   anchor: string;
   /** Accessible name of the dialog. */
   label: string;
-  caption: ReactNode;
-  title: ReactNode;
+  /** Omit the caption and title when the content supplies its own header. */
+  caption?: ReactNode;
+  title?: ReactNode;
+  className?: string;
   width?: number;
   onClose: () => void;
   /** Shows a Back button in the title row. */
@@ -58,7 +62,15 @@ export function Anchored({
     middleware: [
       offset(G.labelPopover.offset),
       flip({ padding: G.labelPopover.viewportPadding }),
-      shift({ padding: G.labelPopover.viewportPadding }),
+      shift({ padding: G.labelPopover.viewportPadding, crossAxis: true }),
+      size({
+        padding: G.labelPopover.viewportPadding,
+        apply({ availableHeight, availableWidth, elements }) {
+          const { style } = elements.floating;
+          style.setProperty('--label-room', `${Math.floor(availableHeight)}px`);
+          style.maxWidth = `${Math.floor(availableWidth)}px`;
+        },
+      }),
       arrow({ element: caretRef }),
     ],
   });
@@ -116,7 +128,7 @@ export function Anchored({
         data-motion={above ? 'pop-up' : 'pop'}
         data-state={state}
         inert={state === 'exit'}
-        className={styles.popover}
+        className={[styles.popover, className].filter(Boolean).join(' ')}
         style={
           {
             ...floatingStyles,
@@ -144,31 +156,32 @@ export function Anchored({
           <path d="M0 10 L9 1 L18 10" />
         </svg>
         <div className={styles.step}>
-          <div className={styles.header}>
-            {onBack && (
+          {(caption !== undefined || title !== undefined) && (
+            <div className={styles.header}>
+              {onBack && (
+                <Button
+                  variant="secondary"
+                  iconOnly
+                  aria-label="Back"
+                  icon={<Icon name="back" />}
+                  onClick={onBack}
+                />
+              )}
+              <div className={styles.title}>
+                <span className={styles.caption}>{caption}</span>
+                <span lang="ar" className={styles.word}>
+                  {title}
+                </span>
+              </div>
               <Button
-                variant="secondary"
                 iconOnly
-                aria-label="Back"
-                icon={<Icon name="back" />}
-                onClick={onBack}
+                aria-label="Close"
+                icon={<Icon name="close" />}
+                className={styles.close}
+                onClick={onClose}
               />
-            )}
-            <div className={styles.title}>
-              <span className={styles.caption}>{caption}</span>
-              <span lang="ar" className={styles.word}>
-                {title}
-              </span>
             </div>
-            <Button
-              variant="ghost"
-              iconOnly
-              aria-label="Close"
-              icon={<Icon name="close" />}
-              className={styles.close}
-              onClick={onClose}
-            />
-          </div>
+          )}
           {children}
         </div>
       </div>

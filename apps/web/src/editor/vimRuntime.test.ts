@@ -11,7 +11,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { examples } from '../app/examples.ts';
 import { ADVANCE_PAUSE, DUR } from '../ui/motion.ts';
-import { ALL_LABELLED, SENTENCE_NEXT } from './label/labelFlow.ts';
+import { ALL_LABELLED } from './label/labelFlow.ts';
 import { dispatch, resetFlow, useFlow } from './label/runtime.ts';
 import { buildNav } from './nav.ts';
 import { dispatchPass, passOn, resetPass, usePass } from './sarf/passRuntime.ts';
@@ -181,6 +181,22 @@ describe('the keyboard cursor', () => {
     expect(document.activeElement).toBe(tile);
   });
 
+  it('replacing a menu leaves focus with the new panel and forgets the old opener', () => {
+    const tile = button(verb);
+    const panel = button();
+    moveCursor(verb);
+    menuOpenedFrom(button());
+    press('r');
+    expect(menuOpen()).toBe(true);
+    panel.focus();
+    dismissMenus(false);
+    vi.advanceTimersToNextFrame();
+    expect(menuOpen()).toBe(false);
+    expect(document.activeElement).toBe(panel);
+    focusHome();
+    expect(document.activeElement).toBe(tile);
+  });
+
   it('Enter seeks the first unfinished part, then opens it; Esc backs out one step at a time', () => {
     press('Enter');
     expect(ui().selected).toBeNull();
@@ -189,7 +205,7 @@ describe('the keyboard cursor', () => {
     expect(ui().selected).toBe(subject);
     expect(menuOpen()).toBe(false);
     press('Enter');
-    expect(flow().popover).toMatchObject({ partId: subject, step: 'label', phase: 'enter' });
+    expect(flow().popover).toMatchObject({ partId: subject, step: 'type', phase: 'enter' });
     press('Escape');
     expect(menuOpen()).toBe(false);
     expect(ui().selected).toBe(subject);
@@ -428,6 +444,12 @@ describe('picking and grouping', () => {
     expect(ui().tool).toBe('select');
   });
 
+  it('on a phone Group returns to the word row without picking a word', () => {
+    moveCursor(object);
+    toolbarTool('group', true);
+    expect(ui()).toMatchObject({ selected: book, tool: 'group', picked: [] });
+  });
+
   it('does not group holes, arcs or an empty visual selection', () => {
     moveCursor(verb);
     activate('hole:slot', { add: true });
@@ -492,7 +514,7 @@ describe('one-shot tools and their shortcuts', () => {
     activate(verb);
     expect(ui()).toMatchObject({ pending: verb, popover: null });
     activate(subject);
-    expect(ui().popover).toEqual({ kind: 'relation', from: verb, to: subject });
+    expect(ui().popover).toEqual({ kind: 'relation', from: verb, to: subject, query: '' });
     dismissMenus();
     expect(ui()).toMatchObject({ pending: null, tool: 'select', popover: null, selected: subject });
     toolbarTool('relate');
@@ -506,13 +528,13 @@ describe('one-shot tools and their shortcuts', () => {
     press('a');
     press('h');
     press('a');
-    expect(ui().popover).toEqual({ kind: 'relation', from: verb, to: subject });
+    expect(ui().popover).toEqual({ kind: 'relation', from: verb, to: subject, query: '' });
     press('Escape');
     expect(ui().pending).toBeNull();
     press('a');
     moveCursor(object);
     press('Enter');
-    expect(ui().popover).toEqual({ kind: 'relation', from: subject, to: object });
+    expect(ui().popover).toEqual({ kind: 'relation', from: subject, to: object, query: '' });
     press('Escape');
     press('a');
     ui().select(null);
@@ -673,71 +695,82 @@ describe('labelling from the cursor', () => {
     expect(ui().notesOpen).toBe(true);
   });
 
-  it('a type digit starts the advance; Enter flushes it onto the next unfinished word', () => {
+  it('a type digit offers optional labels; after Skip, Enter passes over a type-only word', () => {
     eraseAt(verb);
+    apply({ op: 'role.set', edgeId: 'ex01:e10', role: null });
     eraseAt(book);
     moveCursor(verb);
     press('2');
     expect(partOf(view(), verb)?.type).toBe('fiil');
-    expect(flow().advancing).toBe(verb);
-    press('Enter');
     expect(flow()).toMatchObject({
       advancing: null,
-      popover: { step: 'label', partId: book, phase: 'enter' },
+      popover: { step: 'label', partId: verb, phase: 'enter' },
+    });
+    dispatch({ type: 'SKIP' });
+    expect(flow().advancing).toBe(verb);
+    expect(press('Enter')).toBe(true);
+    expect(flow()).toMatchObject({
+      advancing: null,
+      popover: { step: 'type', partId: book, phase: 'enter' },
     });
     expect(ui().selected).toBe(book);
+    expect(partOf(view(), subject)).toMatchObject({ type: 'ism', role: null });
     press('1');
-    press('2');
+    dispatch({ type: 'SKIP' });
+    vi.runAllTimers();
     expect(flow().announcement.text).toBe(ALL_LABELLED);
     expect(menuOpen()).toBe(false);
     expect(partOf(view(), book)?.type).toBe('ism');
   });
 
-  it('a digit during the advance picks from the live menu after paint, skipping disabled options', () => {
+  it.each(['2', 'w'])(
+    'a fast %s reveals the next picker without picking or moving past it',
+    (key) => {
+      eraseAt(verb);
+      eraseAt(subject);
+      moveCursor(verb);
+      press('2');
+      dispatch({ type: 'SKIP' });
+      expect(press(key)).toBe(true);
+      vi.runAllTimers();
+      expect(ui().selected).toBe(subject);
+      expect(flow().popover).toMatchObject({ partId: subject, step: 'type', phase: 'enter' });
+      expect(partOf(view(), subject)?.type).toBeUndefined();
+      expect(partOf(view(), verb)?.type).toBe('fiil');
+    },
+  );
+
+  it('w still moves the cursor after Skip when there is no next picker', () => {
     eraseAt(verb);
-    eraseAt(subject);
     moveCursor(verb);
     press('2');
-    press('2');
-    expect(flow().popover?.partId).toBe(subject);
-    const dialog = document.createElement('div');
-    dialog.setAttribute('role', 'dialog');
-    document.body.append(dialog);
-    const wrong = vi.fn();
-    const pick = vi.fn();
-    for (const [i, listener] of [wrong, wrong, pick].entries()) {
-      const option = button(undefined, dialog);
-      option.setAttribute('role', 'option');
-      if (i === 1) option.setAttribute('aria-disabled', 'true');
-      option.onclick = listener;
-    }
-    const inert = dialog.cloneNode(true) as HTMLElement;
-    inert.setAttribute('inert', '');
-    dialog.before(inert);
-    vi.advanceTimersToNextFrame();
-    expect(wrong).not.toHaveBeenCalled();
-    expect(pick).toHaveBeenCalledOnce();
+    dispatch({ type: 'SKIP' });
+    expect(flow().advancing).toBe(verb);
+    expect(press('w')).toBe(true);
+    vi.runAllTimers();
+    expect(ui().selected).toBe(subject);
+    expect(flow().advancing).toBeNull();
+    expect(menuOpen()).toBe(false);
   });
 
-  it('with Ask both, a digit supplies the next type but never overwrites an existing one at role', () => {
+  it('Ctrl+Z during the advance restores the label picker and undoes only the role', () => {
     eraseAt(verb);
     eraseAt(subject);
     activate(verb);
-    dispatch({ type: 'TOGGLE_BOTH' });
     press('2');
     dispatch({ type: 'PICK_ROLE', roleId: 'role/fiil' });
-    press('1');
-    expect(flow().popover).toMatchObject({ partId: subject, step: 'role' });
-    expect(partOf(view(), subject)?.type).toBe('ism');
-    eraseAt(book);
-    apply({ op: 'class.set', nodeId: book, wordClass: 'class/ism' });
-    dispatch({ type: 'PICK_ROLE', roleId: 'role/fail' });
-    press('3');
-    expect(flow().popover).toMatchObject({ partId: book, step: 'role' });
-    expect(partOf(view(), book)?.type).toBe('ism');
+    expect(flow().popover?.step).toBe('class');
+    expect(partOf(view(), verb)?.role).toBe('role/fiil');
+    dispatch({ type: 'SKIP' });
+    expect(flow().advancing).toBe(verb);
+    expect(press('z', { ctrlKey: true })).toBe(true);
+    vi.runAllTimers();
+    expect(flow().popover).toMatchObject({ partId: verb, step: 'label', phase: 'enter' });
+    expect(partOf(view(), verb)).toMatchObject({ type: 'fiil', role: null });
+    expect(ui().selected).toBe(verb);
   });
 
-  it.each(['Escape', 'motion', 'dismiss'])(
+  it.each(['Escape', 'ArrowLeft', 'dismiss'])(
     '%s stops an advance without starting a menu',
     (action) => {
       eraseAt(verb);
@@ -745,12 +778,14 @@ describe('labelling from the cursor', () => {
       moveCursor(verb);
       press('3');
       expect(partOf(view(), verb)?.type).toBe('harf');
+      dispatch({ type: 'SKIP' });
+      expect(flow().advancing).toBe(verb);
       if (action === 'dismiss') dismissMenus();
-      else press(action === 'motion' ? 'w' : 'Escape');
+      else press(action);
       vi.runAllTimers();
       expect(flow().advancing).toBeNull();
       expect(menuOpen()).toBe(false);
-      expect(ui().selected).toBe(action === 'motion' ? subject : verb);
+      expect(ui().selected).toBe(action === 'ArrowLeft' ? subject : verb);
     },
   );
 });
@@ -858,12 +893,23 @@ describe('group advance', () => {
     groupLabelled(object);
     vi.advanceTimersByTime(wait);
     expect(ui()).toMatchObject({ selected: sentence, popover: null });
-    expect(flow().announcement.text).toBe(SENTENCE_NEXT);
+    expect(flow().announcement.text).toBe('');
     groupLabelled(object);
     activate(object);
     vi.advanceTimersByTime(wait);
     expect(ui().selected).toBe(object);
     expect(ui().popover?.kind).toBe('groupLabel');
+  });
+
+  it('on a phone Group returns from the sentence to the word beside the last bracket', () => {
+    clearConstruction(sentence);
+    groupLabelled(object);
+    vi.advanceTimersByTime(wait);
+    expect(ui().selected).toBe(sentence);
+    const tile = button(subject);
+    toolbarTool('group', true);
+    expect(document.activeElement).toBe(tile);
+    expect(ui()).toMatchObject({ selected: subject, tool: 'group', picked: [] });
   });
 
   // IDs are local to the analysis. An imported group can have a reserved prefix, or a key
@@ -897,7 +943,7 @@ describe('group advance', () => {
     eraseAt(verb);
     vi.advanceTimersByTime(wait);
     expect(ui().popover).toBeNull();
-    expect(flow().popover).toMatchObject({ partId: verb, step: 'label', phase: 'enter' });
+    expect(flow().popover).toMatchObject({ partId: verb, step: 'type', phase: 'enter' });
   });
 
   it('Esc withdraws the queued group and retains the cursor', () => {

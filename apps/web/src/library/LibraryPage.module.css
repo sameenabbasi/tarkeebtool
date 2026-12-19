@@ -3,14 +3,6 @@
 .bar {
   position: relative;
   z-index: 20;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm) var(--space-md);
-  padding: var(--space-sm) var(--space-md);
-  border-bottom: var(--border-thin) solid var(--border-default);
-  background: var(--surface-toolbar);
 }
 
 .brand {
@@ -31,17 +23,20 @@
 
 .tools {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
+  margin-inline-start: auto;
 }
 
 .barLink {
-  text-decoration: none;
+  display: flex;
+  gap: var(--space-xs);
+  padding-inline: var(--space-sm);
 }
 
 /* What's new has a deploy this browser hasn't shown (the tiles' "in vocab bank" dot). */
 .unseen {
+  flex: none;
   width: var(--space-sm);
   height: var(--space-sm);
   border-radius: 50%;
@@ -50,10 +45,12 @@
 
 .anchor {
   position: relative;
+  display: flex;
 }
 
-.round {
-  border-radius: 50%;
+.account[aria-expanded="true"] {
+  border-color: var(--ink);
+  background: var(--structure-fill);
 }
 
 .menu {
@@ -362,30 +359,46 @@
   }
 }
 
-/* Phone width (mobile §3b): the brand and the account on one row, What's new and Vocab bank as two
-   equal buttons under them. */
+/* The compact brand/account row leaves all three named destinations together. */
 @media (width < 640px) {
-  .bar {
+  .barRow {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .tools {
-    display: contents;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--space-xs);
   }
 
   .brand {
-    grid-row: 1;
-    grid-column: 1;
+    min-block-size: calc(var(--size-app-bar) - 2 * var(--space-xs));
+    block-size: auto;
   }
 
-  .tools > :last-child {
+  .anchor {
     grid-row: 1;
     grid-column: 2;
-    justify-self: end;
+  }
+
+  .tools {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-inline-start: 0;
+    padding-block-end: var(--space-xs);
   }
 
   .barLink {
-    padding-inline: var(--space-sm);
+    position: relative;
+    min-inline-size: 0;
+    padding-inline: var(--space-xs);
+  }
+
+  .barLink svg,
+  .wideLabel {
+    display: none;
+  }
+
+  .unseen {
+    position: absolute;
+    inset-block-start: var(--space-xs);
+    inset-inline-end: var(--space-xs);
   }
 }

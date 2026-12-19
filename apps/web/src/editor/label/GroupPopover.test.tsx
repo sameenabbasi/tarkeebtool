@@ -1,6 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import * as core from '@tarkeeb/core';
-import { makeView, newDoc, partsInOrder, setRoleOp } from '@tarkeeb/core';
+import {
+  addAlternativeOps,
+  makeView,
+  newDoc,
+  newId,
+  type Part,
+  partsInOrder,
+  setRoleOp,
+} from '@tarkeeb/core';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -11,7 +18,7 @@ import { cancelGroupAdvance } from '../vimRuntime.ts';
 import { GroupPopover } from './GroupPopover.tsx';
 
 const doc = newDoc('ذهب زيد');
-const [verb, subject] = partsInOrder(makeView(doc)) as [core.Part, core.Part];
+const [verb, subject] = partsInOrder(makeView(doc)) as [Part, Part];
 const sentence = verb.parentId as string;
 const root = doc.roots[0] as string;
 
@@ -21,13 +28,12 @@ afterEach(() => {
   useUi.setState(useUi.getInitialState());
   useDoc.setState(useDoc.getInitialState());
   vi.unstubAllGlobals();
-  vi.restoreAllMocks();
 });
 
 function Menu() {
   const view = useView();
   const menu = useUi((s) => s.popover);
-  return view && menu?.kind === 'groupLabel' ? <GroupPopover view={view} {...menu} /> : null;
+  return view && menu?.kind === 'groupLabel' ? <GroupPopover view={view} popover={menu} /> : null;
 }
 
 function open(id = sentence) {
@@ -44,6 +50,7 @@ function open(id = sentence) {
 
 const search = (value: string) =>
   fireEvent.change(screen.getByRole('combobox'), { target: { value } });
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const option = (name: string | RegExp) => screen.getByRole('option', { name });
 
 it('searches beyond fitting constructions, then records the construction and role as separate edits', () => {
@@ -52,7 +59,7 @@ it('searches beyond fitting constructions, then records the construction and rol
   expect(
     screen.getByRole('dialog', { name: 'Choose the construction of the group ذهب زيد' }),
   ).toBeTruthy();
-  expect(option('جملة فعلية').title).toBe('verbal sentence');
+  expect(option('جملة فعلية').title).toBe('');
   expect(screen.queryByRole('option', { name: 'جملة اسمية' })).toBeNull();
   search('nominal sentence');
   expect(option('جملة اسمية').title).toContain('required part(s) still missing');
@@ -76,8 +83,8 @@ it('searches beyond fitting constructions, then records the construction and rol
 
 it('keeps Untyped group available for unmatched searches and both ways back reset the search', () => {
   open();
-  expect(screen.getByRole('group', { name: /clause/ })).toBeTruthy();
-  expect(screen.getByRole('group', { name: /phrase/ })).toBeTruthy();
+  expect(screen.getByRole('group', { name: 'جملة' }).contains(option('جملة فعلية'))).toBe(true);
+  expect(screen.getByRole('group', { name: 'مركب' }).contains(option('جار ومجرور'))).toBe(true);
   search('غيرموجودأبدا');
   expect(screen.getAllByRole('option')).toEqual([option('Untyped group, current')]);
   fireEvent.click(option('Untyped group, current'));
@@ -97,7 +104,7 @@ it('keeps Untyped group available for unmatched searches and both ways back rese
   expect(useUi.getState().popover).toBeNull();
 });
 
-it('uses bilingual rows in the phone sheet, which stays open on outside presses', () => {
+it('uses Arabic-only rows in the phone sheet, which stays open on outside presses', () => {
   vi.stubGlobal('matchMedia', (query: string) =>
     Object.assign(new EventTarget(), { matches: query === MEDIA.compact || query === MEDIA.touch }),
   );
@@ -107,9 +114,10 @@ it('uses bilingual rows in the phone sheet, which stays open on outside presses'
   const dialog = screen.getByRole('dialog');
   expect(document.activeElement).toBe(dialog);
   const verbal = option('جملة فعلية');
-  expect(verbal.textContent).toContain('verbal sentence');
-  expect(verbal.querySelector('[lang="ar"]')?.textContent).toBe('جملة فعلية');
-  expect(verbal.title).toBe('verbal sentence');
+  expect(verbal.textContent).not.toContain('verbal sentence');
+  expect(verbal.lang).toBe('ar');
+  expect(verbal.querySelector('[dir="rtl"]')?.textContent).toBe('جملة فعلية');
+  expect(verbal.title).toBe('');
   expect(verbal.closest('[dir]')?.getAttribute('dir')).toBe('ltr');
   fireEvent.pointerDown(document.body);
   expect(screen.getByRole('dialog')).toBe(dialog);
@@ -130,27 +138,109 @@ it('finishes a root at construction because it has no parent to take a role in',
 
 it('never opens for a leaf, and an exiting menu cannot take focus', () => {
   const view = makeView(doc);
-  const { rerender } = render(
-    <GroupPopover view={view} id={verb.id} step="construction" query="" />,
-  );
+  const menu = { kind: 'groupLabel', id: sentence, step: 'construction', query: '' } as const;
+  const { rerender } = render(<GroupPopover view={view} popover={{ ...menu, id: verb.id }} />);
   expect(screen.queryByRole('dialog')).toBeNull();
-  rerender(<GroupPopover view={view} id={sentence} step="construction" query="" state="exit" />);
+  rerender(<GroupPopover view={view} popover={menu} state="exit" />);
   expect(screen.getByRole('dialog').hasAttribute('inert')).toBe(true);
+  expect(document.activeElement).toBe(document.body);
+  rerender(
+    <GroupPopover
+      view={view}
+      popover={{ ...menu, review: { memberId: null, query: '' } }}
+      state="exit"
+    />,
+  );
+  expect(screen.getByRole('list').closest('[inert]')).toBeTruthy();
   expect(document.activeElement).toBe(document.body);
 });
 
-it('uses the registry kind as a heading when the editor has no translation for it', () => {
-  // Simulate a newer registry at the ranking boundary, without modifying the shared terms.
-  const fits = core
-    .constructionsFor([])
-    .map((fit) =>
-      fit.cx.id === 'cx/jumla_fiiliyya'
-        ? { ...fit, cx: { ...fit.cx, kind: 'untranslated' as core.Construction['kind'] } }
-        : fit,
-    );
-  vi.spyOn(core, 'constructionsFor').mockReturnValue(fits);
+it('can browse beyond an empty fit list and return to the recorded roles', () => {
+  const { apply } = useDoc.getState();
+  apply(setRoleOp(makeView(doc), verb.id, 'role/fiil'));
+  apply(setRoleOp(makeView(doc), subject.id, 'role/majrur'));
   open();
-  expect(screen.getByRole('group', { name: /untranslated/ }).contains(option('جملة فعلية'))).toBe(
-    true,
-  );
+  expect(screen.getByText(/No construction lists all these roles/)).toBeTruthy();
+  expect(screen.getAllByRole('option')).toEqual([option('Untyped group, current')]);
+  fireEvent.click(button('Browse all constructions'));
+  expect(option('جملة فعلية')).toBeTruthy();
+  expect(screen.queryByText(/No construction lists/)).toBeNull();
+  fireEvent.click(button('Show fits only'));
+  expect(screen.getAllByRole('option')).toEqual([option('Untyped group, current')]);
+  fireEvent.click(button('Review member roles'));
+  expect(button(/زيد\s*مجرور/)).toBeTruthy();
 });
+
+it('reviews, changes and clears a member role without losing the group search', () => {
+  open();
+  search('verbal sentence');
+  fireEvent.click(button('Review member roles'));
+  expect(screen.getByRole('dialog').ariaLabel).toBe('Review member roles in ذهب زيد');
+  expect(document.activeElement).toBe(
+    screen.getByRole('list', { name: 'Roles of the group members' }),
+  );
+  fireEvent.click(button(/زيد\s*No role/));
+  expect(screen.getByRole('dialog').ariaLabel).toBe('Choose the role of the member زيد');
+  expect(screen.queryByRole('button', { name: 'Clear this role' })).toBeNull();
+  search('subject');
+  fireEvent.click(option('فاعل'));
+  expect(currentView()?.parentOf.get(subject.id)?.child.role).toBe('role/fail');
+  fireEvent.click(button(/زيد\s*فاعل/));
+  fireEvent.click(option('فاعل, current'));
+  expect(useDoc.getState().past).toHaveLength(1);
+  fireEvent.click(button(/زيد\s*فاعل/));
+  fireEvent.click(button('Clear this role'));
+  expect(currentView()?.parentOf.get(subject.id)?.child.role).toBeNull();
+  expect(useDoc.getState().past).toHaveLength(2);
+  fireEvent.click(button(/زيد\s*No role/));
+  fireEvent.click(button('Back'));
+  expect(button(/ذهب\s*No role/)).toBeTruthy();
+  fireEvent.click(button('Back'));
+  expect(screen.getByRole('combobox', { name: 'Search all constructions' })).toHaveProperty(
+    'value',
+    'verbal sentence',
+  );
+  expect(option('جملة فعلية')).toBeTruthy();
+});
+
+it('shows but does not offer to edit a role supplied by the selected alternative', () => {
+  const alt = addAlternativeOps(makeView(doc), subject.id, newId, { roleOnly: 'role/fail' });
+  if (!alt) throw new Error('Expected a role alternative');
+  useDoc.getState().apply(alt.op);
+  useDoc.getState().pick(alt.choiceId, alt.alternativeId);
+  open();
+  fireEvent.click(button('Review member roles'));
+  const row = screen.getByText('Set by this alternative').closest('li');
+  expect(row?.textContent).toMatch(/زيد\s*فاعل/);
+  expect(row?.querySelector('button')).toBeNull();
+  expect(button(/ذهب\s*No role/)).toBeTruthy();
+});
+
+it.each(['clear', 'change'])(
+  'keeps the member picker open if a stale edge prevents a role %s',
+  (edit) => {
+    useDoc.getState().apply(setRoleOp(makeView(doc), subject.id, 'role/fail'));
+    const view = currentView();
+    if (!view) throw new Error('Expected a view');
+    const menu = {
+      kind: 'groupLabel',
+      id: sentence,
+      step: 'construction',
+      query: '',
+      review: { memberId: subject.id, query: '' },
+    } as const;
+    useUi.getState().openPopover(menu);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <GroupPopover view={view} popover={menu} />
+      </QueryClientProvider>,
+    );
+    const replacement = newDoc('كتب');
+    loadDoc(null, replacement);
+    fireEvent.click(edit === 'clear' ? button('Clear this role') : option('مبتدأ'));
+    expect(useUi.getState().refusal).toBeTruthy();
+    expect(useUi.getState().popover).toEqual(menu);
+    expect(useDoc.getState().doc).toBe(replacement);
+    expect(useDoc.getState().past).toHaveLength(0);
+  },
+);

@@ -89,6 +89,16 @@ describe('SearchMenu (search first)', () => {
     expect(onPick).toHaveBeenLastCalledWith('fail');
   });
 
+  it('does not pick twice when a digit or Enter is held down', () => {
+    const onPick = vi.fn();
+    render(<Harness onPick={onPick} />);
+    key('1', 'Digit1');
+    expect(key('1', 'Digit1', { repeat: true })).toBe(false);
+    key('Enter');
+    expect(key('Enter', 'Enter', { repeat: true })).toBe(false);
+    expect(onPick.mock.calls).toEqual([['fail'], ['fail']]);
+  });
+
   it('Backspace in an empty field steps back', () => {
     const onBack = vi.fn();
     render(<Harness onPick={() => {}} onBack={onBack} />);
@@ -281,6 +291,25 @@ describe('SearchMenu input and focus', () => {
     field().focus();
     rerender(menu('next'));
     expect(document.activeElement).toBe(field());
+  });
+
+  it('reserves Undo for text edits until a new word takes focus', () => {
+    const onUndo = vi.fn(() => true);
+    const menu = (word: string) => <SearchMenu {...props} focusKey={word} onUndo={onUndo} />;
+    const { rerender } = render(menu('first'));
+    const undo = () => key('z', 'KeyZ', { ctrlKey: true });
+    expect(undo()).toBe(false);
+    expect(onUndo).toHaveBeenCalledOnce();
+    type('abc');
+    type('');
+    expect(undo()).toBe(true);
+    expect(onUndo).toHaveBeenCalledOnce();
+    rerender(menu('second'));
+    expect(key('z', 'KeyZ', { metaKey: true })).toBe(false);
+    expect(onUndo).toHaveBeenCalledTimes(2);
+    onUndo.mockReturnValue(false);
+    expect(undo()).toBe(true);
+    expect(onUndo).toHaveBeenCalledTimes(3);
   });
 
   it('moves on pointer hover without stealing focus, skipping disabled options', () => {

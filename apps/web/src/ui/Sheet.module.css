@@ -172,6 +172,10 @@
 }
 
 /* A menu's own footer, pinned under its body in thumb reach (the ṣarf pass's Skip and Next ›). */
+.contentFooter:empty {
+  display: none;
+}
+
 .contentFooter {
   display: flex;
   flex: none;

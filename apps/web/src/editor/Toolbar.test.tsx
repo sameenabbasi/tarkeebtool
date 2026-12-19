@@ -1,8 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { examples } from '../app/examples.ts';
 import { MEDIA } from '../ui/breakpoints.ts';
 import { ActionBar } from './ActionBar.tsx';
+import { passOn, resetPass, togglePass } from './sarf/passRuntime.ts';
+import { loadDoc, useDoc, useUi } from './store.ts';
 import { Toolbar, type ToolbarProps } from './Toolbar.tsx';
 
 vi.mock('../library/books.ts', () => ({ useBooks: () => ({}) }));
@@ -19,14 +22,12 @@ const tools = () => ({
 
 const toolbar = (): ToolbarProps => ({
   ...tools(),
-  place: { label: 'Qisas 1.4', line: 'Sentence 2 of 17' },
+  place: { label: 'Qisas 1.4', line: 'Sentence 2 of 17', index: 2, size: 17 },
   book: { slug: 'qisas', position: 2 },
   prevHref: '/books/qisas/1',
   nextHref: '/books/qisas/3',
   complete: false,
-  selectedType: null,
-  onType: vi.fn(),
-  roleOpen: false,
+  hasSelectedWord: false,
   onRole: vi.fn(),
   notesOpen: false,
   notesEnabled: false,
@@ -41,20 +42,28 @@ const toolbar = (): ToolbarProps => ({
 const button = (name: string) => screen.getByRole('button', { name });
 const pressed = (name: string) => button(name).getAttribute('aria-pressed');
 
+function reduceMotion() {
+  vi.stubGlobal('matchMedia', (query: string) =>
+    Object.assign(new EventTarget(), { matches: query === MEDIA.reducedMotion }),
+  );
+}
+
 function Path() {
   return <output>{useLocation().pathname}</output>;
 }
 
 afterEach(() => {
+  resetPass();
+  useDoc.setState(useDoc.getInitialState());
+  useUi.getState().reset();
   vi.unstubAllGlobals();
 });
 
 describe('Toolbar', () => {
-  it('offers one-shot tools and shows both a waiting tool and a marked relation source', () => {
+  it('keeps Split and Group beside the history controls and marks a waiting tool', () => {
     const props = toolbar();
     const { rerender } = render(<Toolbar {...props} />, { wrapper: MemoryRouter });
-    expect(pressed('Select')).toBe('true');
-    expect(pressed('Relate')).toBe('false');
+    expect(pressed('Split')).toBe('false');
     expect(button('Split').getAttribute('aria-keyshortcuts')).toBe('S');
     expect(button('Group').title).toBe('Group (v … g)');
     expect(button('Group').hasAttribute('aria-keyshortcuts')).toBe(false);
@@ -62,47 +71,120 @@ describe('Toolbar', () => {
     expect(props.onTool).toHaveBeenCalledWith('split');
     rerender(<Toolbar {...props} tool="split" />);
     expect(pressed('Split')).toBe('true');
-    expect(pressed('Select')).toBe('false');
-    rerender(<Toolbar {...props} relating />);
-    expect(pressed('Relate')).toBe('true');
+    expect(button('More actions').hasAttribute('data-active-tool')).toBe(false);
     fireEvent.click(button('Undo'));
     fireEvent.click(button('Redo'));
     expect(props.onUndo).toHaveBeenCalledOnce();
     expect(props.onRedo).not.toHaveBeenCalled();
   });
 
-  it('enables labelling on selection, but Notes only once the word has a type', () => {
+  it('replaces a diagram menu with More and returns focus on Escape or a second click', () => {
+    render(<Toolbar {...toolbar()} />, { wrapper: MemoryRouter });
+    useUi.getState().openPopover({ kind: 'preset' });
+    const more = button('More actions');
+    fireEvent.click(more);
+    expect(useUi.getState().popover).toBeNull();
+    const panel = screen.getByRole('dialog', { name: 'More actions' });
+    expect(document.activeElement).toBe(button('Relate'));
+    expect(screen.getByRole('link', { name: 'Vocab banks' }).getAttribute('href')).toBe(
+      '/vocab/isms',
+    );
+    fireEvent.keyDown(panel, { key: 'Escape' });
+    expect(panel.hasAttribute('inert')).toBe(true);
+    expect(document.activeElement).toBe(more);
+    fireEvent.click(more);
+    fireEvent.pointerDown(more);
+    expect(more.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(more);
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(more);
+  });
+
+  it('marks an active tool or relation source in More and lets the learner cancel it', () => {
+    reduceMotion();
     const props = toolbar();
     const { rerender } = render(<Toolbar {...props} />, { wrapper: MemoryRouter });
-    for (const name of ['اسم', 'فعل', 'حرف', 'Role', 'Notes', 'Inspector']) {
-      expect(button(name).hasAttribute('disabled')).toBe(true);
+    const more = button('More actions');
+    fireEvent.click(more);
+    expect(screen.queryByRole('button', { name: 'Cancel tool' })).toBeNull();
+    expect(pressed('Relate')).toBe('false');
+    expect(button('Add an implied word').getAttribute('aria-keyshortcuts')).toBe('O');
+    fireEvent.click(button('Erase'));
+    expect(props.onTool).toHaveBeenCalledWith('erase');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    rerender(<Toolbar {...props} tool="erase" />);
+    expect(more.hasAttribute('data-active-tool')).toBe(true);
+    fireEvent.click(more);
+    expect(pressed('Erase')).toBe('true');
+    fireEvent.click(button('Relate'));
+    expect(props.onTool).toHaveBeenLastCalledWith('relate');
+    rerender(<Toolbar {...props} relating />);
+    expect(more.hasAttribute('data-active-tool')).toBe(true);
+    fireEvent.click(more);
+    expect(pressed('Relate')).toBe('true');
+    fireEvent.click(button('Cancel tool'));
+    expect(props.onTool).toHaveBeenLastCalledWith('select');
+    expect(document.activeElement).toBe(more);
+    rerender(<Toolbar {...props} />);
+    expect(more.hasAttribute('data-active-tool')).toBe(false);
+  });
+
+  it('offers Edit role for the selected word, but Notes only once it has a type', () => {
+    reduceMotion();
+    const props = toolbar();
+    const { rerender } = render(<Toolbar {...props} />, { wrapper: MemoryRouter });
+    const more = button('More actions');
+    fireEvent.click(more);
+    for (const name of ['Edit role', 'Notes', 'Inspector']) {
+      expect(screen.queryByRole('button', { name })).toBeNull();
     }
-    rerender(<Toolbar {...props} selectedType={undefined} inspectorEnabled />);
-    expect(button('Notes').title).toBe('Give the part a type first');
-    fireEvent.click(button('Notes'));
-    expect(props.onNotes).not.toHaveBeenCalled();
-    fireEvent.click(button('فعل'));
-    expect(props.onType).toHaveBeenCalledWith('fiil');
-    rerender(<Toolbar {...props} selectedType="fiil" notesEnabled inspectorEnabled formsOn />);
-    expect(pressed('فعل')).toBe('true');
-    expect(pressed('اسم')).toBe('false');
-    expect(pressed('Word forms')).toBe('true');
-    fireEvent.click(button('Role'));
-    fireEvent.click(button('Inspector'));
-    fireEvent.click(button('Notes'));
-    fireEvent.click(button('Word forms'));
+    rerender(<Toolbar {...props} hasSelectedWord inspectorEnabled />);
+    expect(screen.queryByRole('button', { name: 'Notes' })).toBeNull();
+    expect(pressed('Inspector')).toBe('false');
+    fireEvent.click(button('Edit role'));
     expect(props.onRole).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(more);
+    rerender(<Toolbar {...props} hasSelectedWord inspectorEnabled notesEnabled />);
+    fireEvent.click(more);
+    expect(pressed('Notes')).toBe('false');
+    fireEvent.click(button('Inspector'));
     expect(props.onInspector).toHaveBeenCalledOnce();
+    rerender(<Toolbar {...props} hasSelectedWord inspectorEnabled inspectorOpen notesEnabled />);
+    fireEvent.click(more);
+    expect(pressed('Inspector')).toBe('true');
+    fireEvent.click(button('Notes'));
     expect(props.onNotes).toHaveBeenCalledOnce();
-    expect(props.onForms).toHaveBeenCalledOnce();
-    expect(screen.getByRole('link', { name: 'Vocab' }).getAttribute('href')).toBe('/vocab/isms');
+    rerender(<Toolbar {...props} hasSelectedWord inspectorEnabled notesEnabled notesOpen />);
+    fireEvent.click(more);
+    expect(pressed('Notes')).toBe('true');
+  });
+
+  it('keeps Word forms running when reopening More until toggled off', () => {
+    reduceMotion();
+    if (!examples.ex01) throw new Error('Missing example 1');
+    loadDoc(null, examples.ex01);
+    const props = { ...toolbar(), onForms: togglePass };
+    const { rerender } = render(<Toolbar {...props} />, { wrapper: MemoryRouter });
+    const more = button('More actions');
+    fireEvent.click(more);
+    expect(pressed('Word forms')).toBe('false');
+    fireEvent.click(button('Word forms'));
+    expect(passOn()).toBe(true);
+    rerender(<Toolbar {...props} formsOn />);
+    expect(more.hasAttribute('data-active-tool')).toBe(true);
+    fireEvent.click(more);
+    expect(passOn()).toBe(true);
+    expect(pressed('Word forms')).toBe('true');
+    fireEvent.click(button('Word forms'));
+    expect(passOn()).toBe(false);
   });
 
   it('keeps the title in previews without offering Contents or sentence navigation', () => {
     render(<Toolbar {...toolbar()} book={null} prevHref={null} nextHref={null} />, {
       wrapper: MemoryRouter,
     });
-    expect(screen.getByText('Sentence 2 of 17')).toBeTruthy();
+    expect(screen.getByText('Qisas 1.4')).toBeTruthy();
+    expect(screen.getByText('2/17')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Contents/ })).toBeNull();
     expect(button('Next sentence').hasAttribute('disabled')).toBe(true);
     expect(button('Previous sentence').hasAttribute('disabled')).toBe(true);
@@ -120,9 +202,7 @@ describe('Toolbar', () => {
   });
 
   it('follows plain sentence clicks but leaves modified clicks to the browser', async () => {
-    vi.stubGlobal('matchMedia', (query: string) =>
-      Object.assign(new EventTarget(), { matches: query === MEDIA.reducedMotion }),
-    );
+    reduceMotion();
     render(
       <MemoryRouter initialEntries={['/books/qisas/2']}>
         <Toolbar {...toolbar()} complete />

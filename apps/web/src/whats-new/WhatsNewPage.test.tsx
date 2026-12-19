@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
+import { rememberSentence } from '../app/lastSentence.ts';
 import type { Deploy } from './deploys.ts';
 import { markSeen, seenId } from './seen.ts';
 import { WhatsNewPage } from './WhatsNewPage.tsx';
@@ -49,6 +50,15 @@ it('keeps the New pill for this visit, not the next, and isolates Arabic runs in
   unmount();
   open();
   expect(screen.queryByText('New')).toBeNull();
+});
+
+it('names the book beside the link back to the last sentence', () => {
+  const href = '/books/reader/3';
+  rememberSentence({ href, position: 3, bookTitle: 'القراءة' });
+  open();
+  const header = within(screen.getByRole('banner'));
+  expect(header.getByRole('link', { name: 'Back to sentence 3' }).getAttribute('href')).toBe(href);
+  expect(header.getByText('القراءة').dir).toBe('auto');
 });
 
 it('does not overwrite the last visit when no updates are listed', () => {

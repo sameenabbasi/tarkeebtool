@@ -238,23 +238,19 @@ test('the keyboard: the sheet and the focused field above it, the action bar awa
   await expect(sheet).toHaveCount(0);
   await expect(actionBar(p)).not.toHaveAttribute('data-hidden');
 
-  // In the label sheet, turn on Ask both to reach the role step's search.
+  // Pick a basic type to reach the combined label search.
   await open(p, '/preview/split');
   await tile(p, 'ذَهَبْ').tap();
   await p
-    .getByRole('dialog', { name: 'Choose the label of ذَهَبْ' })
-    .getByRole('switch', { name: 'Ask both' })
-    .tap();
-  await p
     .getByRole('dialog', { name: 'Choose the type of ذَهَبْ' })
-    .getByRole('button', { name: 'فعل verb' })
+    .getByRole('button', { name: 'فعل' })
     .tap();
-  const roleStep = p
+  const label = p
     .locator('[data-sheet-content]:not([inert])')
-    .and(p.getByRole('dialog', { name: 'Choose the role of ذَهَبْ' }));
-  await expect(roleStep).toBeVisible();
+    .and(p.getByRole('dialog', { name: 'Choose the label of ذَهَبْ' }));
+  await expect(label).toBeVisible();
   await settle(p);
-  const search = roleStep.getByRole('combobox');
+  const search = label.getByRole('combobox');
   await search.tap();
   await p.evaluate((px) => (window as unknown as KeyboardWindow).__keyboard(px), kb);
   await p.waitForTimeout(100);

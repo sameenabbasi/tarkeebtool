@@ -44,7 +44,7 @@ async function menuOnScreen(p: Page) {
   const host = p.getByTestId('diagram-host');
   const word = host.locator('button[data-part-id]').filter({ hasText: /^مِنَ$/ });
   await word.tap();
-  const menu = p.getByRole('dialog', { name: 'Choose the label of مِنَ' }).last();
+  const menu = p.getByRole('dialog', { name: 'Choose the type of مِنَ' }).last();
   await expect(menu).toBeVisible();
   await p.waitForTimeout(450);
   const vp = p.viewportSize() ?? { width: 0, height: 0 };

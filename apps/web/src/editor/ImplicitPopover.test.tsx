@@ -4,8 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ImplicitPopover } from './ImplicitPopover.tsx';
 import { currentView, loadDoc, useUi } from './store.ts';
 
-function open(state?: 'enter' | 'exit') {
-  const doc = core.newDoc('قام زيد');
+function open(state?: 'enter' | 'exit', doc = core.newDoc('قام زيد')) {
   loadDoc(null, doc);
   const view = core.makeView(doc);
   const part = core.partsInOrder(view)[0] as core.Part;
@@ -52,6 +51,25 @@ describe('ImplicitPopover', () => {
     expect(addedWord()).toMatchObject({ implicitKind: 'mahdhuf', text: 'كائن' });
   });
 
+  it('updates the placement and selects the implied word inserted before the anchor', () => {
+    const input = open();
+    const before = screen.getByRole('button', { name: 'Before', pressed: false });
+    const after = screen.getByRole('button', { name: 'After', pressed: true });
+    fireEvent.click(before);
+    expect(screen.getByRole('dialog', { name: 'Add an implicit word before قام' })).toBeTruthy();
+    expect(before.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(after);
+    expect(screen.getByRole('dialog', { name: 'Add an implicit word after قام' })).toBeTruthy();
+    fireEvent.click(before);
+    fireEvent.change(input, { target: { value: 'كائن' } });
+    fireEvent.click(screen.getByRole('option', { name: '(كائن) محذوف' }));
+    const parts = core.partsInOrder(currentView() as core.View);
+    expect(parts.map((p) => p.text)).toEqual(['(كائن)', 'قام', 'زيد']);
+    expect(parts[0]?.node).toMatchObject({ kind: 'implicit', anchor: { side: 'before' } });
+    expect(useUi.getState().selected).toBe(parts[0]?.id);
+    expect(useUi.getState().popover).toBeNull();
+  });
+
   it('allows an estimated word without supplying its text or class', () => {
     open();
     fireEvent.click(screen.getByRole('option', { name: 'مقدر' }));
@@ -59,6 +77,16 @@ describe('ImplicitPopover', () => {
     expect(added).toMatchObject({ implicitKind: 'muqaddar' });
     expect(added).not.toHaveProperty('text');
     expect(added).not.toHaveProperty('wordClass');
+  });
+
+  it('keeps the menu open when the selected omission has no written anchor to share', () => {
+    const doc = core.newDoc('…');
+    doc.nodes.ghost = { id: 'ghost', kind: 'implicit', implicitKind: 'mahdhuf' };
+    doc.roots.push('ghost');
+    open('enter', doc);
+    fireEvent.click(screen.getByRole('option', { name: 'مقدر' }));
+    expect(useUi.getState().popover).toEqual({ kind: 'implicit', id: 'ghost' });
+    expect(core.partsInOrder(currentView() as core.View).map((p) => p.id)).toEqual(['ghost']);
   });
 
   it('retains identifiable choices even if the registry lacks kind labels', () => {

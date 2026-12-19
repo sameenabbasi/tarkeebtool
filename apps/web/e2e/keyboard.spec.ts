@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import { editorActions, editorMore } from './editor-more.ts';
 
 /**
  * The keyboard rules on every screen (labelling flow v2, carried past the editor): search first,
@@ -142,7 +143,7 @@ test.describe('with a learner of its own', () => {
     await tabTo(p, gear);
     await p.keyboard.press('Enter');
     const settings = p.getByRole('dialog', { name: 'Settings' });
-    await expect(settings.getByRole('switch')).toBeFocused();
+    await expect(settings.getByRole('switch', { name: 'Suggestions' })).toBeFocused();
     for (let i = 0; i < 4; i++) await p.keyboard.press('Tab');
     expect(await settings.evaluate((el) => el.contains(document.activeElement))).toBe(true);
     await p.keyboard.press('Escape');
@@ -182,11 +183,13 @@ test.describe('with a learner of its own', () => {
     await p.keyboard.press('/');
     await expect(search).toBeFocused();
 
-    // ---- Back to the sentence, then the toolbar's Vocab link.
+    // ---- Back to the sentence, then More → Vocab banks.
     await tabTo(p, p.getByRole('link', { name: /^Back to/ }), true);
     await p.keyboard.press('Enter');
     await expect(p).toHaveURL(/\/books\/qisas\/2$/);
-    await tabTo(p, p.getByRole('link', { name: 'Vocab', exact: true }));
+    await tabTo(p, editorMore(p));
+    await p.keyboard.press('Enter');
+    await tabTo(p, editorActions(p).getByRole('link', { name: 'Vocab banks', exact: true }));
     await p.keyboard.press('Enter');
     await expect(p).toHaveURL(/\/vocab\/isms$/);
 
@@ -233,14 +236,18 @@ test('menus and cards give focus back to their opener; none lets a key through',
   await p.keyboard.press('w');
   await expect(tile('قَرَأَ')).toBeFocused();
 
-  // Role ▾ in the toolbar: its menu opens search first; Esc gives focus back to Role ▾.
-  const role = p.getByRole('button', { name: 'Role', exact: true });
-  await tabTo(p, role, true);
+  // More → Edit role: the picker opens on search; Escape gives focus back to More.
+  const more = editorMore(p);
+  const actions = editorActions(p);
+  await tabTo(p, more, true);
   await p.keyboard.press('Enter');
-  const menu = p.locator('[role="dialog"]:not([inert])');
+  await expect(actions.getByRole('button', { name: 'Relate', exact: true })).toBeFocused();
+  await tabTo(p, actions.getByRole('button', { name: 'Edit role', exact: true }));
+  await p.keyboard.press('Enter');
+  const menu = p.getByRole('dialog', { name: /^Choose the role of/ });
   await expect(menu.getByRole('combobox')).toBeFocused();
   await p.keyboard.press('Escape');
-  await expect(role).toBeFocused();
+  await expect(more).toBeFocused();
 
   // The inspector (i on the cursor): Esc in it closes it; focus goes back to the cursor.
   await p.keyboard.press('Shift+Tab'); // off the toolbar…
@@ -259,15 +266,16 @@ test('menus and cards give focus back to their opener; none lets a key through',
   await expect(inspector).toHaveCount(0);
   await expect(host.locator(`[data-nav="${cursorKey}"]`)).toBeFocused();
 
-  // The inspector from its toolbar button: × gives focus back to the button.
-  const inspectorButton = p.getByRole('button', { name: 'Inspector', exact: true });
-  await tabTo(p, inspectorButton, true);
+  // More → Inspector: × also gives focus back to More.
+  await tabTo(p, more, true);
+  await p.keyboard.press('Enter');
+  await tabTo(p, actions.getByRole('button', { name: 'Inspector', exact: true }));
   await p.keyboard.press('Enter');
   await expect(inspector).toBeVisible();
   await tabTo(p, inspector.getByRole('button', { name: 'Close the inspector' }));
   await p.keyboard.press('Enter');
   await expect(inspector).toHaveCount(0);
-  await expect(inspectorButton).toBeFocused();
+  await expect(more).toBeFocused();
 
   // Export ▾: focus on its first item; h does nothing; Tab or Esc close it and give focus back.
   const exportButton = p.getByRole('button', { name: 'Export' });

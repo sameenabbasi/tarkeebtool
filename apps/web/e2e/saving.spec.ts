@@ -1,36 +1,29 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
+import { chooseEditorAction } from './editor-more.ts';
+import { labelRole as label, wordQuestion } from './word-labels.ts';
 
 // The real editor route, saving to the e2e test database (see playwright.config.ts).
 const host = (p: Page) => p.getByTestId('diagram-host');
 /** Form fields are labelled "English name + Arabic name"; match the English start. */
-const field = (p: Page, name: string) =>
+const field = (p: Locator, name: string) =>
   p.getByRole('textbox', { name: new RegExp(`^${name.replace(/[/]/g, '\\/')}( |$)`) });
 const tile = (p: Page, t: string) =>
   host(p)
     .locator('button[data-part-id]')
     .filter({ hasText: new RegExp(`^${t}$`) });
-const TYPE = { اسم: 'اسم noun', فعل: 'فعل verb', حرف: 'حرف particle' } as const;
-
-async function label(p: Page, word: string, type: keyof typeof TYPE, role: string) {
-  await p
-    .getByRole('dialog', { name: `Choose the type of ${word}`, exact: true })
-    .getByRole('button', { name: TYPE[type], exact: true })
-    .click();
-  await p
-    .getByRole('dialog', { name: `Choose the role of ${word}`, exact: true })
-    .getByRole('option', { name: role, exact: true })
-    .click();
-}
-
-async function saveNote(p: Page, word: string, fields: Record<string, string>) {
+async function saveNote(p: Page, word: string, fields: Record<string, string>, prefilled?: string) {
+  const card = p.getByRole('region', { name: `Notes for ${word}` });
   await tile(p, word).click();
-  await p.getByRole('button', { name: 'Notes' }).click();
+  await chooseEditorAction(p, 'Notes');
+  await expect(card).toBeVisible();
+  if (prefilled) await expect(field(card, prefilled)).toHaveValue(word);
   for (const [name, value] of Object.entries(fields)) {
-    await field(p, name).fill(value);
+    await field(card, name).fill(value);
   }
-  await p.getByRole('button', { name: 'Save to vocab bank' }).click();
-  await expect(p.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
-  await p.getByRole('button', { name: 'Notes' }).click();
+  await card.getByRole('button', { name: 'Save to vocab bank' }).click();
+  await expect(card.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible();
+  await chooseEditorAction(p, 'Notes');
+  await expect(card).toHaveCount(0);
 }
 
 test('edits are saved, notes reach all three banks, and Remove can be undone', async ({
@@ -39,9 +32,8 @@ test('edits are saved, notes reach all three banks, and Remove can be undone', a
   await p.goto('/books/practice-sentences/1');
   await expect(p.getByText('Not started')).toBeVisible();
 
-  // Ask both records a type and a role for each word we want to save to a bank.
+  // Give each word we want to save to a bank a type and a role.
   await tile(p, 'ذَهَبْتُ').click();
-  await p.getByRole('switch', { name: 'Ask both' }).click();
   await label(p, 'ذَهَبْتُ', 'فعل', 'فعل');
   await tile(p, 'إِلَى').click();
   await label(p, 'إِلَى', 'حرف', 'حرف جر');
@@ -72,12 +64,8 @@ test('edits are saved, notes reach all three banks, and Remove can be undone', a
   await expect(p.getByText('3 of 5 parts labelled')).toBeVisible();
   await expect(p.getByRole('button', { name: 'Redo' })).toBeDisabled();
 
-  // Notes start with only the word, as written; one entry per bank.
-  await tile(p, 'المَسْجِدِ').click();
-  await p.getByRole('button', { name: 'Notes' }).click();
-  await expect(field(p, 'Singular')).toHaveValue('المَسْجِدِ');
-  await p.getByRole('button', { name: 'Notes' }).click();
-  await saveNote(p, 'المَسْجِدِ', { Singular: 'مَسْجِد', English: 'mosque' });
+  // Notes start with the word as written; save one entry per bank.
+  await saveNote(p, 'المَسْجِدِ', { Singular: 'مَسْجِد', English: 'mosque' }, 'Singular');
   await saveNote(p, 'ذَهَبْتُ', { Past: 'ذَهَبَ', 'Present / future': 'يَذْهَبُ', English: 'to go' });
   await saveNote(p, 'إِلَى', { Meaning: 'to, towards' });
 
@@ -136,7 +124,7 @@ test('a delayed edit survives reopening the sentence and cannot follow an accoun
   await p.goto('/books/practice-sentences/1');
   const word = tile(p, 'ذَهَبْتُ');
   await word.click();
-  await p.getByRole('option', { name: 'فعل, word type', exact: true }).click();
+  await wordQuestion(p, 'type', 'ذَهَبْتُ').getByRole('button', { name: 'فعل', exact: true }).click();
   await p.keyboard.press('Escape');
   await expect.poll(() => committed).toBe(true);
   await p.keyboard.press('Control+z');
@@ -161,6 +149,45 @@ test('a delayed edit survives reopening the sentence and cannot follow an accoun
   expect((await stale).status()).toBe(409);
   await expect(p.getByRole('alert')).toContainText('Account changed');
   expect(await (await p.request.get(path)).json()).toMatchObject({ doc: null, lastSeq: 0 });
+});
+
+test('a failed save is separate from Complete and can be retried without losing the edit', async ({
+  page: p,
+}) => {
+  const signup = await p.request.post('/api/auth/signup', {
+    data: { username: `retry_${Date.now().toString(36)}`, password: 'another test learner' },
+  });
+  expect(signup.status()).toBe(201);
+  const { sentence } = await (await p.request.get('/api/books/spec-examples/sentences/1')).json();
+  let firstSave = true;
+  await p.route(`**/api/analyses/${sentence.id}`, async (route) => {
+    if (route.request().method() !== 'PUT' || !firstSave) return route.continue();
+    firstSave = false;
+    await route.fulfill({ status: 503, json: { message: 'Temporarily unavailable' } });
+  });
+  await p.goto('/books/spec-examples/1');
+  const card = p.getByRole('region', { name: 'Sentence analysis' });
+  await expect(card.getByText('Complete', { exact: true })).toBeVisible();
+  const word = 'كِتَابَ';
+  await tile(p, word).click();
+  await tile(p, word).click();
+  await wordQuestion(p, 'label', word)
+    .getByRole('option', { name: 'اسم جنس, word type', exact: true })
+    .click();
+  await p.keyboard.press('Escape');
+
+  const alert = card.getByRole('alert');
+  await expect(alert).toHaveText('Not saved: Temporarily unavailable');
+  await expect(alert).toHaveCSS('background-color', 'rgb(255, 235, 219)');
+  await expect(alert.locator('svg')).toBeVisible();
+  await expect(card.getByText('Complete', { exact: true })).toBeVisible();
+  const retry = card.getByRole('button', { name: 'Retry save' });
+  await retry.press('Enter');
+  await expect(alert).toHaveCount(0);
+  await expect(card.getByRole('heading', { level: 1 })).toBeFocused();
+  await expect(card.getByText('Saved', { exact: true })).toBeVisible();
+  await p.reload();
+  await expect(tile(p, word)).toHaveAccessibleName(`${word}, اسم جنس, مضاف`);
 });
 
 test('the seeded spec examples open complete, with their readings', async ({ page: p }) => {

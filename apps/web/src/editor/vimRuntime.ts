@@ -4,19 +4,21 @@ import {
   groupOp,
   type Id,
   newId,
+  nextUnlabelled,
   partOf,
   surfaceText,
   type View,
   type WordType,
 } from '@tarkeeb/core';
+import { flushSync } from 'react-dom';
 import { ADVANCE_PAUSE, DUR, prefersReducedMotion } from '../ui/motion.ts';
 import { isField, modalUp } from '../ui/roving.ts';
 import { canInspect } from './Inspector.tsx';
 import { hintChar, type KeyId, type KeyLike, matchKey } from './keymap.ts';
-import { SENTENCE_NEXT } from './label/labelFlow.ts';
-import { announce, dispatch, flushAdvance, useFlow } from './label/runtime.ts';
+import { announce, dispatch, flushAdvance, undoLastLabel, useFlow } from './label/runtime.ts';
 import { bankOf } from './NotesCard.tsx';
 import {
+  groupPickStart,
   hintStep,
   hintsFor,
   type Motion,
@@ -60,6 +62,7 @@ let graph: NavGraph | null = null;
 /** The diagram publishes its node graph after every layout. */
 export const setNavGraph = (g: NavGraph | null) => {
   graph = g;
+  if (!g) groupReturn = null;
 };
 export const navGraph = () => graph;
 
@@ -168,10 +171,9 @@ function closeMenus() {
 }
 
 /**
- * A phone's sheet was dragged down or the phone's Back pressed: the menu closes as Esc closes it,
- * and an advance waiting to open the next one stops (the learner put the sheet away).
+ * Put away the diagram's menu and any delayed advance. A replacement panel takes focus itself.
  */
-export function dismissMenus() {
+export function dismissMenus(restoreFocus = true) {
   // The ṣarf pass's sheet is the same sheet: it goes too (docs/HANDOFF-sarf.md §2a).
   endPass();
   cancelGroupAdvance();
@@ -179,7 +181,8 @@ export function dismissMenus() {
   const relating = useUi.getState().popover?.kind === 'relation';
   closeMenus();
   if (relating) useUi.getState().endTool();
-  focusHome();
+  if (restoreFocus) focusHome();
+  else opener = null;
 }
 
 /**
@@ -236,6 +239,7 @@ export function cancelMode() {
 // ---------------------------------------------------------------- the groups' auto-advance
 
 let groupTimer: number | undefined;
+let groupReturn: { sentence: Id; group: Id } | null = null;
 export const groupAdvancing = () => groupTimer !== undefined;
 export function cancelGroupAdvance() {
   window.clearTimeout(groupTimer);
@@ -299,8 +303,8 @@ export function groupLabelled(id: Id) {
     }
     const sentence = sentenceTodo(graph, v, id);
     if (sentence && !menuOpen()) {
+      groupReturn = { sentence, group: id };
       moveCursor(sentence);
-      announce(SENTENCE_NEXT);
     }
   }, ms);
 }
@@ -378,7 +382,7 @@ function relateTo(target: string) {
   if (!ui.pending || !isNodeKey(target)) return;
   if (ui.pending === target) return;
   ui.select(target);
-  ui.openPopover({ kind: 'relation', from: ui.pending, to: target });
+  ui.openPopover({ kind: 'relation', from: ui.pending, to: target, query: '' });
 }
 
 /** Shift- or Ctrl-click: the node joins (or leaves) the selection. With nothing selected yet, the
@@ -463,6 +467,7 @@ export function activate(key: string, mods: { add?: boolean; key?: boolean } = {
     case 'group':
       ui.select(key);
       ui.togglePick(key);
+      nodeEl(key)?.focus({ preventScroll: true });
       return;
     case 'relate':
       ui.select(key);
@@ -482,7 +487,7 @@ export function activate(key: string, mods: { add?: boolean; key?: boolean } = {
  * The toolbar's tools are one-shot verbs: on the cursor (or the selection) they act at once and
  * Select stays on; with nothing to act on they wait for one click, then spring back.
  */
-export function toolbarTool(t: Tool) {
+export function toolbarTool(t: Tool, reframe = false) {
   const ui = useUi.getState();
   const cursor = ui.selected;
   cancelGroupAdvance();
@@ -515,6 +520,12 @@ export function toolbarTool(t: Tool) {
   }
   ui.setTool(t);
   dispatch({ type: 'TOOL', tool: t });
+  if (t === 'group' && reframe && graph) {
+    // The bracket we just labelled may have sent the cursor to the outer sentence. Bring the
+    // adjacent word row back for picking, without adding any word to the selection.
+    const from = groupReturn && groupReturn.sentence === cursor ? groupReturn.group : null;
+    moveCursor(groupPickStart(graph, cursor, from));
+  }
 }
 
 function setType(t: WordType) {
@@ -851,6 +862,26 @@ const ownsEnter = (t: EventTarget | null) =>
 export function onEditorKey(e: KeyboardEvent, ctx: KeyContext) {
   if (e.defaultPrevented || (modalOpen() && !inCardSheet(e.target))) return;
   const ui = useUi.getState();
+  const { advancing } = useFlow.getState();
+  // Until the next root picker appears, don't pick an unseen type or fire a diagram shortcut.
+  if (
+    advancing &&
+    ownsEnter(e.target) &&
+    !isField(e.target) &&
+    !e.isComposing &&
+    !e.altKey &&
+    !e.metaKey &&
+    !e.ctrlKey
+  ) {
+    if (e.key === 'Enter' || e.key.length === 1) {
+      const view = currentView();
+      if (view && nextUnlabelled(view, advancing)) {
+        e.preventDefault();
+        flushSync(flushAdvance);
+        return;
+      }
+    }
+  }
   if (ui.mode === 'hints') {
     onHintKey(e);
     return;
@@ -868,17 +899,7 @@ export function onEditorKey(e: KeyboardEvent, ctx: KeyContext) {
   if ((def.id === 'enter' || def.id === 'toggle') && !ownsEnter(e.target)) return;
   e.preventDefault();
   if (e.repeat && !def.repeat) return;
-  // Type-ahead: 1 2 3 or Enter during the parts' advance are for the part that opens next, so
-  // the advance finishes at once and the key acts there (every animation is interruptible).
-  if (TYPE_AHEAD.has(def.id) && flushAdvance()) {
-    const pop = useFlow.getState().popover;
-    if (def.id !== 'enter' && pop?.phase === 'enter') {
-      if (pop.step === 'type') dispatch({ type: 'PICK_TYPE', wordType: def.id as WordType });
-      // The label menu: a digit picks its nth option (a role first), as it does once open.
-      else if (pop.step === 'label') pickNthOption(TYPE_DIGIT[def.id as WordType]);
-    }
-    return;
-  }
+  if (useFlow.getState().advancing && def.id === 'undo' && undoLastLabel()) return;
   // The cursor is focus: after Esc cleared the selection, a key on a focused node takes it back.
   const focused =
     e.target instanceof Element ? e.target.closest('[data-nav]')?.getAttribute('data-nav') : null;
@@ -889,19 +910,6 @@ export function onEditorKey(e: KeyboardEvent, ctx: KeyContext) {
     if (useFlow.getState().advancing) dispatch({ type: 'CANCEL_ADVANCE' });
   }
   runKey(def.id, ctx);
-}
-
-const TYPE_AHEAD = new Set<KeyId>(['ism', 'fiil', 'harf', 'enter']);
-const TYPE_DIGIT: Record<WordType, number> = { ism: 1, fiil: 2, harf: 3 };
-
-/** Picks the nth option of the menu that just opened, once it is drawn (type-ahead). */
-function pickNthOption(n: number) {
-  requestAnimationFrame(() => {
-    const options = document.querySelectorAll<HTMLElement>(
-      '[role="dialog"]:not([inert]) [role="option"]:not([aria-disabled="true"])',
-    );
-    options[n - 1]?.click();
-  });
 }
 
 // Starting the ṣarf pass closes any open label menu (docs/HANDOFF-sarf.md §2c).

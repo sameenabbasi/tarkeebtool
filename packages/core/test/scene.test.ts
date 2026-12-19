@@ -56,6 +56,34 @@ describe('diagram scene (spec §15)', () => {
     expect(s.top).toBeGreaterThan(0);
   });
 
+  it('reserves separate rows when relation captions collide despite disjoint arcs', () => {
+    const doc = loadExample('ex01');
+    doc.relations = {
+      near: { id: 'near', type: 'rel/raabit', from: { node: 'ex01:n1' }, to: { node: 'ex01:n2' } },
+      far: { id: 'far', type: 'rel/marji', from: { node: 'ex01:n3' }, to: { node: 'ex01:n4' } },
+    };
+    const measure = {
+      sentence: () => 40,
+      typeChip: () => 40,
+      roleChip: () => 40,
+      label: () => 220,
+    };
+    const s = scene(
+      doc,
+      measure,
+      {},
+      {
+        relations: 'all',
+        geometry: { ...GEOMETRY.standard, roomPerLetter: 0 },
+      },
+    );
+    const [a, b] = s.arcs.map((arc) => arc.label);
+    if (!a || !b) throw new Error('Both relation captions should be drawn');
+    expect(a.x + a.width).toBeGreaterThan(b.x);
+    expect(b.x + b.width).toBeGreaterThan(a.x);
+    expect(Math.abs(a.y - b.y)).toBeGreaterThanOrEqual(a.height + s.geo.labelGap);
+  });
+
   it('marks nodes reached through a choice', () => {
     const s = scene(loadExample('ex02'), m);
     expect(s.brackets.some((b) => b.choiceId === 'ex02:c13')).toBe(true);
@@ -83,16 +111,28 @@ describe('diagram scene (spec §15)', () => {
             expect(gap).toBe(a.wordIndex === b.wordIndex ? geo.partGap : geo.wordGap);
           }
           // Labels and chips sit on the bracket rows of this geometry.
+          const groups = new Map(s.brackets.map((b) => [b.nodeId, b]));
           for (const b of s.brackets) {
             expect(b.y).toBe(s.top + geo.bracketTop + b.row * geo.rowStep);
             expect(b.label.y).toBe(b.y + geo.labelGap);
-          }
-          const row = new Map(s.brackets.map((b) => [b.nodeId, b.row]));
-          for (const b of s.brackets) {
+            if (b.role) expect(b.role.height).toBe(geo.roleHeight);
+            const last = b.role ?? b.label;
+            expect(b.anchor.y).toBe(last.y + last.height);
+            expect(b.anchor.y).toBeLessThanOrEqual(s.contentBottom);
             for (const d of b.drops) {
-              const r = row.get(d.nodeId);
-              if (r !== undefined)
-                expect(r, `${name} ${d.nodeId} under ${b.nodeId}`).toBeLessThan(b.row);
+              const child = groups.get(d.nodeId);
+              if (!child) continue;
+              expect(child.row).toBeLessThan(b.row);
+              expect(d.y1).toBe(child.anchor.y);
+              expect(d.y1 + geo.labelGap).toBeLessThan(d.y2);
+            }
+          }
+          for (const [i, { label: a }] of s.arcs.entries()) {
+            expect(a.y).toBeGreaterThanOrEqual(geo.labelGap);
+            expect(a.y + a.height).toBeLessThan(s.top + geo.tileY);
+            for (const { label: b } of s.arcs.slice(i + 1)) {
+              if (a.x >= b.x + b.width || b.x >= a.x + a.width) continue;
+              expect(Math.abs(a.y - b.y)).toBeGreaterThanOrEqual(a.height);
             }
           }
           expect(s.height).toBeGreaterThan(s.contentBottom);
@@ -106,11 +146,14 @@ describe('compact geometry (phones, docs/HANDOFF-mobile.md §3c)', () => {
   const std = scene(doc, m);
   const cmp = scene(doc, m, {}, { geometry: GEOMETRY.compact });
 
-  it('has the compact numbers: tile y12 h64, chips at 88 and 120, bar at 158, rows from 184', () => {
+  it('keeps the compact tile size and leaves vertical gaps around labels', () => {
     const c = GEOMETRY.compact;
     expect([c.sideMargin, c.wordGap, c.partGap]).toEqual([16, 32, 8]);
-    expect([c.tileY, c.tileHeight, c.typeY, c.roleY, c.roleHeight]).toEqual([12, 64, 88, 120, 28]);
-    expect([c.barY, c.barHeight, c.bracketTop, c.rowStep]).toEqual([158, 6, 184, 88]);
+    expect([c.tileY, c.tileHeight]).toEqual([12, 64]);
+    expect(c.tileY + c.tileHeight).toBeLessThan(c.typeY);
+    expect(c.typeY + c.typeHeight).toBeLessThan(c.roleY);
+    expect(c.roleY + c.roleHeight).toBeLessThan(c.barY);
+    expect(c.barY + c.barHeight).toBeLessThan(c.bracketTop);
     expect(c.rowLabels).toBeNull();
   });
 

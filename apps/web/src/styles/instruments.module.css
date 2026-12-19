@@ -1,0 +1,76 @@
+/* Graphite outlines for page headers, editor controls and editor panels.
+   Case edges and the browse pages' body controls are independent. */
+.instruments {
+  --border-default: var(--structure-edge);
+  --focus-shadow: none;
+}
+
+.failure {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-sm);
+  border: var(--border-thin) solid var(--failure-text);
+  border-radius: var(--radius-control);
+  background: var(--failure-fill);
+  color: var(--failure-text);
+  font: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.failure svg {
+  flex: none;
+}
+
+/* Show brackets for the edit cursor, or the native focus cue for keyboard input.
+   Both are real outlines that survive forced colours; neither repaints the case edge. */
+.cursor:not(:focus-visible)::before,
+.cursor:not(:focus-visible)::after {
+  position: absolute;
+  inset-block: calc(-1 * var(--space-xs));
+  inline-size: var(--space-sm);
+  border-block: var(--border-tile) solid var(--ink);
+  content: "";
+  pointer-events: none;
+}
+
+.cursor:not(:focus-visible)::before {
+  inset-inline-start: calc(-1 * var(--space-xs));
+  border-inline-start: var(--border-tile) solid var(--ink);
+}
+
+.cursor:not(:focus-visible)::after {
+  inset-inline-end: calc(-1 * var(--space-xs));
+  border-inline-end: var(--border-tile) solid var(--ink);
+}
+
+.cursor:focus-visible {
+  outline-offset: var(--space-xs);
+}
+
+.pickMark,
+.sourceMark {
+  position: absolute;
+  z-index: 1;
+  inset-inline-end: var(--space-xs);
+  border: var(--border-thin) solid var(--ink);
+  border-radius: 50%;
+  background: var(--surface-paper);
+  color: var(--ink);
+  pointer-events: none;
+}
+
+.pickMark {
+  inset-block-start: calc(-1 * var(--space-sm));
+  display: grid;
+  place-items: center;
+  inline-size: var(--icon-sm);
+  block-size: var(--icon-sm);
+}
+
+.sourceMark {
+  inset-block-end: calc(-1 * var(--space-xs));
+  inline-size: var(--space-sm);
+  block-size: var(--space-sm);
+  border-width: var(--border-tile);
+}

@@ -226,27 +226,23 @@ describe('keymap', () => {
 describe('tapHint (the hint line on touch, mobile §4i)', () => {
   const base: TapHintState = {
     menu: null,
-    canSplit: false,
-    mode: 'normal',
     picking: false,
     picks: 0,
     tool: 'select',
     overview: false,
-    complete: false,
     nothingLabelled: false,
-    allLabelled: false,
-    cursor: 'none',
   };
   const say = (patch: Partial<TapHintState>) => tapHint({ ...base, ...patch });
 
-  it('speaks the menu that is up first', () => {
-    expect(say({ menu: 'label', canSplit: true })).toMatch(/role or its type .*split it/);
-    expect(say({ menu: 'label' })).toMatch(/role or its type, or Leave out/);
-    expect(say({ menu: 'type', canSplit: true })).toBe('Tap its type, or split it into parts.');
-    expect(say({ menu: 'type' })).toBe('Tap its type.');
-    expect(say({ menu: 'role', nothingLabelled: true })).toBe(
-      'Tap a role, or tap the search to type one.',
-    );
+  it('does not repeat the labels and controls in the word picker', () => {
+    expect(say({ menu: 'label' })).toBe('');
+    expect(say({ menu: 'type' })).toBe('');
+    expect(say({ menu: 'role', nothingLabelled: true })).toBe('');
+    expect(say({ menu: 'class' })).toBe('');
+    expect(say({ menu: 'review' })).toBe('');
+  });
+
+  it('offers guidance for the structure tool already in use', () => {
     expect(say({ menu: 'construction' })).toBe('Tap what the group is: the best fit is first.');
     expect(say({ menu: 'groupRole' })).toBe('Tap the group’s role.');
     expect(say({ menu: 'split' })).toBe('Tap the first letter of a part, then its last.');
@@ -256,7 +252,7 @@ describe('tapHint (the hint line on touch, mobile §4i)', () => {
   it('distinguishes choosing a target for a tool from choosing in its menu', () => {
     expect(say({ tool: 'relate' })).toContain('then the one it relates to');
     expect(say({ tool: 'relate', menu: 'relation' })).toContain('Tap the relation');
-    expect(say({ tool: 'implicit' })).toContain('add an implied word after it');
+    expect(say({ tool: 'implicit' })).toContain('add an implied word beside it');
     expect(say({ tool: 'implicit', menu: 'implicit' })).toContain('Tap the implied word');
   });
 
@@ -265,23 +261,16 @@ describe('tapHint (the hint line on touch, mobile §4i)', () => {
     expect(say({ picking: true, picks: 2 })).toBe('Tap Group them, or tap more words.');
   });
 
-  it('then the overview, completion and where the labelling stands', () => {
-    expect(say({ overview: true, complete: true })).toBe('Tap a word to zoom back to it.');
-    expect(say({ complete: true })).toBe('Complete ✓ Next › opens the next sentence.');
-    expect(say({ nothingLabelled: true })).toMatch(/^Tap a dashed word to label it\./);
-    expect(say({ cursor: 'sentence', allLabelled: true })).toBe(
-      'Grouping done? Tap the sentence’s label. More to group? Tap Group.',
-    );
-    expect(say({ allLabelled: true })).toBe(
-      'All parts labelled. Tap Group, then the words that go together.',
-    );
-    expect(say({})).toBe('Tap a word to label it; the next one comes up by itself.');
+  it('helps on an empty diagram or in overview without a persistent grouping prompt', () => {
+    expect(say({ overview: true })).toBe('Tap a word to zoom back to it.');
+    expect(say({ nothingLabelled: true })).toBe('Tap a dashed word to label it.');
+    expect(say({})).toBe('');
   });
 
   it('the ṣarf pass first while it runs, then once it is through (§2e)', () => {
     expect(say({ pass: 'on', menu: 'role' })).toBe('Tap its form, or Skip.');
-    expect(say({ pass: 'done', complete: true })).toBe('Word forms: done.');
-    expect(say({ pass: 'done', menu: 'type' })).toBe('Tap its type.');
+    expect(say({ pass: 'done' })).toBe('Word forms: done.');
+    expect(say({ pass: 'done', menu: 'type' })).toBe('');
   });
 
   it('never names a key', () => {
@@ -291,7 +280,6 @@ describe('tapHint (the hint line on touch, mobile §4i)', () => {
       { picking: true },
       { tool: 'split' },
       { tool: 'erase' },
-      { cursor: 'sentence' },
       { pass: 'on' },
       { pass: 'done' },
       {},

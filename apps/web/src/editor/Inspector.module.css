@@ -7,7 +7,7 @@
   width: 100%;
   max-width: var(--card-max-width);
   margin: 0 auto;
-  padding: var(--space-lg) var(--space-2xl) var(--space-xl);
+  padding: var(--space-lg);
   border: var(--border-thin) solid var(--border-subtle);
   border-radius: var(--radius-card);
   background: var(--surface-paper);
@@ -19,6 +19,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-md);
+  padding-block-end: var(--space-sm);
+  border-block-end: var(--border-thin) solid var(--border-subtle);
 }
 
 .titleBlock {
@@ -38,12 +40,13 @@
 
 .title {
   margin: 0;
+  overflow-wrap: anywhere;
   font: var(--ar-heading);
 }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(var(--size-inspector-col), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--size-inspector-col)), 1fr));
   gap: var(--space-lg) var(--space-2xl);
 }
 
@@ -62,7 +65,7 @@
 /* Class and restored form, in the same columns as the sections' fields. */
 .columns {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(var(--size-inspector-col), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--size-inspector-col)), 1fr));
   gap: var(--space-sm) var(--space-lg);
   align-items: end;
 }
@@ -194,8 +197,8 @@
   font: var(--text-small);
 }
 
-.advisory[data-severity="warn"] {
-  border-inline-start-color: var(--case-nasb-edge);
+.fitWarning {
+  color: var(--structure-text);
 }
 
 .overridden {

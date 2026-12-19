@@ -42,7 +42,7 @@ export interface SearchOption {
   className?: string;
   style?: CSSProperties;
   disabled?: boolean;
-  /** The node's current value: drawn pressed and named "current". */
+  /** The node's stored value: a tick, independent of the option Enter would pick. */
   current?: boolean;
   /** Extra attributes for tests and styling (data-fit, data-role-chip…). */
   data?: Record<`data-${string}`, string>;
@@ -64,6 +64,8 @@ export interface SearchMenuProps {
   onPick: (id: string) => void;
   /** Backspace in the empty field (role → type; a group's role → its construction). */
   onBack?: () => void;
+  /** Undo the previous pick only when the field has no text-edit history. */
+  onUndo?: () => boolean;
   /** Sees each key in the field first; true when it handled the key (the menu then ignores it). */
   onKey?: (e: KeyboardEvent<HTMLInputElement>) => boolean;
   /** The field's accessible name and placeholder. */
@@ -74,6 +76,9 @@ export interface SearchMenuProps {
   focusKey?: unknown;
   /** Shown when no option matches. */
   empty?: ReactNode;
+  searchAction?: ReactNode;
+  /** Optional controls below the field, outside the listbox. */
+  tools?: ReactNode;
   /** Under the options (e.g. "Untyped group"). */
   footer?: ReactNode;
   /** Writing direction of the option rows (chips of Arabic terms run right to left). */
@@ -81,6 +86,8 @@ export interface SearchMenuProps {
   /** Options as wrapping chips (default) or a single column. */
   layout?: 'chips' | 'list';
   className?: string;
+  /** A different browse list in the same search resets the highlight. */
+  scope?: string;
 }
 
 const DIGITS = /^(?:Digit|Numpad)([1-9])$/;
@@ -91,27 +98,35 @@ export function SearchMenu({
   onQuery,
   onPick,
   onBack,
+  onUndo,
   onKey,
   label,
   placeholder,
   focusKey,
   empty,
+  searchAction,
+  tools,
   footer,
   dir = 'rtl',
   layout = 'chips',
   className,
+  scope,
 }: SearchMenuProps) {
   const base = useId();
   const touch = useTouch();
   const input = useRef<HTMLInputElement>(null);
+  const textEdited = useRef(false);
   const flat = groups.flatMap((g) => g.options);
   const firstEnabled = Math.max(
     0,
     flat.findIndex((o) => !o.disabled),
   );
   // The highlight belongs to a query: a new query starts again at the top result.
-  const [hl, setHl] = useState({ query, index: firstEnabled });
-  const active = hl.query === query && hl.index < flat.length ? hl.index : firstEnabled;
+  const [hl, setHl] = useState({ query, scope, index: firstEnabled, focusKey });
+  const active =
+    hl.query === query && hl.scope === scope && hl.focusKey === focusKey && hl.index < flat.length
+      ? hl.index
+      : firstEnabled;
   const optionId = (i: number) => `${base}-o${i}`;
 
   const touchNow = useRef(touch);
@@ -121,6 +136,7 @@ export function SearchMenu({
     // (preventScroll: the popover is already placed under its node).
     // A null key means "not now" (the menu is leaving).
     if (focusKey === null) return;
+    textEdited.current = false;
     // On touch the field waits for a tap (the phone's keyboard would cover half the screen on
     // every advance): focus goes to the menu's dialog instead, so it is still inside.
     if (touchNow.current) {
@@ -144,7 +160,7 @@ export function SearchMenu({
     }
     return from;
   };
-  const go = (i: number) => setHl({ query, index: i });
+  const go = (i: number) => setHl({ query, scope, index: i, focusKey });
   const pick = (i: number) => {
     const o = flat[i];
     if (o && !o.disabled) onPick(o.id);
@@ -152,7 +168,11 @@ export function SearchMenu({
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     const ctrl = e.ctrlKey || e.metaKey;
-    if (e.altKey) return;
+    if (e.altKey || e.nativeEvent.isComposing) return;
+    if (ctrl && !e.shiftKey && e.code === 'KeyZ' && !query && !textEdited.current && onUndo?.()) {
+      e.preventDefault();
+      return;
+    }
     if (!ctrl && onKey?.(e)) {
       e.preventDefault();
       return;
@@ -160,7 +180,8 @@ export function SearchMenu({
     const digit = DIGITS.exec(e.code);
     if (digit && !ctrl && !e.shiftKey && !typesDigit(e.key, query)) {
       e.preventDefault();
-      pick(Number(digit[1]) - 1);
+      const n = Number(digit[1]);
+      if (!e.repeat) pick(n - 1);
       return;
     }
     const down =
@@ -178,7 +199,7 @@ export function SearchMenu({
     }
     if (e.key === 'Enter' && !ctrl) {
       e.preventDefault();
-      pick(active);
+      if (!e.repeat) pick(active);
       return;
     }
     if (e.key === 'Backspace' && !query && onBack) {
@@ -192,28 +213,35 @@ export function SearchMenu({
   let i = 0;
   return (
     <div className={[styles.menu, className].filter(Boolean).join(' ')}>
-      <label className={styles.search}>
-        <Icon name="search" size={16} />
-        <span className="visually-hidden">{label}</span>
-        <input
-          ref={input}
-          type="text"
-          role="combobox"
-          aria-expanded="true"
-          aria-controls={`${base}-list`}
-          aria-autocomplete="list"
-          aria-activedescendant={flat.length ? optionId(active) : undefined}
-          autoComplete="off"
-          // The Latin scheme is case-sensitive (d ≠ D): a phone must not capitalise or correct it.
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          placeholder={placeholder}
-          value={query}
-          onChange={(e) => onQuery(e.target.value)}
-          onKeyDown={onKeyDown}
-        />
-      </label>
+      <div className={styles.searchRow}>
+        <label className={styles.search}>
+          <Icon name="search" size={16} />
+          <span className="visually-hidden">{label}</span>
+          <input
+            ref={input}
+            type="text"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls={`${base}-list`}
+            aria-autocomplete="list"
+            aria-activedescendant={flat.length ? optionId(active) : undefined}
+            autoComplete="off"
+            // The Latin scheme is case-sensitive (d ≠ D): a phone must not capitalise or correct it.
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder={placeholder}
+            value={query}
+            onChange={(e) => {
+              textEdited.current = true;
+              onQuery(e.target.value);
+            }}
+            onKeyDown={onKeyDown}
+          />
+        </label>
+        {searchAction}
+      </div>
+      {tools}
       <div id={`${base}-list`} role="listbox" aria-label={label} className={styles.groups}>
         {groups.map((g) =>
           g.options.length === 0 ? null : (
@@ -277,6 +305,14 @@ export function SearchMenu({
                         </Kbd>
                       )}
                       {o.label}
+                      {o.current && (
+                        <Icon
+                          name="check"
+                          size={16}
+                          strokeWidth={2.25}
+                          className={styles.current}
+                        />
+                      )}
                     </div>
                   );
                 })}

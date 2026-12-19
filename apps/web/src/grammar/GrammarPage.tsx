@@ -37,10 +37,10 @@ import { Button, buttonClass } from '../ui/Button.tsx';
 import { Crossfade } from '../ui/Crossfade.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { DUR, useExitList, useLinger, usePresence } from '../ui/motion.ts';
+import { BackPageHeader } from '../ui/PageHeader.tsx';
 import { isField, modalUp } from '../ui/roving.ts';
 import { Tabs } from '../ui/Tabs.tsx';
 import { BabTables } from '../vocab/BabTables.tsx';
-import page from '../vocab/VocabPage.module.css';
 import { BabPanel } from './BabPanel.tsx';
 import { downloadGraphSvg } from './downloadGraphSvg.ts';
 import styles from './GrammarPage.module.css';
@@ -139,34 +139,24 @@ export function GrammarPage() {
   const sarf = attributeGroups().find((g) => g.id === 'sarf');
   return (
     <>
-      <header className={page.bar}>
-        <Link to={back.href} className={buttonClass('toolbar', false, page.back)}>
-          <Icon name="back" />
-          {back.label}
-        </Link>
-        <div className={page.titleBlock}>
-          <span className={page.bookTitle}>{back.bookTitle}</span>
-          <h1 className={page.pageTitle}>Grammar map</h1>
-        </div>
-        <div className={page.tools}>
-          <Tabs
-            label="Grammar views"
-            className={styles.views}
-            value={tabOf(view)}
-            items={[
-              { id: 'map', label: 'Map', href: GRAMMAR_PATH, state: base },
-              { id: 'overview', label: 'Overview', href: `${GRAMMAR_PATH}/overview`, state: base },
-              {
-                id: 'sarf',
-                label: sarf?.en ?? 'Sarf',
-                labelAr: sarf?.ar,
-                href: viewPath({ kind: 'sarf' }),
-                state: base,
-              },
-            ]}
-          />
-        </div>
-      </header>
+      <BackPageHeader back={back} title="Grammar map">
+        <Tabs
+          label="Grammar views"
+          className={styles.views}
+          value={tabOf(view)}
+          items={[
+            { id: 'map', label: 'Map', href: GRAMMAR_PATH, state: base },
+            { id: 'overview', label: 'Overview', href: `${GRAMMAR_PATH}/overview`, state: base },
+            {
+              id: 'sarf',
+              label: sarf?.en ?? 'Sarf',
+              labelAr: sarf?.ar,
+              href: viewPath({ kind: 'sarf' }),
+              state: base,
+            },
+          ]}
+        />
+      </BackPageHeader>
       <main className={`${shell.workspace} ${styles.main} m-fade`}>
         {view ? <Grammar view={view} /> : <Missing term={isFocusPath(splat)} />}
       </main>

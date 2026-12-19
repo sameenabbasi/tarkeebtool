@@ -31,7 +31,7 @@ function appBar(more: MoreMenuProps, reduced = true) {
   );
   const bar = (props: MoreMenuProps) => (
     <AppBar
-      place={{ label: 'Qisas 1.4', line: 'Sentence 2 of 17' }}
+      place={{ label: 'Qisas 1.4', line: 'Sentence 2 of 17', index: 2, size: 17 }}
       book={{ slug: 'qisas', position: 2 }}
       prevHref="/books/qisas/1"
       nextHref="/books/qisas/3"
@@ -58,6 +58,9 @@ describe('AppBar', () => {
       '/books/qisas/1',
     );
     const title = button('Contents: Qisas 1.4, Sentence 2 of 17');
+    expect(title.textContent).toContain('Sentence 2 of 17');
+    expect(screen.queryByRole('button', { name: 'Settings' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Library' })).toBeNull();
     useUi.getState().openPopover({ kind: 'preset' });
     fireEvent.click(title);
     expect(useUi.getState().popover).toBeNull();
@@ -154,9 +157,10 @@ describe('MoreMenu', () => {
   it('shows settings without a duplicate heading, returns focus on Back, and opens help separately', () => {
     appBar(menu());
     click('More');
-    click(/^Settings/);
+    click(/^Settings.*generated text, suggestions, account/);
     expect(screen.getByRole('dialog', { name: 'Settings' })).toBeTruthy();
     expect(screen.getByRole('switch', { name: 'Suggestions' })).toBeTruthy();
+    expect(screen.getByRole('switch', { name: 'Generated text', checked: false })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Settings' })).toBeNull();
     click('Back to the menu');
     expect(document.activeElement).toBe(button(/^Settings/));

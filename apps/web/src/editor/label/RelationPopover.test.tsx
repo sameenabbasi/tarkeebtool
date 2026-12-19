@@ -25,9 +25,18 @@ afterEach(() => {
   useDoc.setState(useDoc.getInitialState());
 });
 
+function Menu({ view }: { view: View }) {
+  const menu = useUi((s) => s.popover);
+  return menu?.kind === 'relation' ? <RelationPopover view={view} {...menu} /> : null;
+}
+
 function open(view: View, from: string, to: string) {
-  useUi.setState({ tool: 'relate', pending: from, popover: { kind: 'relation', from, to } });
-  render(<RelationPopover view={view} from={from} to={to} />);
+  useUi.setState({
+    tool: 'relate',
+    pending: from,
+    popover: { kind: 'relation', from, to, query: '' },
+  });
+  render(<Menu view={view} />);
 }
 
 it('offers the expected attachment first, links the group to the verb and shows the arc without reparenting', () => {
@@ -97,11 +106,11 @@ it('does not reveal an arc when a stale endpoint makes the link invalid', () => 
 
 it('requires both endpoints and leaves focus alone during exit', () => {
   const view = makeView(doc);
-  const { rerender } = render(<RelationPopover view={view} from="gone" to={noun} />);
+  const { rerender } = render(<RelationPopover view={view} query="" from="gone" to={noun} />);
   expect(screen.queryByRole('dialog')).toBeNull();
-  rerender(<RelationPopover view={view} from={verb} to="gone" />);
+  rerender(<RelationPopover view={view} query="" from={verb} to="gone" />);
   expect(screen.queryByRole('dialog')).toBeNull();
-  rerender(<RelationPopover view={view} from={verb} to={noun} state="exit" />);
+  rerender(<RelationPopover view={view} query="" from={verb} to={noun} state="exit" />);
   expect(screen.getByRole('dialog').hasAttribute('inert')).toBe(true);
   expect(document.activeElement).toBe(document.body);
 });

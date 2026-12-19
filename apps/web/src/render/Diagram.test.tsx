@@ -60,7 +60,7 @@ const advance = (ms: number) =>
   });
 
 describe('the diagram as a reading surface', () => {
-  it('waits for its width, draws the words without an entrance, and grows to fit a popover', () => {
+  it('waits for its width, draws words without an entrance and fits the drawing as labels appear', () => {
     let resize: (width: number) => void;
     vi.stubGlobal(
       'ResizeObserver',
@@ -74,17 +74,8 @@ describe('the diagram as a reading surface', () => {
     );
     viewport(0);
     const onNav = vi.fn();
-    const { container } = render(
-      <Diagram
-        {...props(newDoc('زيد'))}
-        onNav={onNav}
-        overlay={(_, reportBottom) => (
-          <button type="button" onClick={() => reportBottom(500)}>
-            Open
-          </button>
-        )}
-      />,
-    );
+    const blank = props(newDoc('زيد'));
+    const { container, rerender } = render(<Diagram {...blank} onNav={onNav} />);
     const scroller = container.querySelector('[data-diagram-scroller]') as HTMLElement;
     expect(scroller.getAttribute('aria-busy')).toBe('true');
     expect(onNav).not.toHaveBeenCalled();
@@ -98,8 +89,16 @@ describe('the diagram as a reading surface', () => {
     act(() => resize(900));
     expect(host().hasAttribute('data-instant')).toBe(true);
     expect(host().style.width).toBe('900px');
-    fireEvent.click(button('Open'));
-    const height = 500 + GEOMETRY.standard.bottomPadding;
+    const geo = GEOMETRY.standard;
+    expect(host().style.height).toBe(
+      `${geo.tileY + geo.tileHeight + geo.bottomPaddingWordsOnly}px`,
+    );
+    const id = button('زيد').dataset.nav as string;
+    const typed = applyOp(blank.doc, setClassOp(id, 'class/ism')).doc;
+    rerender(<Diagram {...props(typed)} onNav={onNav} />);
+    expect(button('زيد, اسم')).toBeTruthy();
+    expect(screen.getByText('Class')).toBeTruthy();
+    const height = geo.bracketTop + geo.labelGap + geo.labelHeight + geo.bottomPadding;
     expect(host().style.height).toBe(`${height}px`);
     expect(host().querySelector('svg')?.getAttribute('viewBox')).toBe(`0 0 900 ${height}`);
     scroller.scrollTop = 18;
@@ -215,7 +214,10 @@ describe('editing a diagram', () => {
     expect(relation.hasAttribute('data-cursor')).toBe(true);
     expect([...host().querySelectorAll('[tabindex="0"]')]).toEqual([relation]);
     const part = button(/^زَيْدٌ,/);
-    const group = button(/Group جملة اسمية خبرية, جملة ابتدائية, has a note/);
+    const group = button('Group جملة اسمية خبرية, جملة ابتدائية, has a note, picked');
+    expect(group.hasAttribute('data-cursor')).toBe(false);
+    expect(group.querySelector('[data-pick-mark] svg')).not.toBeNull();
+    expect(group.querySelector('[data-source-mark]')).not.toBeNull();
     expect(group.title).toBe('reading');
     expect(group.getAttribute('aria-pressed')).toBe('true');
     expect(group.getAttribute('aria-expanded')).toBe('true');
@@ -252,6 +254,22 @@ describe('editing a diagram', () => {
     expect(hole.tabIndex).toBe(0);
     expect(hole.hasAttribute('data-cursor')).toBe(true);
     expect(hole.getAttribute('aria-pressed')).toBe('true');
+    expect(hole.querySelector('[data-source-mark]')).not.toBeNull();
+  });
+
+  it('places the alternatives marker clear of an empty slot beside the group label', () => {
+    const example = props(examples.ex05 as AnalysisDoc);
+    const op = addSlotsOps(example.view, 'ex05:n4', () => 'slot', ['role/majrur']) as Op;
+    const diagram = props(applyOp(example.doc, op).doc);
+    const onChoice = vi.fn();
+    render(<Diagram {...diagram} onNode={vi.fn()} onChoice={onChoice} />);
+    const marker = button('Alternative analyses');
+    const slot = button('Empty slot: مجرور');
+    // Both use the bracket's scroll shift; compare the fixed offsets in their calc()s.
+    const left = (el: HTMLElement) => Number(el.style.left.match(/^calc\((-?\d+)px/)?.[1]);
+    expect(left(slot) - left(marker.parentElement as HTMLElement)).toBe(32);
+    fireEvent.click(marker);
+    expect(onChoice).toHaveBeenCalledWith('ex05:c19');
   });
 
   it('moves the group controls and alternative marker onto a folded tile, hiding links only during motion', () => {
@@ -318,6 +336,20 @@ describe('editing a diagram', () => {
 });
 
 describe('pointer and touch', () => {
+  it('prevents a press from moving focus before the click picks a member', () => {
+    viewport(320, MEDIA.touch, MEDIA.compact);
+    const onNode = vi.fn();
+    const { rerender } = render(<Diagram {...ex01} onNode={onNode} />);
+    const tile = button(/^الطَّالِبُ,/);
+    expect(fireEvent.mouseDown(tile)).toBe(true);
+    rerender(<Diagram {...ex01} onNode={onNode} picking />);
+    expect(fireEvent.mouseDown(host())).toBe(true);
+    expect(fireEvent.mouseDown(tile)).toBe(false);
+    expect(onNode).not.toHaveBeenCalled();
+    fireEvent.click(tile);
+    expect(onNode).toHaveBeenCalledWith('ex01:n2', { add: false });
+  });
+
   it('deselects on mouse down but waits for a touch tap, suppressing only the touch context menu', () => {
     const onBackground = vi.fn();
     render(<Diagram {...ex01} onBackground={onBackground} />);

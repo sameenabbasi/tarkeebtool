@@ -1,6 +1,15 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { type AnalysisDoc, applyOp, type Measure, makeView, newDoc, scene } from '@tarkeeb/core';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  type AnalysisDoc,
+  applyOp,
+  docStatus,
+  historyFromLog,
+  type Measure,
+  makeView,
+  newDoc,
+  scene,
+} from '@tarkeeb/core';
+import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { api } from '../app/api.ts';
@@ -14,6 +23,7 @@ import { EditorView } from './EditorView.tsx';
 import { resetFlow, useFlow } from './label/runtime.ts';
 import { resetPass } from './sarf/passRuntime.ts';
 import { loadDoc, useDoc, useUi } from './store.ts';
+import { useAutosave } from './useAutosave.ts';
 
 // jsdom has no canvas fonts or layout. Give the real diagram and SVG export the same metrics.
 vi.mock('../render/measure.ts', () => {
@@ -34,6 +44,11 @@ const student = 'الطَّالِبُ';
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const click = (name: string | RegExp) => fireEvent.click(button(name));
 const dialog = (name: string | RegExp) => screen.getByRole('dialog', { name });
+const openActions = () => {
+  click('More actions');
+  return within(dialog('More actions'));
+};
+const chooseAction = (name: string) => fireEvent.click(openActions().getByRole('button', { name }));
 const diagram = () => screen.getByTestId('diagram-host');
 const tile = (word: string) =>
   within(diagram()).getByRole('button', { name: new RegExp(`^${word}(,|$)`) });
@@ -89,7 +104,13 @@ function editor(
     <MemoryRouter>
       <QueryClientProvider client={new QueryClient()}>
         <EditorView
-          place={{ label: 'Practice', line: 'Sentence 2 of 3', title: 'Sentence 2' }}
+          place={{
+            label: 'Practice',
+            line: 'Sentence 2 of 3',
+            title: 'Sentence 2',
+            index: 2,
+            size: 3,
+          }}
           book={book ? { slug: 'practice', position: 2 } : null}
           prevHref={book ? '/practice/1' : null}
           nextHref={book ? '/practice/3' : null}
@@ -113,6 +134,43 @@ describe('EditorView: cursor and tools', () => {
     expect(screen.getByText('/practice/3')).toBeTruthy();
   });
 
+  it('retries a failed save from the sentence card without losing the edit or focus', async () => {
+    const save = vi
+      .spyOn(api, 'saveAnalysis')
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockImplementation(async (sentenceId, doc, log) => ({
+        sentenceId,
+        doc,
+        status: docStatus(doc),
+        history: historyFromLog(log),
+        lastSeq: log.at(-1)?.seq ?? 0,
+        vocab: {},
+        notes: {},
+        updatedAt: null,
+      }));
+    editor(newDoc('زيد'), { book: true });
+    const client = new QueryClient();
+    client.setQueryData(['me'], { user: { id: 'alice' } });
+    renderHook(() => useAutosave('sentence-id'), {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+    fireEvent.click(tile('زيد'));
+    click('اسم');
+    click('Skip');
+    await tick(600);
+    expect(screen.getByRole('alert').textContent).toBe('Not saved: offline');
+    click('Retry save');
+    await tick();
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(save.mock.calls[1]).toEqual(save.mock.calls[0]);
+    expect(screen.getByText('Saved')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Sentence 2' }));
+    expect(tile('زيد').getAttribute('aria-label')).toBe('زيد, اسم');
+  });
+
   it('returns focus to the cursor after Keys, but never steals it from a modal or the toolbar', async () => {
     // jsdom supplies <dialog> but not showModal().
     if (!HTMLDialogElement.prototype.showModal) {
@@ -134,49 +192,72 @@ describe('EditorView: cursor and tools', () => {
     fireEvent.click(within(keys).getByRole('button', { name: 'Close' }));
     await tick(DUR.normal);
     expect(document.activeElement).toBe(word);
-    focus(button('Notes'));
-    click('Notes');
+    chooseAction('Notes');
     await tick(DUR.fast);
-    expect(document.activeElement).toBe(button('Notes'));
+    expect(document.activeElement).toBe(button('More actions'));
     expect(screen.getByRole('region', { name: `Notes for ${student}` })).toBeTruthy();
-    click('Notes');
+    chooseAction('Notes');
     await tick(DUR.fast + DUR.normal);
     expect(screen.queryByRole('region', { name: /^Notes for/ })).toBeNull();
   });
 
-  it('labels a word from the toolbar, toggles its role menu and clears selection on the background', async () => {
+  it('labels a word, edits its role from More and clears selection on the background', async () => {
     editor(newDoc('زيد'));
-    expect(button('Role').hasAttribute('disabled')).toBe(true);
+    expect(openActions().queryByRole('button', { name: 'Edit role' })).toBeNull();
+    click('More actions');
     focus(tile('زيد'));
-    expect(button('Notes').title).toBe('Give the part a type first');
-    click('اسم');
-    expect(button('اسم').getAttribute('aria-pressed')).toBe('true');
-    expect(screen.getByText(/^All parts labelled/)).toBeTruthy();
-    focus(button('Role'));
-    click('Role');
-    expect(dialog('Choose the role of زيد')).toBeTruthy();
-    click('Role');
+    expect(openActions().queryByRole('button', { name: 'Notes' })).toBeNull();
+    click('More actions');
+    fireEvent.click(tile('زيد'));
+    fireEvent.click(within(dialog('Choose the type of زيد')).getByRole('button', { name: 'اسم' }));
+    expect(tile('زيد').getAttribute('aria-label')).toBe('زيد, اسم');
+    fireEvent.click(
+      within(dialog('Choose the label of زيد')).getByRole('button', { name: 'Skip' }),
+    );
+    await tick(DUR.fast + ADVANCE_PAUSE);
+    expect(screen.getByText('1 of 1 parts labelled')).toBeTruthy();
+    chooseAction('Edit role');
+    const search = within(dialog('Choose the role of زيد')).getByRole('combobox');
+    expect(document.activeElement).toBe(search);
+    fireEvent.keyDown(search, { key: 'Escape' });
     await tick(DUR.fast);
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(document.activeElement).toBe(button('Role'));
+    expect(document.activeElement).toBe(button('More actions'));
     fireEvent.pointerDown(diagram());
-    expect(button('Role').hasAttribute('disabled')).toBe(true);
+    expect(openActions().queryByRole('button', { name: 'Edit role' })).toBeNull();
+    click('More actions');
     focus(button(/^Group التركيب/));
-    expect(screen.getByText(/^Grouping done/)).toBeTruthy();
+    expect(screen.getByText('label the sentence')).toBeTruthy();
+  });
+
+  it('keeps the type-change warning and Undo available on the card after the picker closes', () => {
+    editor(ex01);
+    const word = tile(student);
+    focus(word);
+    fireEvent.keyDown(word, { key: '2', code: 'Digit2' });
+    const picker = within(dialog(`Choose the label of ${student}`));
+    const card = within(screen.getByRole('main'));
+    expect(card.queryByRole('button', { name: 'Undo last label' })).toBeNull();
+    fireEvent.click(picker.getByRole('button', { name: 'Close' }));
+    expect(card.getByText(/^Changing the word type cleared the previous role/)).toBeTruthy();
+    expect(tile(student).getAttribute('aria-label')).toBe(`${student}, فعل`);
+    fireEvent.click(card.getByRole('button', { name: 'Undo last label' }));
+    expect(tile(student).getAttribute('aria-label')).toBe(`${student}, اسم, فاعل`);
+    expect(card.queryByText(/^Changing the word type/)).toBeNull();
   });
 
   it('does not reopen a word when a Role click arrives after deselection', () => {
     editor(ex01);
     focus(tile(student));
-    const role = button('Role');
+    const role = openActions().getByRole('button', { name: 'Edit role' });
     expect(role.hasAttribute('disabled')).toBe(false);
-    // Both inputs arrive before React has committed the disabled toolbar.
+    // Both inputs arrive before React has removed the word-specific action.
     act(() => {
       fireEvent.pointerDown(diagram());
       fireEvent.click(role);
     });
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(role.hasAttribute('disabled')).toBe(true);
+    expect(openActions().queryByRole('button', { name: 'Edit role' })).toBeNull();
   });
 
   it('cuts a suffix, opens the first new part and can undo and redo the split', () => {
@@ -188,7 +269,7 @@ describe('EditorView: cursor and tools', () => {
     click(/^Make part/);
     expect(tile('ت')).toBeTruthy();
     click('Close split');
-    expect(dialog('Choose the label of ذهب')).toBeTruthy();
+    expect(dialog('Choose the type of ذهب')).toBeTruthy();
     click('Undo');
     expect(tile('ذهبت')).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -229,7 +310,7 @@ describe('EditorView: cursor and tools', () => {
 
   it('inserts an implicit word and offers removal rather than splitting on its cursor', () => {
     editor(newDoc('ذهب'));
-    click('Implicit');
+    chooseAction('Add an implied word');
     expect(screen.getByText(/^Click a word to add/)).toBeTruthy();
     fireEvent.click(tile('ذهب'));
     const menu = dialog(/^Add an implicit word/);
@@ -237,16 +318,16 @@ describe('EditorView: cursor and tools', () => {
     fireEvent.click(within(menu).getByRole('option', { name: /^\(كائن\) محذوف/ }));
     focus(button(/^\(كائن\)/));
     expect(screen.getByText('remove')).toBeTruthy();
-    click('Erase');
+    chooseAction('Erase');
     expect(screen.queryByRole('button', { name: /^\(كائن\)/ })).toBeNull();
     fireEvent.pointerDown(diagram());
-    click('Erase');
+    chooseAction('Erase');
     expect(screen.getByText(/^Erase: click a part/)).toBeTruthy();
   });
 
   it('shows the relation source until a target is chosen and drops the arc cursor on undo', () => {
     editor(newDoc('زيد هو'));
-    click('Relate');
+    chooseAction('Relate');
     expect(screen.getByText(/^Relate: click a part/)).toBeTruthy();
     fireEvent.click(tile('هو'));
     expect(screen.getByText(/move to the target \(or click it\)/).textContent).toContain('هو');
@@ -304,13 +385,13 @@ describe('EditorView: building and inspecting groups', () => {
     });
     click('Empty slot: مضاف إليه');
     expect(screen.getByText(/^Move to the part or group/).textContent).toContain('مضاف إليه');
-    click('Inspector');
+    chooseAction('Inspector');
     expect(screen.getByRole('region', { name: 'Inspector for كِتَابَ النَّحْوِ' })).toBeTruthy();
     // A document change outside the toolbar must invalidate a vanished cursor too.
     act(() => useDoc.getState().undo());
     expect(screen.queryByRole('region', { name: /^Inspector for/ })).toBeNull();
     expect(screen.queryByText(/^Move to the part or group/)).toBeNull();
-    expect(button('Inspector').hasAttribute('disabled')).toBe(true);
+    expect(openActions().queryByRole('button', { name: 'Inspector' })).toBeNull();
   });
 
   it('refuses a circular fill without losing the slot and accepts a different part', () => {
@@ -329,10 +410,12 @@ describe('EditorView: building and inspecting groups', () => {
   it('announces completion and focuses Next when the last group role is set', async () => {
     const incomplete = applyOp(ex01, { op: 'role.set', edgeId: 'ex01:e11', role: null }).doc;
     editor(incomplete, { book: true });
-    focus(button(/^Group مركب إضافي/));
-    click('Role');
-    expect(screen.queryByRole('dialog')).toBeNull();
-    fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'r', code: 'KeyR' });
+    const group = button(/^Group مركب إضافي/);
+    focus(group);
+    expect(openActions().queryByRole('button', { name: 'Edit role' })).toBeNull();
+    click('More actions');
+    focus(group);
+    fireEvent.keyDown(group, { key: 'r', code: 'KeyR' });
     const menu = dialog(/^Choose the role of the group/);
     fireEvent.click(within(menu).getByRole('option', { name: 'مفعول به' }));
     expect(screen.getByText('Sentence complete.')).toBeTruthy();
@@ -418,17 +501,19 @@ const wordDoc = () => {
 describe('EditorView: word forms', () => {
   it('keeps focus on the word form when the background is pressed, but yields to a role chip', async () => {
     editor(ex01);
-    click('Word forms');
+    chooseAction('Word forms');
     const pass = dialog(/^Word forms of قَرَأَ/);
     expect(screen.getByText('Pick its form:')).toBeTruthy();
-    focus(button('Word forms'));
+    focus(button('More actions'));
     fireEvent.pointerDown(diagram());
     expect(pass.contains(document.activeElement)).toBe(true);
     click(/^Role for قَرَأَ:/);
     await tick();
     expect(dialog('Choose the role of قَرَأَ')).toBeTruthy();
     expect(screen.queryByRole('dialog', { name: /^Word forms/ })).toBeNull();
-    expect(button('Word forms').getAttribute('aria-pressed')).toBe('false');
+    expect(
+      openActions().getByRole('button', { name: 'Word forms' }).getAttribute('aria-pressed'),
+    ).toBe('false');
   });
 
   it.each(['desktop', 'phone'])(
@@ -438,7 +523,7 @@ describe('EditorView: word forms', () => {
       if (device === 'phone') {
         more(/^Word forms/);
         expect(screen.getByText('Tap its form, or Skip.')).toBeTruthy();
-      } else click('Word forms');
+      } else chooseAction('Word forms');
       const pass = dialog('Word forms of زيد');
       fireEvent.click(within(pass).getByRole('button', { name: /^Skip/ }));
       await tick(DUR.fast + ADVANCE_PAUSE);
@@ -488,13 +573,17 @@ describe('EditorView: phone tools and sheets', () => {
     fireEvent.click(tile('ذهبت'));
     expect(dialog('Split ذهبت into parts')).toBeTruthy();
     click('Make part');
-    const label = dialog('Choose the label of ذهب');
-    expect(screen.getByText(/^Tap its role or its type \(or both\)/)).toBeTruthy();
-    fireEvent.click(within(label).getByRole('option', { name: 'فعل, word type' }));
+    const type = dialog('Choose the type of ذهب');
+    fireEvent.click(within(type).getByRole('button', { name: 'فعل' }));
+    expect(tile('ذهب').getAttribute('aria-label')).toBe('ذهب, فعل');
+    const label = within(dialog('Choose the label of ذهب'));
+    expect(label.getByRole('group', { name: 'الإعراب' })).toBeTruthy();
+    expect(label.getByRole('group', { name: 'الصرف' })).toBeTruthy();
+    fireEvent.click(label.getByRole('button', { name: 'Skip' }));
     expect(bar.hasAttribute('inert')).toBe(true);
     await tick(DUR.fast + ADVANCE_PAUSE);
-    const suffix = dialog('Choose the label of ت');
-    expect(screen.getByText('Tap its role or its type, or Leave out.')).toBeTruthy();
+    const suffix = dialog('Choose the type of ت');
+    expect(within(suffix).getByRole('button', { name: 'Leave out' })).toBeTruthy();
     fireEvent.click(within(suffix).getByRole('button', { name: 'Close' }));
     await tick(DUR.brisk);
     expect(bar.hasAttribute('inert')).toBe(false);

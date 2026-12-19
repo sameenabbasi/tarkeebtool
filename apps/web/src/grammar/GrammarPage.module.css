@@ -2,6 +2,31 @@
   padding-bottom: var(--space-xl);
 }
 
+.views {
+  --size-tab: var(--hit-target);
+  flex-wrap: nowrap;
+  gap: var(--space-xs);
+}
+
+.views [role="tab"] {
+  justify-content: center;
+  min-inline-size: var(--hit-target);
+  padding-inline: var(--space-sm);
+  border-radius: var(--radius-control);
+}
+
+.views > span[aria-hidden="true"] {
+  border: var(--border-control) solid var(--border-default);
+  border-radius: var(--radius-control);
+  background: var(--structure-fill);
+  box-shadow: none;
+}
+
+.views [role="tab"][aria-selected="true"] {
+  text-decoration: underline;
+  text-underline-offset: var(--space-2xs);
+}
+
 /* The view's title, explanation and actions, on paper above the canvas. */
 .head {
   display: flex;
@@ -188,18 +213,18 @@ a.crumbAr {
    The route tabs keep one 44 px row down to a 320 px screen: «الصرف» stacks over "Sarf", the
    Arabic at the compact chip size over the English caption, as the editor's generated-text tabs
    do. */
-@media (width < 640px), (height < 500px) and (pointer: coarse) {
+@media (width < 640px) {
   .views {
-    --size-tab: var(--hit-target);
-    flex-wrap: nowrap;
-    gap: var(--space-xs);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    inline-size: 100%;
   }
+}
 
+@media (width < 640px), (height < 500px) and (pointer: coarse) {
   .views [role="tab"] {
     flex-direction: column;
-    justify-content: center;
     gap: 0;
-    padding: 0 var(--space-sm);
   }
 
   .views [role="tab"]:has([lang="ar"]) {

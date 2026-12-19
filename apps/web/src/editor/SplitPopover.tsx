@@ -8,6 +8,7 @@ export interface SplitWord {
 
 import {
   type PointerEvent as ReactPointerEvent,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -17,8 +18,8 @@ import { Button } from '../ui/Button.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { Kbd } from '../ui/Kbd.tsx';
 import { staggerIndex } from '../ui/motion.ts';
-import { Popover } from '../ui/Popover.tsx';
 import { SheetContent } from '../ui/Sheet.tsx';
+import { Anchored } from './label/Anchored.tsx';
 import styles from './SplitPopover.module.css';
 
 const graphemes = new Intl.Segmenter('ar', { granularity: 'grapheme' });
@@ -48,13 +49,10 @@ const partsFrom = (letters: string[], cuts: number[]) => {
 
 export interface SplitPopoverProps {
   word: SplitWord;
-  /** Where the popover sits in the diagram (not in a phone's sheet). */
-  top?: number;
-  left?: number;
-  caretX?: number;
+  /** The diagram tile the desktop card points to; unused in the phone sheet. */
+  anchor?: string;
   onSplit: (parts: string[]) => void;
   onClose: () => void;
-  onBottom?: (px: number) => void;
   /** Presence state: the popover plays its exit after closing (§5d row 20). */
   state?: 'enter' | 'exit';
   /** In a phone's sheet (docs/HANDOFF-mobile.md §4d, frame C): the letter keys wrap, and Make
@@ -65,12 +63,9 @@ export interface SplitPopoverProps {
 /** Split a word into parts by hand, letter by letter (Split frame). */
 export function SplitPopover({
   word,
-  top = 0,
-  left = 0,
-  caretX = 0,
+  anchor: anchorSelector = '',
   onSplit,
   onClose,
-  onBottom,
   state = 'enter',
   sheet = false,
 }: SplitPopoverProps) {
@@ -90,6 +85,11 @@ export function SplitPopover({
   /** The learner has tapped a letter (the preselected last letter doesn't count). */
   const tapped = useRef(false);
   const root = useRef<HTMLDivElement>(null);
+  // The desktop portal can mount its children after this component's first effects.
+  const focusBody = useCallback((el: HTMLDivElement | null) => {
+    root.current = el;
+    el?.focus({ preventScroll: true });
+  }, []);
 
   const from = Math.min(anchor, focus);
   const to = Math.max(anchor, focus);
@@ -114,7 +114,6 @@ export function SplitPopover({
   tapRef.current = tap;
 
   useEffect(() => {
-    root.current?.focus({ preventScroll: true });
     const up = () => {
       const p = press.current;
       press.current = null;
@@ -188,7 +187,7 @@ export function SplitPopover({
         setAnchor(clamp(focus + step));
         setFocus(clamp(focus + step));
       }
-    } else if (e.key === 'Enter') {
+    } else if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) {
       e.preventDefault();
       makePart();
     }
@@ -247,7 +246,7 @@ export function SplitPopover({
         onClose={onClose}
       >
         {/* biome-ignore lint/a11y/noStaticElementInteractions: keyboard model for the letter keys (Shift+←/→, Enter). */}
-        <div ref={root} tabIndex={-1} className={styles.sheetBody} onKeyDown={onKeyDown}>
+        <div ref={focusBody} tabIndex={-1} className={styles.sheetBody} onKeyDown={onKeyDown}>
           <p className={styles.hint}>
             Tap the first letter of a part, then its last. Dragging across the letters works too.
           </p>
@@ -269,19 +268,16 @@ export function SplitPopover({
   }
 
   return (
-    <Popover
+    <Anchored
+      anchor={anchorSelector}
       label={`Split ${word.text} into parts`}
-      top={top}
-      left={left}
       width={G.splitPopover.width}
-      caretX={caretX}
       className={styles.popover}
       onClose={onClose}
-      onBottom={onBottom}
       state={state}
     >
       {/* biome-ignore lint/a11y/noStaticElementInteractions: keyboard model for the letter keys (Shift+←/→, Enter). */}
-      <div ref={root} tabIndex={-1} className={styles.body} onKeyDown={onKeyDown}>
+      <div ref={focusBody} tabIndex={-1} className={styles.body} onKeyDown={onKeyDown}>
         <div className={styles.header}>
           <div className={styles.headText}>
             <h2 className={styles.title}>Split into parts</h2>
@@ -290,7 +286,6 @@ export function SplitPopover({
             </p>
           </div>
           <Button
-            variant="ghost"
             iconOnly
             aria-label="Close split"
             icon={<Icon name="close" />}
@@ -298,50 +293,52 @@ export function SplitPopover({
           />
         </div>
 
-        <div className={styles.well}>
-          {keys}
-          {selected}
-        </div>
-
-        <div className={styles.row}>
-          <span className={styles.caption}>Parts after this cut</span>
-          <div dir="rtl" className={styles.preview}>
-            {preview.map((part, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: parts are positional.
-              <span key={i} className={styles.previewItem}>
-                {i > 0 && (
-                  <span aria-hidden="true" className={styles.plus}>
-                    +
-                  </span>
-                )}
-                <span
-                  lang="ar"
-                  className={`${styles.part} ${part === selectedText ? styles.partOn : ''}`}
-                >
-                  {part}
-                </span>
-              </span>
-            ))}
+        <div className={styles.scroll}>
+          <div className={styles.well}>
+            {keys}
+            {selected}
           </div>
-        </div>
 
-        <div className={styles.example}>
-          <span className={styles.hint}>Prefixes split the same way</span>
-          <span dir="rtl" lang="ar" className={styles.exampleAr}>
-            <span>وَبِالقَلَمِ</span>
-            <span aria-hidden="true" className={styles.plus}>
-              ←
+          <div className={styles.row}>
+            <span className={styles.caption}>Parts after this cut</span>
+            <div dir="rtl" className={styles.preview}>
+              {preview.map((part, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: parts are positional.
+                <span key={i} className={styles.previewItem}>
+                  {i > 0 && (
+                    <span aria-hidden="true" className={styles.plus}>
+                      +
+                    </span>
+                  )}
+                  <span
+                    lang="ar"
+                    className={`${styles.part} ${part === selectedText ? styles.partOn : ''}`}
+                  >
+                    {part}
+                  </span>
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className={styles.example}>
+            <span className={styles.hint}>Prefixes split the same way</span>
+            <span dir="rtl" lang="ar" className={styles.exampleAr}>
+              <span>وَبِالقَلَمِ</span>
+              <span aria-hidden="true" className={styles.plus}>
+                ←
+              </span>
+              <span>وَ</span>
+              <span aria-hidden="true" className={styles.plus}>
+                +
+              </span>
+              <span>بِ</span>
+              <span aria-hidden="true" className={styles.plus}>
+                +
+              </span>
+              <span>القَلَمِ</span>
             </span>
-            <span>وَ</span>
-            <span aria-hidden="true" className={styles.plus}>
-              +
-            </span>
-            <span>بِ</span>
-            <span aria-hidden="true" className={styles.plus}>
-              +
-            </span>
-            <span>القَلَمِ</span>
-          </span>
+          </div>
         </div>
 
         <div className={styles.footer}>
@@ -362,6 +359,6 @@ export function SplitPopover({
           </div>
         </div>
       </div>
-    </Popover>
+    </Anchored>
   );
 }

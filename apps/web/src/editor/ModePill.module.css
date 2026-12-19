@@ -1,4 +1,4 @@
-/* The mode pill (A · Vim). Normal is quiet; the other modes are inked so they can't be missed. */
+/* The mode pill (A · Vim). Normal is quiet; the other modes name the work in progress. */
 
 .pill {
   display: inline-flex;
@@ -14,10 +14,15 @@
   white-space: nowrap;
 }
 
+.pill[data-mode="normal"] {
+  padding-inline: 0;
+  border-color: transparent;
+  background: transparent;
+}
+
 .pill:not([data-mode="normal"]) {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--text-on-ink);
+  background: var(--structure-fill);
+  color: var(--structure-text);
 }
 
 .name {

@@ -1,7 +1,8 @@
 import { applyOp, makeView, newDoc, partsInOrder, setRoleOp, setTypeOp } from '@tarkeeb/core';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { examples } from '../app/examples.ts';
+import { useSettings } from '../app/settings.ts';
 import { SentenceCard, type SentenceCardProps } from './SentenceCard.tsx';
 
 const card = (doc: Parameters<typeof makeView>[0], props: Partial<SentenceCardProps> = {}) =>
@@ -19,12 +20,16 @@ const card = (doc: Parameters<typeof makeView>[0], props: Partial<SentenceCardPr
   );
 
 describe('SentenceCard generated text', () => {
-  it('is hidden until something is labelled', () => {
+  afterEach(() => useSettings.setState({ generatedText: false }));
+
+  it('stays hidden until there is something to read, even when switched on', () => {
+    useSettings.setState({ generatedText: true });
     card(newDoc('ذَهَبْتُ مِنَ البَيْتِ'));
     expect(screen.queryByRole('region', { name: 'Generated text' })).toBeNull();
   });
 
-  it('lists only the parts that say something while the analysis is in progress', () => {
+  it('when enabled, lists only parts that have something to say', () => {
+    useSettings.setState({ generatedText: true });
     let doc = newDoc('ذَهَبْتُ مِنَ البَيْتِ');
     const first = partsInOrder(makeView(doc))[0]?.id as string;
     doc = applyOp(doc, setTypeOp(makeView(doc), first, 'fiil') as never).doc;
@@ -36,9 +41,10 @@ describe('SentenceCard generated text', () => {
     expect(items[0]?.textContent).toContain('ذَهَبْتُ:');
   });
 
-  it('shows a complete example as Complete', () => {
+  it('shows Complete without a reading panel by default', () => {
     card(examples.ex01 as NonNullable<typeof examples.ex01>);
     expect(screen.getByText('Complete')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Generated text' })).toBeNull();
   });
 });
 
@@ -78,12 +84,30 @@ describe('SentenceCard header', () => {
   it.each([
     [{ state: 'saving' }, 'Saving…'],
     [{ state: 'saved' }, 'Saved'],
-    [{ state: 'error', error: 'offline' }, 'Not saved: offline'],
   ] as const)('announces save status %s', (save, label) => {
     card(newDoc('ذهب'), { save });
-    const message = screen.getByText(label);
-    if (save.state === 'error') expect(message).toBe(screen.getByRole('alert'));
-    else expect(message.closest('[aria-live="polite"]')).not.toBeNull();
+    expect(screen.getByText(label).closest('[aria-live="polite"]')).not.toBeNull();
+  });
+
+  it('announces a save failure even without a retry action', () => {
+    card(newDoc('ذهب'), { save: { state: 'error', error: 'offline' } });
+    expect(screen.getByRole('alert').textContent).toBe('Not saved: offline');
+    expect(screen.queryByRole('button', { name: 'Retry save' })).toBeNull();
+  });
+
+  it('keeps Complete distinct from a save failure and moves focus to the title on retry', () => {
+    if (!examples.ex01) throw new Error('Missing example 1');
+    const onRetrySave = vi.fn();
+    card(examples.ex01, { save: { state: 'error', error: 'offline' }, onRetrySave });
+    expect(screen.getByText('Complete')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toBe('Not saved: offline');
+    const retry = screen.getByRole('button', { name: 'Retry save' });
+    retry.focus();
+    fireEvent.click(retry);
+    expect(onRetrySave).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(
+      screen.getByRole('heading', { level: 1, name: 'Sentence 1' }),
+    );
   });
 
   it.each([

@@ -1,0 +1,142 @@
+.surface {
+  composes: instruments from "../styles/instruments.module.css";
+  border-block-end: var(--border-thin) solid var(--border-subtle);
+  background: var(--surface-paper);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-block-size: var(--size-app-bar);
+  padding: var(--space-xs) var(--space-md);
+}
+
+.identity,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.identity {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.back {
+  flex: none;
+  max-inline-size: 50%;
+  padding-inline: var(--space-sm);
+}
+
+.back svg {
+  flex: none;
+}
+
+.backLabel,
+.context {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compactBack {
+  display: none;
+}
+
+.titleBlock {
+  min-inline-size: 0;
+}
+
+.title {
+  margin: 0;
+  font: var(--text-body);
+  font-weight: 600;
+}
+
+.context {
+  display: block;
+  color: var(--structure-text);
+  font: var(--text-caption);
+  font-weight: 500;
+}
+
+.actions {
+  min-inline-size: min-content;
+  max-inline-size: 100%;
+}
+
+.search {
+  position: relative;
+  flex: 1 1 auto;
+  inline-size: min(30vw, var(--width-search));
+  min-inline-size: var(--width-search-sm);
+}
+
+.searchIcon {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: var(--space-sm);
+  color: var(--structure-text);
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.field {
+  display: block;
+  inline-size: 100%;
+  block-size: var(--hit-target);
+  padding-inline: calc(var(--icon-md) + 2 * var(--space-sm)) var(--space-sm);
+  border: var(--border-control) solid var(--border-default);
+  border-radius: var(--radius-control);
+  background: var(--surface-paper);
+  font: var(--text-small);
+}
+
+.field::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+.field:focus {
+  outline: var(--border-control) solid var(--selected-ring);
+  outline-offset: var(--space-2xs);
+}
+
+/* Keep iOS from zooming the page when the learner taps search. */
+@media (pointer: coarse) {
+  .field {
+    font: var(--text-body);
+  }
+}
+
+@media (width < 640px) {
+  .leaf {
+    flex-wrap: wrap;
+    row-gap: var(--space-xs);
+  }
+
+  .identity {
+    flex-basis: 100%;
+    min-block-size: calc(var(--size-app-bar) - 2 * var(--space-xs));
+  }
+
+  .backLabel {
+    display: none;
+  }
+
+  .compactBack {
+    display: inline;
+  }
+
+  .actions {
+    flex: 1 1 100%;
+    min-inline-size: 0;
+    padding-block-end: var(--space-xs);
+  }
+
+  .search {
+    min-inline-size: 0;
+  }
+}

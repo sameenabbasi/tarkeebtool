@@ -19,12 +19,13 @@ import shell from '../app/Shell.module.css';
 import { ariaKeys } from '../editor/keymap.ts';
 import { usePlaceOf } from '../library/books.ts';
 import { Appear, AppearProvider } from '../render/appear.tsx';
-import { Button, buttonClass } from '../ui/Button.tsx';
+import { Button } from '../ui/Button.tsx';
 import { useCompact, useTouch } from '../ui/breakpoints.ts';
 import { download } from '../ui/download.ts';
 import { giveBack, panelEscape, useOpener } from '../ui/focus.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { DUR, ROW_EXIT, useExitList, usePresence, useReducedMotion } from '../ui/motion.ts';
+import { BackPageHeader, HeaderSearch } from '../ui/PageHeader.tsx';
 import { readAs } from '../ui/readAs.ts';
 import { rovingKey, searchFieldKey, useSlashToSearch } from '../ui/roving.ts';
 import { Tabs } from '../ui/Tabs.tsx';
@@ -186,42 +187,25 @@ function Bank({ bank }: { bank: BankSlug }) {
 
   return (
     <>
-      <header className={styles.bar}>
-        <Link to={back.href} className={buttonClass('toolbar', false, styles.back)}>
-          <Icon name="back" />
-          {back.label}
-        </Link>
-        <div className={styles.titleBlock}>
-          <span className={styles.bookTitle}>{back.bookTitle}</span>
-          <h1 className={styles.pageTitle}>Vocab bank</h1>
-        </div>
-        <div className={styles.tools}>
-          <label className={styles.search}>
-            <Icon name="search" />
-            <span className="visually-hidden">Search the vocab bank</span>
-            <input
-              ref={searchRef}
-              type="search"
-              autoCapitalize="none"
-              autoCorrect="off"
-              placeholder="Word, root or English"
-              aria-keyshortcuts={ariaKeys('search')}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => searchFieldKey(e, query, () => setQuery(''), toList)}
-            />
-          </label>
-          <Button
-            variant="toolbar"
-            iconOnly
-            aria-label="Export vocab bank"
-            title={`Download the ${meta.label.toLowerCase()} as JSON`}
-            icon={<Icon name="download" />}
-            disabled={!list.data}
-            onClick={() => downloadJson(`vocab-${bank}.json`, list.data)}
-          />
-        </div>
-      </header>
+      <BackPageHeader back={back} title="Vocab bank">
+        <HeaderSearch
+          label="Search the vocab bank"
+          ref={searchRef}
+          placeholder="Word, root or English"
+          aria-keyshortcuts={ariaKeys('search')}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => searchFieldKey(e, query, () => setQuery(''), toList)}
+        />
+        <Button
+          iconOnly
+          aria-label="Export vocab bank"
+          title={`Download the ${meta.label.toLowerCase()} as JSON`}
+          icon={<Icon name="download" />}
+          disabled={!list.data}
+          onClick={() => downloadJson(`vocab-${bank}.json`, list.data)}
+        />
+      </BackPageHeader>
       <main className={`${shell.workspace} m-fade`}>
         <div className={styles.page}>
           <Tabs

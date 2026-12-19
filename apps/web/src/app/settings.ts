@@ -1,35 +1,40 @@
 import { create } from 'zustand';
 
-/**
- * App-wide preferences for this browser (not part of any sentence). Each setting has its own
- * localStorage key; Suggestions is `tarkeeb.suggestions`, off by default
- * (docs/HANDOFF-labelling-flow.md §3f).
- */
+/** Preferences for this browser, not part of any sentence. Both are off by default. */
 interface Settings {
-  /** Suggest links as you label (dashed links, the Suggested row, Enter to accept). */
+  /** Suggest a position qualifier (مقدم / مؤخر) in the Inspector. */
   suggestions: boolean;
+  /** Show the optional reading panel below the diagram. */
+  generatedText: boolean;
   set: (patch: Partial<Omit<Settings, 'set'>>) => void;
 }
 
-const KEY = 'tarkeeb.suggestions';
-const read = () => {
+const SUGGESTIONS = 'tarkeeb.suggestions';
+const GENERATED_TEXT = 'tarkeeb.generated-text';
+
+function readFlag(key: string): boolean {
   try {
-    return localStorage.getItem(KEY) === 'true';
+    return localStorage.getItem(key) === 'true';
   } catch {
     return false;
   }
-};
+}
+
+function writeFlag(key: string, value: boolean | undefined) {
+  if (value === undefined) return;
+  try {
+    localStorage.setItem(key, String(value));
+  } catch {
+    // Without storage, the setting lasts for this visit.
+  }
+}
 
 export const useSettings = create<Settings>()((set) => ({
-  suggestions: read(),
+  suggestions: readFlag(SUGGESTIONS),
+  generatedText: readFlag(GENERATED_TEXT),
   set: (patch) => {
-    if (patch.suggestions !== undefined) {
-      try {
-        localStorage.setItem(KEY, String(patch.suggestions));
-      } catch {
-        // Storage can be unavailable (private mode); the setting then lasts for this visit.
-      }
-    }
+    writeFlag(SUGGESTIONS, patch.suggestions);
+    writeFlag(GENERATED_TEXT, patch.generatedText);
     set(patch);
   },
 }));

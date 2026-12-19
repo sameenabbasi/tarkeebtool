@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../app/api.ts';
 import { examples } from '../app/examples.ts';
 import { useSettings } from '../app/settings.ts';
+import { Collapse } from '../ui/Collapse.tsx';
 import { canInspect, Inspector } from './Inspector.tsx';
 import { resetFlow, useFlow } from './label/runtime.ts';
 import { currentView, loadDoc, useDoc, useUi, useView } from './store.ts';
@@ -337,6 +338,22 @@ describe('Inspector relations and advisories', () => {
     expect(useUi.getState()).toMatchObject({ tool: 'relate', pending: id });
   });
 
+  it('flags a missing predicate as a fit warning on the nominal sentence', () => {
+    const { doc, group, id } = blank();
+    const edgeId = core.makeView(doc).parentOf.get(id)?.child.edge.id as string;
+    const sentence = core.applyOp(doc, {
+      op: 'batch',
+      label: 'nominal sentence',
+      ops: [
+        { op: 'construction.set', nodeId: group, construction: 'cx/jumla_ismiyya' },
+        { op: 'role.set', edgeId, role: 'role/mubtada' },
+      ],
+    }).doc;
+    inspect(sentence, group);
+    const warning = screen.getByText('Check fit').closest('li') as HTMLElement;
+    expect(within(warning).getByText('جملة اسمية usually has a خبر.')).toBeTruthy();
+  });
+
   it('explains a custom role and lets the learner override the edge advisory with or without a reason', () => {
     const { doc, id } = blank();
     const edgeId = core.makeView(doc).parentOf.get(id)?.child.edge.id as string;
@@ -344,6 +361,7 @@ describe('Inspector relations and advisories', () => {
     inspect(custom, id);
     expect(button('my role')).toBeTruthy();
     expect(screen.getByText(/my role is a custom role/)).toBeTruthy();
+    expect(screen.queryByText('Check fit')).toBeNull();
     change(screen.getByLabelText('Reason (optional)'), '  teacher’s label  ');
     fireEvent.click(button('I mean this'));
     expect(screen.getByText('Overridden: teacher’s label')).toBeTruthy();
@@ -356,6 +374,73 @@ describe('Inspector relations and advisories', () => {
     expect(screen.getByText('Overridden')).toBeTruthy();
     expect(overrides()?.[0]).not.toHaveProperty('reason');
   });
+});
+
+describe('Inspector opened from an alternatives marker', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  const heading = () => screen.getByRole('heading', { name: 'Alternatives (وجوه)' });
+
+  it('puts the choices first and reveals their heading in the phone sheet', () => {
+    vi.useFakeTimers();
+    loadDoc(null, ex02);
+    render(
+      <Inspector
+        view={live()}
+        id="ex02:n7"
+        section="alternatives"
+        sheet={{ state: 'enter', side: false }}
+      />,
+    );
+    const title = heading();
+    expect(document.activeElement).toBe(title);
+    expect(screen.getAllByRole('heading', { level: 3 })[0]).toBe(title);
+    title.scrollIntoView = vi.fn();
+    act(() => vi.advanceTimersToNextFrame());
+    expect(title.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
+  });
+
+  it.each([true, false])(
+    'waits for the desktop card to grow and scrolls the choices only while focused (focus retained: %s)',
+    (focused) => {
+      vi.useFakeTimers();
+      let resize: () => void;
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          callback: () => void;
+          constructor(callback: () => void) {
+            this.callback = callback;
+          }
+          observe(element: Element) {
+            if (element.matches('[data-panel="inspector"]')) resize = this.callback;
+          }
+          disconnect() {}
+        },
+      );
+      loadDoc(null, ex02);
+      render(
+        <Collapse state="enter" panel="inspector">
+          <Inspector view={live()} id="ex02:n7" section="alternatives" />
+        </Collapse>,
+      );
+      const title = heading();
+      expect(document.activeElement).toBe(title);
+      const choices = title.closest('section') as HTMLElement;
+      const panel = title.closest('[data-panel="inspector"]') as HTMLElement;
+      choices.scrollIntoView = vi.fn();
+      vi.spyOn(choices, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 600, 200));
+      act(() => vi.advanceTimersToNextFrame());
+      expect(choices.scrollIntoView).not.toHaveBeenCalled();
+      if (!focused) button('فاعل مقدم').focus();
+      vi.spyOn(panel, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 600, 400));
+      act(() => resize());
+      expect(choices.scrollIntoView).toHaveBeenCalledTimes(focused ? 1 : 0);
+    },
+  );
 });
 
 describe('Inspector alternatives and readings', () => {

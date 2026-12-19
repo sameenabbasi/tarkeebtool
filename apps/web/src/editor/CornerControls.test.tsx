@@ -4,9 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { signOut } from '../app/auth.ts';
 import { useSettings } from '../app/settings.ts';
 import { MEDIA } from '../ui/breakpoints.ts';
-import { CornerControls } from './CornerControls.tsx';
 import { InfoModal } from './InfoModal.tsx';
 import { KeySheet } from './KeySheet.tsx';
+import { Toolbar } from './Toolbar.tsx';
 
 vi.mock('../app/auth.ts', () => ({
   useAccount: () => ({ account: { username: 'learner' } }),
@@ -37,24 +37,63 @@ afterEach(() => {
   vi.unstubAllGlobals();
   useSettings.setState(useSettings.getInitialState());
   localStorage.removeItem('tarkeeb.suggestions');
+  localStorage.removeItem('tarkeeb.generated-text');
 });
 
 const button = (name: string) => screen.getByRole('button', { name });
 const region = (name: string) => screen.getByRole('region', { name });
 
-describe('CornerControls', () => {
-  it('opens the settings, switches suggestions, and offers terms and account actions', () => {
+function previewToolbar() {
+  render(
+    <Toolbar
+      place={{ label: 'Practice', line: 'Sentence 1 of 1', index: 1, size: 1 }}
+      book={null}
+      prevHref={null}
+      nextHref={null}
+      complete={false}
+      tool="select"
+      onTool={vi.fn()}
+      canUndo={false}
+      canRedo={false}
+      onUndo={vi.fn()}
+      onRedo={vi.fn()}
+      hasSelectedWord={false}
+      onRole={vi.fn()}
+      notesEnabled={false}
+      notesOpen={false}
+      onNotes={vi.fn()}
+      inspectorEnabled={false}
+      inspectorOpen={false}
+      onInspector={vi.fn()}
+      formsOn={false}
+      onForms={vi.fn()}
+    />,
+    { wrapper: MemoryRouter },
+  );
+}
+
+describe('SettingsPanel', () => {
+  it('keeps independent browser preferences and offers terms and account actions', () => {
     media(MEDIA.reducedMotion);
-    render(<CornerControls />, { wrapper: MemoryRouter });
+    previewToolbar();
     expect(screen.getByRole('link', { name: 'Library' }).getAttribute('href')).toBe('/');
     const gear = button('Settings');
     fireEvent.click(gear);
     const panel = screen.getByRole('dialog', { name: 'Settings' });
     expect(within(panel).getByRole('heading', { name: 'Settings' })).toBeTruthy();
     const toggle = within(panel).getByRole('switch', { name: 'Suggestions', checked: false });
+    const generated = within(panel).getByRole('switch', { name: 'Generated text', checked: false });
+    fireEvent.click(generated);
+    expect(generated.getAttribute('aria-checked')).toBe('true');
+    expect(localStorage.getItem('tarkeeb.generated-text')).toBe('true');
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
     fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-checked')).toBe('true');
     expect(localStorage.getItem('tarkeeb.suggestions')).toBe('true');
+    expect(generated.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(generated);
+    expect(localStorage.getItem('tarkeeb.generated-text')).toBe('false');
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
     expect(within(panel).getByRole('link', { name: 'Open' }).getAttribute('href')).toBe('/terms');
     expect(within(panel).getByText('learner')).toBeTruthy();
     fireEvent.click(button('Sign out'));
@@ -66,15 +105,10 @@ describe('CornerControls', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('hides the corner on narrow screens and restores focus when Settings closes', () => {
-    const { rerender } = render(<CornerControls />, { wrapper: MemoryRouter });
+  it('returns focus to the gear when Escape closes Settings', () => {
+    previewToolbar();
     fireEvent.click(button('Settings'));
-    media(MEDIA.compact);
-    rerender(<CornerControls />);
-    expect(screen.queryByRole('button')).toBeNull();
-    expect(screen.queryByRole('link')).toBeNull();
-    media();
-    rerender(<CornerControls />);
+    expect(document.activeElement).toBe(screen.getByRole('switch', { name: 'Suggestions' }));
     const settings = screen.getByRole('dialog', { name: 'Settings' });
     fireEvent.keyDown(settings, { key: 'Escape' });
     expect(settings.hasAttribute('inert')).toBe(true);
@@ -83,11 +117,16 @@ describe('CornerControls', () => {
 });
 
 describe('InfoModal and KeySheet', () => {
-  it('opens compact mouse and keyboard help with the bilingual colour key from the corner', () => {
+  it('opens compact mouse and keyboard help with the bilingual colour key from More', () => {
     media(MEDIA.reducedMotion);
-    render(<CornerControls />, { wrapper: MemoryRouter });
+    previewToolbar();
+    const more = button('More actions');
+    fireEvent.click(more);
     fireEvent.click(button('How Tarkeeb works'));
-    expect(region('Steps').textContent).toContain('Click a dashed word');
+    expect(screen.queryByRole('dialog', { name: 'More actions' })).toBeNull();
+    expect(region('Steps').textContent).toContain('Open a word with a click or Enter');
+    expect(region('Steps').textContent).toContain('Choose اسم, فعل or حرف');
+    expect(region('Steps').textContent).toContain('Turn on Generated text in Settings');
     expect(region('Keys').textContent).toContain('Next node in reading order');
     expect(region('Keys').textContent).not.toContain('Parts, then groups bottom-up');
     expect(screen.queryByRole('region', { name: 'Taps' })).toBeNull();
@@ -98,6 +137,7 @@ describe('InfoModal and KeySheet', () => {
     );
     fireEvent.click(button('Close'));
     expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(more);
   });
 
   it('explains when each shortcut works on the full keyboard sheet', () => {
@@ -116,7 +156,8 @@ describe('InfoModal and KeySheet', () => {
   it('leads with taps on tablets without teaching phone-only gestures', () => {
     media(MEDIA.touch);
     render(<InfoModal onClose={vi.fn()} />);
-    expect(region('Steps').textContent).toContain('Tap a dashed word');
+    expect(region('Steps').textContent).toContain('Tap a word and choose اسم, فعل or حرف');
+    expect(region('Steps').textContent).toContain('tap Skip to move on');
     expect(region('Steps').querySelector('kbd')).toBeNull();
     const taps = region('Taps');
     expect(taps.textContent).toContain('Press and hold a word, drag');

@@ -455,7 +455,9 @@ export interface SheetContentProps {
   label: string;
   /** Presence: the content leaving (a swap, the advance) is inert and fades. */
   state: 'enter' | 'exit';
-  kicker: ReactNode;
+  /** Replaces SheetHead. Mark the header's drag zone with `data-sheet-drag`. */
+  header?: ReactNode;
+  kicker?: ReactNode;
   title?: ReactNode;
   onBack?: () => void;
   backLabel?: string;
@@ -480,6 +482,7 @@ export interface SheetContentProps {
 export function SheetContent({
   label,
   state,
+  header,
   kicker,
   title,
   onBack,
@@ -530,14 +533,16 @@ export function SheetContent({
         keepTabInside(e, own.current);
       }}
     >
-      <SheetHead
-        kicker={kicker}
-        title={title}
-        onBack={onBack}
-        backLabel={backLabel}
-        backIcon={backIcon}
-        onClose={onClose}
-      />
+      {header ?? (
+        <SheetHead
+          kicker={kicker}
+          title={title}
+          onBack={onBack}
+          backLabel={backLabel}
+          backIcon={backIcon}
+          onClose={onClose}
+        />
+      )}
       <div className={styles.body}>{children}</div>
       {footer && <div className={styles.contentFooter}>{footer}</div>}
     </div>,

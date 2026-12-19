@@ -19,8 +19,10 @@ function Editor({
   return (
     <>
       {sheet && <SheetSlot state="enter" />}
+      <span data-word-index="0">{parts.join('')}</span>
       <SplitPopover
         sheet={sheet}
+        anchor='[data-word-index="0"]'
         word={{ text: parts.join(''), segments: parts.map((text) => ({ text })) }}
         onSplit={(next) => {
           onSplit(next);

@@ -74,7 +74,7 @@ it('Chip uses case colours for Arabic roles, not for status messages', () => {
   expect(status.style.getPropertyValue('--chip-edge')).toBe('');
 });
 
-it('Tile distinguishes unanalysed and typed words; selection takes precedence over pending', () => {
+it('Tile distinguishes unanalysed and typed words and keeps source, pick and cursor marks distinct', () => {
   const { rerender } = render(<Tile labelled={false}>زيد</Tile>);
   const tile = screen.getByRole('button', { name: 'زيد', pressed: false });
   expect(tile.lang).toBe('ar');
@@ -85,19 +85,27 @@ it('Tile distinguishes unanalysed and typed words; selection takes precedence ov
       زيد
     </Tile>,
   );
-  expect(tile.className).toMatch(/typed/);
   expect(tile.className).not.toMatch(/unlabelled/);
-  expect(tile.className).toMatch(/pending/);
+  expect(tile.hasAttribute('data-pending')).toBe(true);
+  expect(tile.hasAttribute('data-cursor')).toBe(false);
+  expect(tile.querySelector('[data-source-mark]')).toBeTruthy();
+  rerender(<Tile picked>زيد</Tile>);
+  expect(screen.getByRole('button', { name: 'زيد', pressed: true })).toBe(tile);
+  expect(tile.hasAttribute('data-pending')).toBe(false);
+  expect(tile.hasAttribute('data-cursor')).toBe(false);
+  expect(tile.querySelector('[data-pick-mark]')).toBeTruthy();
   rerender(
     <Tile selected pending inBank noted highlight edge="var(--case-raf-edge)">
       زيد
     </Tile>,
   );
   expect(screen.getByRole('button', { name: /in vocab bank/, pressed: true })).toBe(tile);
-  expect(tile.className).not.toMatch(/pending/);
+  expect(tile.hasAttribute('data-cursor')).toBe(true);
+  expect(tile.querySelector('[data-source-mark]')).toBeTruthy();
+  expect(tile.querySelector('[data-pick-mark]')).toBeNull();
   expect(tile.className).toMatch(/highlight/);
   expect(tile.style.getPropertyValue('--tile-edge')).toBe('var(--case-raf-edge)');
-  expect(tile.querySelectorAll('[aria-hidden="true"]')).toHaveLength(2);
+  expect(tile.querySelectorAll('[aria-hidden="true"]')).toHaveLength(3);
 });
 
 it('Tile marks implicit words as ghosts without hiding their name', () => {

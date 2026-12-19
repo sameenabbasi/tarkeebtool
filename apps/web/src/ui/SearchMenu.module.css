@@ -8,11 +8,20 @@
   min-height: 0;
 }
 
+.searchRow {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: var(--space-sm);
+}
+
 .search {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
   height: var(--hit-target);
+  flex: 1;
+  min-width: 0;
   padding: 0 var(--space-sm);
   border: var(--border-control) solid var(--border-default);
   border-radius: var(--radius-control);
@@ -21,8 +30,8 @@
 }
 
 .search:focus-within {
-  border-color: var(--ink);
-  box-shadow: 0 0 0 var(--glow-ring) var(--selected-glow);
+  outline: var(--border-tile) solid var(--ink);
+  outline-offset: var(--space-2xs);
 }
 
 .search input {
@@ -33,6 +42,11 @@
   background: transparent;
   color: var(--text-ink);
   font: var(--text-small);
+}
+
+.search input::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
 }
 
 .search input:focus-visible {
@@ -50,9 +64,12 @@
   flex: 0 1 auto;
   overflow-y: auto;
   overscroll-behavior: contain;
-  /* Room for the highlight ring, which sits outside the option. */
   padding: var(--space-xs);
   margin: calc(-1 * var(--space-xs));
+}
+
+.groups:empty {
+  display: none;
 }
 
 .group {
@@ -86,10 +103,20 @@
   user-select: none;
 }
 
-/* The highlight: the focus ring's look, on the option Enter would pick. */
-.option[aria-selected="true"] {
-  outline: var(--border-selected) solid var(--ink);
-  outline-offset: var(--space-2xs);
+/* An underline marks what Enter would choose, but only while the field has focus. */
+.menu:has(.search:focus-within) .option[aria-selected="true"]::after {
+  position: absolute;
+  inset-block-end: var(--space-2xs);
+  inset-inline: 0;
+  inline-size: var(--space-md);
+  margin-inline: auto;
+  border-block-end: var(--border-tile) solid var(--ink);
+  content: "";
+  pointer-events: none;
+}
+
+.current {
+  flex: none;
 }
 
 .option[aria-disabled="true"] {
@@ -125,10 +152,6 @@
     align-self: stretch;
     min-height: var(--hit-target);
     font: var(--text-body);
-  }
-
-  .menu:not(:focus-within) .option[aria-selected="true"] {
-    outline: none;
   }
 }
 

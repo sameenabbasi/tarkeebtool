@@ -15,6 +15,7 @@ import { examples } from '../app/examples.ts';
 import {
   arcKey,
   buildNav,
+  groupPickStart,
   hintLabels,
   hintStep,
   hintsFor,
@@ -104,6 +105,7 @@ describe('navigation when the diagram changes', () => {
     expect(g.order).toEqual([n(1), n(2), n(5), n(8)]);
     expect(g.byKey.get(n(5))?.kind).toBe('folded');
     expect(move(g, view, null, 'last')).toBe(n(5));
+    expect(groupPickStart(g, n(5))).toBe(n(5));
     expect(rangeBetween(g, n(2), n(5))).toEqual([n(2), n(5)]);
     expect(rangeBetween(g, n(2), n(3))).toEqual([n(2)]);
     expect(rangeBetween(g, n(3), n(2))).toEqual([]);
@@ -158,6 +160,42 @@ describe('navigation when the diagram changes', () => {
     const full = makeView(ex01);
     const brackets = buildNav({ ...scene(ex01, m, full), tiles: [] }, full);
     expect(move(brackets, full, null, 'next')).toBe(n(5));
+    expect(groupPickStart(brackets, n(8))).toBeNull();
+  });
+});
+
+describe('returning to the word row for Group', () => {
+  it('prefers the previous sibling of the labelled group, otherwise the first word under the cursor', () => {
+    const { g } = graphOf(ex01);
+    expect(groupPickStart(g, n(8), n(5))).toBe(n(2));
+    expect(groupPickStart(g, n(5))).toBe(n(3));
+    expect(groupPickStart(g, null)).toBe(n(1));
+  });
+
+  it('skips an empty slot beside the only group and returns to its first word', () => {
+    const doc = newDoc('في البيت');
+    const view = makeView(doc);
+    const childIds = partsInOrder(view).map((p) => p.id);
+    const grouped = applyOp(doc, {
+      op: 'group',
+      nodeId: 'phrase',
+      childIds,
+      edgeIds: ['preposition', 'noun'],
+      construction: 'cx/jar_majrur',
+    }).doc;
+    const phrase = makeView(grouped);
+    const parentId = phrase.parentOf.get('phrase')?.parent.id as string;
+    const labelled = applyOp(grouped, setRoleOp(phrase, 'phrase', 'role/khabar') as Op).doc;
+    const { g } = graphOf(
+      applyOp(labelled, {
+        op: 'slot.add',
+        parentId,
+        edgeId: 'slot',
+        role: 'role/mubtada',
+      }).doc,
+    );
+    expect(g.byKey.get(parentId)?.children).toEqual(['phrase', 'hole:slot']);
+    expect(groupPickStart(g, parentId, 'phrase')).toBe(childIds[0]);
   });
 });
 

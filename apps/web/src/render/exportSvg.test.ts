@@ -1,4 +1,12 @@
-import { type AnalysisDoc, type Bracket, G, makeView, scene, type Tile } from '@tarkeeb/core';
+import {
+  type AnalysisDoc,
+  type Bracket,
+  G,
+  GEOMETRY,
+  makeView,
+  scene,
+  type Tile,
+} from '@tarkeeb/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { examples } from '../app/examples.ts';
 import { exportDiagramSvg, sceneToSvg } from './exportSvg.ts';
@@ -57,9 +65,24 @@ describe('scene details in the exported drawing', () => {
     const root = parseSvg(sceneToSvg(S, () => '#123456'));
     expect(root.querySelectorAll('rect[rx="20"]')).toHaveLength(S.tints.length);
     expect(root.querySelector('line[stroke-dasharray="4 6"]')).not.toBeNull();
-    const paths = [...root.querySelectorAll('path')];
+    const paths = [...root.querySelectorAll('path[stroke-dasharray="2 4"]')];
+    expect(root.querySelectorAll('path[stroke-width="2"]')).toHaveLength(S.brackets.length);
     expect(paths.map((p) => p.getAttribute('d'))).toEqual(S.arcs.map((a) => a.d));
     for (const a of S.arcs) expect(root.textContent).toContain(a.label.text);
+  });
+
+  it('keeps compact word and role sizes and draws a construction tag on a folded group', () => {
+    const S = scene(doc, measure, view, {
+      geometry: GEOMETRY.compact,
+      collapsed: new Set(['ex01:n5']),
+    });
+    const root = parseSvg(sceneToSvg(S, () => '#123456'));
+    const labels = (size: number) =>
+      [...root.querySelectorAll(`text[font-size="${size}"]`)].map((el) => el.textContent);
+    expect(labels(32)).toEqual(['قَرَأَ', 'الطَّالِبُ', 'كِتَابَ النَّحْوِ']);
+    expect(labels(18)).toContain('مفعول به');
+    expect(labels(16)).toContain('مركب إضافي');
+    expect(root.querySelectorAll('path[stroke-width="2"]')).toHaveLength(S.brackets.length + 1);
   });
 
   it('escapes text and draws holes and legacy role prompts as dashed chips, not completed roles', () => {
@@ -78,7 +101,7 @@ describe('scene details in the exported drawing', () => {
             { ...unlabelled, text: '<أ & ب> "ج"', classLabel: '', roleLabel: '', done: false },
           ],
         },
-        (ref) => (ref === 'var(--border-subtle)' ? '#112233' : '#ffeecc'),
+        (ref) => (ref === 'var(--structure-edge)' ? '#112233' : '#ffeecc'),
       ),
     );
     expect(root.textContent).toContain('<أ & ب> "ج"');
@@ -100,8 +123,11 @@ describe('browser diagram export', () => {
     style.setProperty('--surface-paper', 'var(--gold-50)');
     style.setProperty('--gold-50', '#fff9eb');
     vi.spyOn(window, 'getComputedStyle').mockReturnValue(style);
-    const root = parseSvg(await exportDiagramSvg(doc, view, { minWidth: 2000 }));
+    const root = parseSvg(
+      await exportDiagramSvg(doc, view, { minWidth: 2000, geometry: GEOMETRY.compact }),
+    );
     expect(root.getAttribute('width')).toBe(String(G.exportMinWidth));
+    expect(root.querySelector('text[font-size="40"]')?.textContent).toBe('قَرَأَ');
     expect(root.querySelector('rect')?.getAttribute('fill')).toBe('#fff9eb');
     expect(root.querySelector('style')?.textContent).toBe('@font-face{font-family:Amiri}');
   });

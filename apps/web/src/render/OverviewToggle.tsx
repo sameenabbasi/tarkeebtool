@@ -11,7 +11,6 @@ export function OverviewToggle() {
   const can = useDiagramView((s) => s.canOverview);
   return (
     <Button
-      variant="ghost"
       iconOnly
       aria-pressed={on}
       aria-label={on ? 'Zoom back' : 'Overview: the whole sentence'}

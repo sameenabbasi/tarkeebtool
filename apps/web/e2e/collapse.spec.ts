@@ -1,9 +1,16 @@
 import { expect, test } from '@playwright/test';
+import { editorBox } from './editor-layout.ts';
 
 test('a group collapses into one tile and expands again', async ({ page: p }) => {
   await p.goto('/preview/examples/ex01');
   const host = p.getByTestId('diagram-host');
-  await host.getByRole('button', { name: 'Collapse group مركب إضافي' }).click();
+  const group = host.getByRole('button', { name: /^Group مركب إضافي/ });
+  const collapse = host.getByRole('button', { name: 'Collapse group مركب إضافي' });
+  await expect(group).toBeVisible();
+  const [label, button] = await Promise.all([editorBox(group), editorBox(collapse)]);
+  expect(Math.abs(label.y + label.height / 2 - (button.y + button.height / 2))).toBeLessThan(1);
+  expect(button.x).toBeGreaterThan(label.x + label.width);
+  await collapse.click();
 
   const folded = host.getByRole('button', { name: /^Collapsed group كِتَابَ النَّحْوِ/ });
   await expect(folded).toBeVisible();

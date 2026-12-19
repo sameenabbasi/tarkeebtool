@@ -49,6 +49,13 @@ describe('registry search', () => {
     expect(searchTerms([plain], 'فعل')).toEqual([plain]);
   });
 
+  it('finds the emphatic particle by the English query “emphasis”', () => {
+    expect(rankTerms(registry.classes, 'emphasis')[0]).toMatchObject({
+      term: { id: 'class/harf_tawkid' },
+      tier: 'exact',
+    });
+  });
+
   it('mudaf ilayh finds مضاف إليه first', () => {
     expect(roles('mudaf ilayh')[0]).toBe('role/mudaf_ilayh');
     expect(roles('mudaf_ilayh')[0]).toBe('role/mudaf_ilayh');

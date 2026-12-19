@@ -58,31 +58,39 @@ signed in. Signing in or out goes through
 never cache a query across accounts. e2e specs run signed in as `e2e_learner`; a spec that needs a
 signed-out browser sets `test.use({ storageState: { cookies: [], origins: [] } })`.
 
+Page headers share `ui/PageHeader.module.css` (paper, thin bottom rule, 16 px viewport
+gutters and a 56 px wide-screen row). Don't cap the row to the content width. Use
+`PageHeader` for brand/actions and
+`BackPageHeader` for a Back link and page title with optional local controls. Use the ordinary
+outlined buttons; don't restyle the global gold toolbar variant or move search and tabs away
+from their page. On compact browse pages an extra row holds the local controls if needed.
+
 ## Editor
 
-- **Top bar** (gold, one row at 1440px — it has ~5px to spare). Left: Select (Esc), Split (s),
-  Group (v … g), Relate (a), Implicit (o), Erase (x), Undo/Redo — one-shot verbs: they act on the
-  cursor or the selection, or wait for one click, then spring back to Select. Centre: ‹ prev · place / "Sentence n of
-  m ▾" · next ›, numbered within the section; the title (max `--nav-title-max`, measured to keep
-  one row) opens the Contents panel (`library/ContentsPanel.tsx`: Contents | Books, chapters ›
-  sections › squares, Library and Vocab bank; opens on the filter, else the current square; the
-  squares, the tabs and the book list are each one roving Tab stop: arrows / h j k l, Enter, Esc
-  back to the title). ‹ › and squares fade the card out first (`editor/goTo.ts`). Right: type
-  segmented control اسم/فعل/حرف, Role ▾ (focus comes back to it when its menu closes), Notes,
-  Inspector and Word forms (icon buttons; Word forms is the ṣarf pass's toggle, `aria-pressed`
-  while it runs), Vocab (an icon link, its name kept, so the bar keeps one row). On a phone the Contents panel is a full-height modal sheet
-  (tabs, book, list and legend scroll as one; Library and Vocab bank in its footer); on touch its
-  filter waits for a tap and the current square has focus.
+- **Top bar**: one paper row on wide screens. Previous, Contents and Next share it with
+  Split (s), Group (v … g), Undo/Redo, More, Library and Settings. More holds Relate (a),
+  Implicit (o), Erase (x), Notes, Inspector, Word forms, Vocab and Help. Tools act on the cursor
+  or wait for a click. A waiting tool uses a graphite fill and an active mark; Next can be
+  filled without a permanent focus ring. Contents opens on the filter or the current square;
+  its book list, tabs and squares each take one roving Tab stop: arrows / h j k l, Enter, Esc
+  back to the title. Navigation fades the sentence out first (`editor/goTo.ts`). On a phone
+  Contents is a full-height modal sheet; its filter waits for a tap and the square takes focus.
 - **Sentence card**: paper, centred, max 1056px, grows downward; a layer appears only
   when it has content: Words → Class → Role → Groups → generated text (I'rab | Tarkib | Sarf
   tabs, Sarf being the «الصرف» section of `docs/HANDOFF-sarf.md` §6; on a phone in one 44 px row,
-  each tab's pair stacked (Arabic over English) so three fit 320 px, the heading hidden visually,
-  the lines at Amiri 20/32).
-  Uppercase caption row labels on the left. Header: "Sentence n", word/part count, reading
-  picker (when the analysis has readings), advisory count, Relations (n) toggle, mode pill
-  (NORMAL · VISUAL (n) · RELATE … → ? · FILL · HINTS · «الصرف» WORD FORMS 3/7), status (Not started / "4 of 6 parts
-  labelled" + bar / Complete pill), Export (spec JSON). Under the diagram, the which-key hint line
-  (keys that apply now, from the keymap).
+  each tab's pair stacked (Arabic over English) so three fit 320 px, lines at Amiri 20/32).
+  Keep the sentence title, word/part counts, progress and save status together. Reading,
+  advisories, Relations, mode and Export sit apart on wide layouts. A divider leads into the
+  diagram. The generated text is off by default. Settings turns on its lightly tinted reading
+  panel, with a visible active tab; this browser preference does not affect export.
+  The which-key hint line uses the keys that apply now (from the keymap).
+- **Gold & Graphite**: keep the dotted gold surround and paper. A square graphite tag is a
+  type; a bracketed tag is a construction; the round role tag and case marks keep their case
+  colours. Cursor brackets, a check for picked members, and a hollow pending relation endpoint
+  do not repaint the case. The keyboard focus outline replaces cursor brackets when visible.
+  The Enter underline and recorded tick are separate cues in menus.
+  Structural Complete and operational Saved have their own marks and text; failures use an
+  alert and recovery, not a case colour. See `docs/editor-colour-audit.md`.
 - **The model is the tarkīb spec** (`docs/tarkib-spec`, `tarkeeb-domain` skill): parts are leaf
   and implicit nodes; roles sit on the edge to the parent group; groups are compositions with a
   construction; relations are arcs; choices + readings make views. The editor shows one view.
@@ -92,23 +100,22 @@ signed-out browser sets `test.use({ storageState: { cookies: [], origins: [] } }
   motions, next node needing work, hints), `editor/vim.ts` (visual picks, Esc order, mode pill,
   `.` ops), `editor/keymap.ts` (every key once); `editor/vimRuntime.ts` runs keys, clicks and the
   one-shot tools.
-- **Labelling flow v3** (`docs/labelling-flow-v3.md` §7, the rules it keeps in
-  `docs/HANDOFF-labelling-flow.md` §3b): clicking (or Enter on) a part that is not done opens
-  **one label menu** (`editor/label/LabelStep.tsx`): roles and word types in one search, each group
-  tagged ROLE / TYPE and each option named for its kind ("فاعل, role", "حرف جر, word type"); 1 2 3
-  pick اسم فعل حرف. One pick finishes the part (*Tasheel al-Nahw* writes one thing in a box,
-  `docs/tasheel-labelling.md`) and the next part not done opens by itself. Footer: Split, **Ask
-  both** (`+`, a Switch: each part's type step, then its role step, as v2 asked; lasts until the
-  menu closes), Form (the ṣarf pass on this part, when it has rows), **Leave out** (Space in the
-  empty field: `attr/unlabelled`, only on a part with nothing recorded). A part is done with a
-  class, a role, or left out (core `isPartDone`); a second click on the selected part (or Enter)
-  reopens its menu; the role chip and `r` open the role step. After a group's role, the next
-  *other* group or hole — never the sentence's own group: with nothing else left the cursor waits
-  on the sentence's label. State is the pure reducer in `label/labelFlow.ts`; `label/runtime.ts`
-  dispatches and runs effects. Positioned with Floating UI (sized to its room), portalled to body.
+- **Labelling is type first** (`docs/decisions.md`, Type first, then optional labels): an untyped
+  part starts with اسم / فعل / حرف (`1` / `2` / `3`). The same panel then offers one search with
+  الإعراب (roles) and الصرف (precise types in that family). A precise type replaces the basic
+  one and offers roles; a role offers precise types. Skip (Space in an empty search) moves on
+  without another label. Choices and group headings are Arabic-only; same-spelling options add
+  «دور» or «نوع» and accessible names distinguish the kinds. Arabic, English and Latin search
+  still work. The shared desktop/sheet header leads with the Arabic word and a smaller context
+  label, with outlined controls. Split and Leave out stay with the basic question. The separate Word forms tool
+  handles morphological facts. A part is done with a class, a role, or left out (`isPartDone`);
+  a second click or Enter on a selected part reopens it and its role chip or `r` edits the role.
+  After a group's role, the cursor moves to another group or hole, or waits on the sentence's
+  label. No grouping prompt is shown. The pure reducer is `label/labelFlow.ts`; placement uses
+  Floating UI and the phone uses one non-modal sheet.
 - **Menus are search first** (`ui/SearchMenu.tsx`): role, construction, relation, preset and
-  implied-word menus focus their field on open; ↑↓ / Ctrl+J K N P move a highlight, Enter picks,
-  1–9 pick, Esc returns focus to the cursor (or to Role ▾ when opened from it). Search is core's
+  implied-word menus focus their field on open for the keyboard; ↑↓ / Ctrl+J K N P move the
+  Enter underline. Enter or 1–9 picks; Esc returns focus to the cursor or the opener. Search is core's
   ranked `rankTerms` (fa'il, mafool, subject…). Popovers keep Tab inside (`ui/focus.ts`).
 - **Split popover**: one key per grapheme via `Intl.Segmenter({granularity:'grapheme'})`, drag or
   Shift+←/→, Enter = Make part; closing after a cut opens the label menu on the word's first part.
@@ -125,7 +132,7 @@ signed-out browser sets `test.use({ storageState: { cookies: [], origins: [] } }
 - **The ṣarf pass** (`editor/sarf/`: `sarfPass.ts` the pure reducer, `passModel.ts` its rows,
   `passRuntime.ts` its effects, `SarfPassCard.tsx`; docs/HANDOFF-sarf.md §2, state table "As
   built"): a second walk, never a step of the labelling flow. `t` (Normal mode; nothing while the
-  label popover is open), the toolbar's Word forms, ⋯ › Word forms on a phone. It visits each
+  label popover is open), More → Word forms, ⋯ → Word forms on a phone. It visits each
   written word with rows (`passRows`, in ṣarf's scope) in reading order, asks its rows (the
   subclass, then the `pass` attributes: chips of the course's pairs, the ṣīgha grid for a verb),
   commits each pick at once (one undo step) and goes on by itself after the last row (exit 100 +
@@ -134,7 +141,7 @@ signed-out browser sets `test.use({ storageState: { cookies: [], origins: [] } }
   pass runs). Its keys are the keymap's section "Word forms" (mode `form`: 1–9, h l, j k, Enter,
   Delete, Space skip, Shift+Enter / PageUp, Esc). While it runs a click on a word goes to it; a
   tool or a label menu ends it. It never counts toward progress.
-- **Inspector card** (`Inspector.tsx`, toolbar or I): class, the part's facts, facets (derived
+- **Inspector card** (`Inspector.tsx`, More → Inspector or I): class, the part's facts, facets (derived
   ones read-only), role/qualifiers/position override, relations, alternatives (role-only or a copy
   of a group) and readings, advisories with "I mean this" overrides. Every list is from the
   registry. A part's facts are the registry's three sections (`editor/sarf/PartSections.tsx` over the
@@ -160,10 +167,10 @@ signed-out browser sets `test.use({ storageState: { cookies: [], origins: [] } }
 - **On a phone** (`usePhone()`: compact, or short with touch; `docs/HANDOFF-mobile.md` §3a): the
   toolbar is the app bar (`AppBar` in `Toolbar.tsx`: ‹ · title ▾ · › · ⋯ `MoreMenu.tsx`), the tools
   are the action bar (`ActionBar.tsx`, a rail at the right edge on its side), the pill is the chip
-  above it (`ModeChip`), and the corner controls are not drawn (they are in ⋯). ⋯ has a Word forms
+  above it (`ModeChip`), and workspace shortcuts are in ⋯. ⋯ has a Word forms
   row (the ṣarf pass, in the label sheet; its kicker carries the counter, since the sheet covers
-  the chip's place); the action bar keeps its seven buttons. On a wide touch
-  screen (iPad) the toolbar is two rows.
+  the chip's place); the action bar keeps its seven buttons. Wide screens, including iPad, use one
+  row: sentence navigation, Split, Group, Undo/Redo, More, Library and Settings.
 - **Sheets on a phone** (`ui/Sheet.tsx`, mobile §4a–4g): every menu is a sheet over the action
   bar (which slides away), one at a time; on its side, docked beside the rail. Contents, the
   inspector, notes, How it works and the `?` sheet are full-height modal sheets (`Sheet modal full`
@@ -189,14 +196,10 @@ signed-out browser sets `test.use({ storageState: { cookies: [], origins: [] } }
   the hold the finger scrolls. Outside taps count on their click (`ui/outside.ts`), never on
   pointerdown, so a swipe closes nothing. Split by taps: the first letter, then the last; on a
   phone Make part goes straight on to the label menu.
-- **Corner controls** (bottom-left, fixed): Library (link to `/`), Info (`InfoModal`: steps, keys,
-  colour key; on touch the steps in taps, the Taps list (`keymap.ts` `TAPS`, `KeyList.tsx`
-  `TapList`), the colours, then the keys under "With a keyboard"; the `?` sheet likewise, as "Taps
-  and keys") and Settings
-  (popover above the gear; Suggestions switch, off by default, kept in localStorage — it gates
-  the spec's suggestions: مقدم/مؤخر from word order and the expected sign, shown in the
-  inspector; My terms; and,
-  set apart by a rule, the account: username and Sign out).
+- **Workspace shortcuts**: Library, Vocab, Info (`InfoModal`: steps, keys, colour key) and
+  Settings. The Settings popover is anchored at the gear; on phones, use ⋯. Suggestions (position
+  qualifiers in the Inspector) and Generated text (the reading panel) are off by default and kept
+  in localStorage. My terms and the account follow the switches.
 - Icons: Lucide via `ui/Icon` names only. Modals: `ui/Modal` (native `<dialog>`).
 
 ## Diagram (spec §15; computed in `core/diagram/scene.ts`, drawn by `render/Diagram.tsx`)
@@ -206,14 +209,15 @@ On phones: the compact set (`GEOMETRY.compact`, carried as `Scene.geo`; `docs/HA
 §3c); on phones and touch the scroller follows the cursor and fades its edges
 (`render/useDiagramScroll.ts`); bracket labels slide into the visible part of their bracket.
 Tile width = ceil8(max(text + 16 + max(0, 16·letters − 40), chips + 16, 56)). Words right-to-left, 48px gap; parts of one word 8px apart on a shared tint. Per part:
-tile y16 h80 · class chip y112 h24 · role chip y144 h32 · bar y192 h8 in the colour of its
-position (a head word shows its group's). Implicit nodes: dashed ghost tiles "(هو)" at their
-anchor. Groups: bracket rows from y232, +96 per row; level = 1 + tallest child, labels that
-collide take extra rows; a discontinuous group's bracket is dashed over non-members and sits
-below what it overlaps. Under each bracket: construction label (template filled from facets,
-dashed when untyped) then the group's role chip. The text root (cx/nass) is not drawn.
-Relations: arcs above the words, off until toggled or just drawn. Alternatives: a marker that
-opens the inspector. Text widths are measured in the browser (core stays DOM-free).
+tile y16 h80 · class chip y112 h34 · role chip y154 h44 · bar y208 h8 in the colour of its
+position (a head word shows its group's). Chip heights fit Amiri's ink, not just the line box.
+Implicit nodes: dashed ghost tiles "(هو)" at their anchor. Groups: bracket rows from y248,
++108 per row; level = 1 + tallest child, labels that collide take extra rows; a discontinuous
+group's bracket is dashed over non-members and sits below what it overlaps. Under each bracket:
+construction label (template filled from facets, dashed when untyped) then the group's role chip.
+The text root (cx/nass) is not drawn. Relations: arcs above the words, off until toggled or just
+drawn, with 34 px captions staggered if their widths collide. Alternatives: a marker that opens
+the inspector. Text widths are measured in the browser (core stays DOM-free).
 
 ## Editor state and interaction
 
