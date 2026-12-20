@@ -18,6 +18,7 @@ import { Icon } from '../ui/Icon.tsx';
 import { DUR, useReducedMotion } from '../ui/motion.ts';
 import { Tile, type TileProps } from '../ui/Tile.tsx';
 import { Appear, AppearProvider, useAppear } from './appear.tsx';
+import { bracketCapsPath, bracketEnds } from './bracketEnds.ts';
 import { caseStyle } from './caseStyle.ts';
 import styles from './Diagram.module.css';
 import { setOverview, shiftVar } from './follow.ts';
@@ -544,6 +545,7 @@ function DiagramScene({
                     style={dropStyle(d.nodeId)}
                   />
                 ))}
+                <BracketCaps b={b} geo={G} />
               </Appear>
             ))}
             {S.arcs.map((a) => (
@@ -772,6 +774,14 @@ function DiagramScene({
       </div>
     </>
   );
+}
+
+/** Upturned ends on a bracket line, so where a group starts and stops is plain (bracketEnds.ts). */
+function BracketCaps({ b, geo }: { b: Bracket; geo: Scene['geo'] }) {
+  const ends = bracketEnds(b, geo);
+  return ends ? (
+    <path d={bracketCapsPath(ends)} className={styles.bracketCap} data-bracket-cap="" />
+  ) : null;
 }
 
 function AltMarker({

@@ -158,6 +158,12 @@
 
 /* ---------- brackets (spec §15.2) ---------- */
 
+/* Upturned ends: where a group starts (right, in Arabic order) and stops. A touch heavier than the
+   line, so the ends are found at a glance. */
+.bracketCap {
+  stroke-width: calc(var(--stroke-link) + 0.5px);
+}
+
 /* The bracket over non-members of a discontinuous group (§15.3). */
 .gap {
   stroke-dasharray: 4 6;

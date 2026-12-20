@@ -7,6 +7,7 @@ import {
   type SceneOptions,
   type View,
 } from '@tarkeeb/core';
+import { bracketCapsPath, bracketEnds } from './bracketEnds.ts';
 import { caseStyle } from './caseStyle.ts';
 import { embeddedAmiriCss } from './fonts.ts';
 import { loadMeasure } from './measure.ts';
@@ -87,6 +88,8 @@ export function sceneToSvg(S: Scene, resolve: Resolve, fontCss = ''): string {
       );
     for (const d of b.drops)
       out.push(`<line x1="${d.x}" x2="${d.x}" y1="${d.y1 + 4}" y2="${d.y2}"/>`);
+    const ends = bracketEnds(b, S.geo);
+    if (ends) out.push(`<path d="${bracketCapsPath(ends)}" fill="none"/>`);
     out.push('</g>');
   }
   for (const a of S.arcs)
