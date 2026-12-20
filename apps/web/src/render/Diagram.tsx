@@ -25,6 +25,7 @@ import styles from './Diagram.module.css';
 import { setOverview, shiftVar } from './follow.ts';
 import { groupRegions } from './groupRegions.ts';
 import { useMeasure } from './measure.ts';
+import { traceSet } from './trace.ts';
 import { transliterate } from './translit.ts';
 import { withTranslit, withTranslitMeasure } from './translitLayout.ts';
 import { useFollow, useLabelsAndEdges, useOverview, useWidth } from './useDiagramScroll.ts';
@@ -444,6 +445,18 @@ function DiagramScene({
   const translit = useSettings((st) => st.transliteration);
   const regions = useMemo(() => (showGroupColours ? groupRegions(S) : []), [S, showGroupColours]);
   const colourOf = new Map(regions.map((r) => [r.nodeId, r.colour]));
+  // Hover to trace (trace.ts): a mouse over a word or group lights its chain and fades the rest.
+  // Not while a label popover is open or something is dragged, and never for a finger.
+  const [hover, setHover] = useState<Id | null>(null);
+  const tracing = hover && !drag && !openPart && !openGroup && !zoomed ? hover : null;
+  const lit = useMemo(() => (tracing ? traceSet(S, tracing) : null), [S, tracing]);
+  const dim = (id: Id) => (lit && !lit.has(id) ? '' : undefined);
+  const traceProps = (id: Id) => ({
+    onPointerEnter: (e: React.PointerEvent) => {
+      if (e.pointerType !== 'touch') setHover(id);
+    },
+    onPointerLeave: () => setHover((h) => (h === id ? null : h)),
+  });
   const fingerDown = useRef(false);
   // Roving tabindex: the cursor's node is the diagram's one Tab stop (the first part without one).
   const tabStop = selected && nav?.byKey.has(selected) ? selected : (nav?.order[0] ?? null);
@@ -471,6 +484,7 @@ function DiagramScene({
             : 'Diagram. Arrow keys or h j k l move; Enter labels; ? lists the keys.'
         }
         data-dragging={drag ? '' : undefined}
+        data-tracing={lit ? '' : undefined}
         data-compact={G.name === 'compact' ? '' : undefined}
         data-instant={instant ? '' : undefined}
         data-overview={zoomed ? '' : undefined}
@@ -515,6 +529,7 @@ function DiagramScene({
             cls="m-fade"
             aria-hidden="true"
             data-group-region={r.nodeId}
+            data-dim={dim(r.nodeId)}
             className={styles.region}
             style={
               {
@@ -558,6 +573,7 @@ function DiagramScene({
                 key={b.nodeId}
                 as="g"
                 cls="m-fade"
+                data-dim={dim(b.nodeId)}
                 style={{ stroke: caseStyle(caseOfPosition(b.position)).stroke }}
               >
                 {b.pieces.map((p) => (
@@ -607,6 +623,8 @@ function DiagramScene({
               shift={shift(b.nodeId)}
               colour={colourOf.get(b.nodeId)}
               translit={translit}
+              dim={dim(b.nodeId) !== undefined}
+              trace={traceProps(b.nodeId)}
             />
           ))}
 
@@ -675,6 +693,8 @@ function DiagramScene({
               as="div"
               cls="m-fade"
               data-part-column={p.nodeId}
+              data-dim={dim(p.nodeId)}
+              {...traceProps(p.nodeId)}
               className={`${styles.part} m-move`}
               style={{
                 transform: `translate(${p.x}px, ${S.top}px)`,
@@ -913,6 +933,8 @@ function BracketLabels({
   shift,
   colour,
   translit = false,
+  dim = false,
+  trace,
 }: {
   b: Bracket;
   selected: boolean;
@@ -933,6 +955,13 @@ function BracketLabels({
   colour?: string;
   /** Show the Latin line under the Arabic labels. */
   translit?: boolean;
+  /** Faded: another node is being traced and this group is not on its chain. */
+  dim?: boolean;
+  /** Pointer handlers that trace this group on hover. */
+  trace?: {
+    onPointerEnter: (e: React.PointerEvent) => void;
+    onPointerLeave: () => void;
+  };
 }) {
   const c = caseOfPosition(b.position);
   const at = (x: number) => `calc(${x}px + ${shift})`;
@@ -971,6 +1000,8 @@ function BracketLabels({
           data-picked={picked ? '' : undefined}
           data-pending={pending ? '' : undefined}
           data-group-colour={colour ? '' : undefined}
+          data-dim={dim ? '' : undefined}
+          {...trace}
           aria-label={`Group ${b.label.text}${b.role ? `, ${b.role.text}` : ''}${b.discontinuous ? ', split' : ''}${note?.text ? ', has a note' : ''}${picked ? ', picked' : ''}`}
           className={`${cls} m-state m-press`}
           style={box}
@@ -991,6 +1022,8 @@ function BracketLabels({
           dir="rtl"
           data-group-label={b.nodeId}
           data-group-colour={colour ? '' : undefined}
+          data-dim={dim ? '' : undefined}
+          {...trace}
           className={cls}
           style={box}
         >
@@ -1001,6 +1034,7 @@ function BracketLabels({
         <button
           type="button"
           tabIndex={-1}
+          data-dim={dim ? '' : undefined}
           className={`${styles.fold} ${styles.groupFold} m-state m-press`}
           style={{ left: at(b.label.x + b.label.width + 8), top: middle }}
           aria-label={`Collapse group ${b.label.text}`}
@@ -1017,6 +1051,7 @@ function BracketLabels({
           lang="ar"
           dir="rtl"
           data-hole={h.edgeId}
+          data-dim={dim ? '' : undefined}
           {...navProps(holeKey(h.edgeId))}
           data-cursor={cursor === holeKey(h.edgeId) ? '' : undefined}
           aria-pressed={filling === h.edgeId}
@@ -1048,6 +1083,8 @@ function BracketLabels({
           <button
             type="button"
             tabIndex={-1}
+            data-dim={dim ? '' : undefined}
+            {...trace}
             className={`${styles.chipButton} ${styles.groupRole} m-press`}
             style={{ left: at(b.role.x), top: b.role.y, width: b.role.width }}
             aria-label={`Role of the group ${b.label.text}: ${b.role.text}`}
@@ -1059,6 +1096,7 @@ function BracketLabels({
           </button>
         ) : (
           <span
+            data-dim={dim ? '' : undefined}
             className={`${styles.chipSlot} ${styles.groupRole}`}
             style={{ left: at(b.role.x), top: b.role.y, width: b.role.width }}
           >

@@ -475,3 +475,27 @@ button.arcLabel {
     transform: none;
   }
 }
+
+/* ---------- hover to trace (trace.ts) ---------- */
+
+/* Off the traced word's chain: faded. A filter, not opacity, so it composes with the entrance fades
+   (their animations own opacity). */
+[data-dim] {
+  filter: opacity(0.22) saturate(0.4);
+}
+
+.host [data-part-column],
+.host [data-group-region],
+.host [data-group-label],
+.host svg g {
+  transition: filter var(--dur-fast, 120ms) ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .host [data-part-column],
+  .host [data-group-region],
+  .host [data-group-label],
+  .host svg g {
+    transition: none;
+  }
+}

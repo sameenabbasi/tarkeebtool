@@ -1,4 +1,5 @@
 import type { Id, Scene } from '@tarkeeb/core';
+import { spansAll } from './trace.ts';
 
 /** How many group colours tokens.css defines (`--group-1` … `--group-6`). */
 export const GROUP_COLOURS = 6;
@@ -28,9 +29,7 @@ export interface GroupRegion {
  */
 export function groupRegions(S: Scene): GroupRegion[] {
   if (!S.tiles.length) return [];
-  const lo = Math.min(...S.tiles.map((t) => t.x));
-  const hi = Math.max(...S.tiles.map((t) => t.x + t.width));
-  const coloured = S.brackets.filter((b) => !(b.x1 <= lo + 1 && b.x2 >= hi - 1));
+  const coloured = S.brackets.filter((b) => !spansAll(S, b));
   const order = [...coloured].sort((a, b) => b.x2 - a.x2 || a.level - b.level);
   const index = new Map(order.map((b, i) => [b.nodeId, i]));
   const compact = S.geo.name === 'compact';
