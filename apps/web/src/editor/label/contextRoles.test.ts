@@ -53,18 +53,56 @@ describe('contextRoles', () => {
       'class/fiil',
       'class/ism',
     ]);
-    expect(contextRoles(view, parts[3] as never)).toEqual([]);
+    // الأصنام follows يبيع, not كان: a verb's roles, not كان's.
+    expect(contextRoles(view, parts[3] as never)).toEqual(['role/fail', 'role/maful_bih']);
     const op = setRoleOp(view, (parts[1] as { id: string }).id, 'role/ism_kana');
     const doc = applyOp(view.doc, op as never).doc;
     view = makeView(doc);
     parts = partsInOrder(view);
-    expect(contextRoles(view, parts[2] as never)).toEqual([]);
+    expect(contextRoles(view, parts[2] as never)).toEqual(['role/fiil']);
     // آزر keeps both: its own role is not "another word's".
     expect(contextRoles(view, parts[1] as never)).toEqual(['role/ism_kana', 'role/khabar_kana']);
   });
 
-  it('suggests nothing without a governor before the word', () => {
+  it('reads the neighbours: حرف جر, demonstrative, repeated word, description, إضافة', () => {
+    const at = (text: string, classes: string[], i: number) => {
+      const { view, parts } = typed(text, classes);
+      return contextRoles(view, parts[i] as never);
+    };
+    const I = 'class/ism';
+    const H = 'class/harf';
+    // في قرية: حرف جر, then مجرور.
+    expect(at('في قَرْيَةٍ', [H, I], 0)).toEqual(['role/harf_jarr']);
+    expect(at('في قَرْيَةٍ', [H, I], 1)[0]).toBe('role/majrur');
+    // في هذه القرية: اسم الإشارة after the حرف جر is مجرور; القرية is مشار إليه.
+    expect(at('في هذه القرية', [H, I, I], 2)[0]).toBe('role/mushar_ilayh');
+    // After كان, a word right after في is في's مجرور, not كان's اسم.
+    expect(at('كان في هذا', ['class/fiil', H, I], 2).slice(0, 2)).toEqual([
+      'role/majrur',
+      'role/ism_ishara',
+    ]);
+    expect(at('كان في هذا', ['class/fiil', H, I], 2)).not.toContain('role/ism_kana');
+    // رجل مشهور مشهور جدا: موصوف, صفة, تأكيد, مفعول مطلق.
+    const s = 'رَجُلٌ مَشْهُورٌ مَشْهُورٌ جِدًّا';
+    expect(at(s, [I, I, I, I], 0)).toContain('role/manut');
+    expect(at(s, [I, I, I, I], 1)[0]).toBe('role/naat');
+    expect(at(s, [I, I, I, I], 2)[0]).toBe('role/tawkid');
+    expect(at(s, [I, I, I, I], 3)[0]).toBe('role/maful_mutlaq');
+    // بيت الله: مضاف, مضاف إليه.
+    expect(at('بَيْتُ اللهِ كبير', [I, I, I], 0)).toContain('role/mudaf');
+    expect(at('بَيْتُ اللهِ كبير', [I, I, I], 1)[0]).toBe('role/mudaf_ilayh');
+    // و first in the sentence: استئناف before عطف.
+    expect(at('و كان', [H, 'class/fiil'], 0).slice(0, 2)).toEqual([
+      'role/harf_istinaf',
+      'role/harf_atf',
+    ]);
+  });
+
+  it('offers فاعل then مفعول به after a verb, and مبتدأ for a sentence’s first noun', () => {
     const { view, parts } = typed('قَرَأَ الطَّالِبُ', ['class/fiil', 'class/ism']);
-    expect(contextRoles(view, parts[1] as never)).toEqual([]);
+    expect(contextRoles(view, parts[0] as never)).toEqual(['role/fiil']);
+    expect(contextRoles(view, parts[1] as never)).toEqual(['role/fail', 'role/maful_bih']);
+    const nominal = typed('الطَّالِبُ مُجْتَهِدٌ', ['class/ism', 'class/ism']);
+    expect(contextRoles(nominal.view, nominal.parts[0] as never)).toContain('role/mubtada');
   });
 });

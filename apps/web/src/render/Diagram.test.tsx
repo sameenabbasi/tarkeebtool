@@ -190,15 +190,14 @@ describe('the diagram as a reading surface', () => {
 describe('the study view (one label per word, colour by construction)', () => {
   beforeEach(() => useSettings.setState({ oneLabel: true, groupColours: true }));
 
-  it('shows one label per word and per group, each part in its construction’s colour', () => {
+  it('shows one label per word, both labels per group, each part in its construction’s colour', () => {
     const { container } = render(<Diagram {...props(examples.ex02 as AnalysisDoc)} />);
     // No class row: no type chips and no CLASS caption, but a bracket under every word.
     expect(container.querySelectorAll(`.${styles.wordBracket}`).length).toBeGreaterThan(0);
     expect(container.querySelector(`.${styles.bar}`)).toBeNull();
     expect(screen.queryByText('Class')).toBeNull();
-    // A group with a role shows only the role, drawn as a coloured chip in the label's place.
-    const roleLabels = container.querySelectorAll(`.${styles.groupLabelRole}`);
-    expect(roleLabels.length).toBeGreaterThan(0);
+    // A group keeps its type label, in its own colour, and its role chip.
+    expect(container.querySelectorAll('[data-group-colour]').length).toBeGreaterThan(0);
     // Colours come from the construction palette, not the case colours.
     const lines = [...container.querySelectorAll<SVGGElement>('g[data-dim], g')]
       .map((g) => g.style.stroke)

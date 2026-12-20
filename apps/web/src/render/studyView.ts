@@ -12,8 +12,8 @@ export const GROUP_COLOURS = 6;
 
 /**
  * One label per word: the class row goes, and the word's bracket moves up under the word with its
- * one label below it. A group's label takes a role chip's height, and nothing hangs under it, so
- * bracket rows sit closer.
+ * one label below it. Groups keep both their labels (what the group is, and its role in the larger
+ * one), so their rows keep the full analysis's spacing.
  */
 export function oneLabelGeometry(geo: Geometry): Geometry {
   const compact = geo.name === 'compact';
@@ -29,75 +29,30 @@ export function oneLabelGeometry(geo: Geometry): Geometry {
     roleY,
     typeY: roleY,
     bracketTop: roleY + geo.roleHeight + (compact ? 20 : 24),
-    labelHeight: geo.roleHeight,
-    rowStep: geo.labelGap + geo.roleHeight + (compact ? 24 : 28),
     rowLabels: rl ? { ...rl, type: roleY, role: roleY + geo.roleHeight / 2 - 8 } : null,
   };
 }
 
-/**
- * The scene with one label per group: a group that has a role shows only the role, in the label's
- * place, and the line to its parent starts right under it. Returns the ids of the groups whose
- * label is now their role (drawn as a role chip). The class row is dropped from the row captions.
- */
-export function oneLabelScene(S: Scene): { S: Scene; roleLabelled: Set<Id> } {
-  const G = S.geo;
-  const roleLabelled = new Set<Id>();
-  const bottom = new Map<Id, number>();
-  const brackets = S.brackets.map((b) => {
-    if (!b.role) {
-      bottom.set(b.nodeId, b.label.y + b.label.height);
-      return { ...b, anchor: { ...b.anchor, y: b.label.y + b.label.height } };
-    }
-    roleLabelled.add(b.nodeId);
-    const centre = b.label.x + b.label.width / 2;
-    const label = {
-      text: b.role.text,
-      x: centre - b.role.width / 2,
-      y: b.label.y,
-      width: b.role.width,
-      height: G.labelHeight,
-    };
-    bottom.set(b.nodeId, label.y + label.height);
-    return { ...b, label, role: null, anchor: { ...b.anchor, y: label.y + label.height } };
-  });
-  for (const b of brackets)
-    b.drops = b.drops.map((d) => ({ ...d, y1: bottom.get(d.nodeId) ?? d.y1 }));
-  const anyChip = S.tiles.some((t) => t.roleLabel || t.classLabel);
-  const contentBottom = Math.max(
-    S.top + G.tileY + G.tileHeight,
-    anyChip ? S.top + G.roleY + G.roleHeight : 0,
-    ...brackets.map((b) => b.anchor.y),
-  );
-  const wordsOnly = !anyChip && !brackets.length;
-  return {
-    S: {
-      ...S,
-      brackets,
-      rows: S.rows.filter((r) => r.id !== 'type'),
-      contentBottom,
-      height: wordsOnly
-        ? S.height
-        : contentBottom + (anyChip || brackets.length ? G.bottomPadding : 0),
-    },
-    roleLabelled,
-  };
+/** The scene for one label per word: the class row's caption goes (the geometry has no class row). */
+export function oneLabelScene(S: Scene): Scene {
+  return { ...S, rows: S.rows.filter((r) => r.id !== 'type') };
 }
 
-/** A CSS colour per node: the colour of the construction it is a part of. */
+/** Colours by construction (constructionColours). */
 export interface ConstructionColours {
-  /** A word's or group's colour: its parent group's (its bracket, label, chip and tile edge). */
+  /** A word's colour, or a group's role chip's: the colour of the group it is a part of. */
   of: (id: Id) => string | undefined;
-  /** A group's own colour, the one its parts wear. */
+  /** A group's own colour: its bracket line and type label, and every part directly in it. */
   own: (id: Id) => string | undefined;
 }
 
 /**
- * Colours by construction. Every group gets a colour of its own, which its members wear (a word's
- * bracket, chip and tile edge; a member group's bracket line and label), so the parts of one
- * construction share a colour and a construction inside it stands out in another. A group with no
- * parent (the sentence) is drawn in its own colour, the one its parts wear. Colours are handed out from the outside in, then
- * right to left, and a group never gets its parent's colour.
+ * Colours by construction. Every group gets a colour of its own, worn by its bracket line, its type
+ * label and its parts (a word's chip, bracket and tile edge; a member group's role chip), so the
+ * parts of one construction read as one: كان, اسم كان and the خبر كان chip in one colour. A group
+ * never shares a colour with a group it overlaps (one inside the other, or side by side under the
+ * same words), so an unrelated pair cannot look related. Colours go from the outside in, then right
+ * to left; past six overlapping groups, the least used colour is reused.
  */
 export function constructionColours(S: Scene): ConstructionColours {
   const parent = new Map<Id, Id>();
@@ -109,13 +64,16 @@ export function constructionColours(S: Scene): ConstructionColours {
   };
   const order = [...S.brackets].sort((a, b) => depth(a.nodeId) - depth(b.nodeId) || b.x2 - a.x2);
   const own = new Map<Id, number>();
-  let next = 0;
+  const uses = new Array<number>(GROUP_COLOURS).fill(0);
+  const placed: { x1: number; x2: number; n: number }[] = [];
   for (const b of order) {
-    const p = parent.get(b.nodeId);
-    let n = next % GROUP_COLOURS;
-    if (p !== undefined && own.get(p) === n) n = (n + 1) % GROUP_COLOURS;
+    const near = new Set(placed.filter((o) => o.x1 < b.x2 && b.x1 < o.x2).map((o) => o.n));
+    const free = [...uses.keys()].filter((n) => !near.has(n));
+    const pool = free.length ? free : [...uses.keys()];
+    const n = pool.reduce((best, k) => ((uses[k] ?? 0) < (uses[best] ?? 0) ? k : best));
     own.set(b.nodeId, n);
-    next = n + 1;
+    uses[n] = (uses[n] ?? 0) + 1;
+    placed.push({ x1: b.x1, x2: b.x2, n });
   }
   const colour = (n: number | undefined) => (n === undefined ? undefined : `var(--group-${n + 1})`);
   return {

@@ -186,13 +186,7 @@
   pointer-events: none;
 }
 
-/* One label per group: the label is the group's role, drawn as a role chip (no box around it). */
-.groupLabelRole {
-  border: 0;
-  background: transparent;
-}
-
-/* The group's type label wears the colour of the construction it is part of. */
+/* A group's type label wears the group's own colour, the one its bracket and words wear. */
 .groupLabel[data-group-colour] {
   border-color: var(--group-colour);
   background: color-mix(in srgb, var(--group-colour) 12%, var(--surface-paper));

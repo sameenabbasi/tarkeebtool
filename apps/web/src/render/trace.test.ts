@@ -49,38 +49,45 @@ describe('traceSet', () => {
 });
 
 describe('constructionColours', () => {
-  it('gives the parts of one construction its colour, and a construction inside it another', () => {
+  it('gives a group one colour for its bracket, label and parts, and its role chip the parent’s', () => {
     const c = constructionColours(scene);
-    // The sentence's parts (t1, t2 and the group g1) share the sentence's colour…
+    // The sentence: its own colour, worn by its words (t1, t2) and by g1's role chip.
+    expect(c.own('s')).toBe('var(--group-1)');
     expect(c.of('t1')).toBe('var(--group-1)');
     expect(c.of('g1')).toBe('var(--group-1)');
-    // …g1's own parts wear g1's, a different one; the sentence, with no parent, wears its own.
+    // g1 (inside the sentence, so overlapping it) gets another, worn by its words.
+    expect(c.own('g1')).toBe('var(--group-2)');
     expect(c.of('t3')).toBe('var(--group-2)');
     expect(c.of('t4')).toBe('var(--group-2)');
-    expect(c.of('s')).toBe('var(--group-1)');
-    expect(c.own('g1')).toBe('var(--group-2)');
+  });
+
+  it('never gives two overlapping groups one colour, related or not', () => {
+    // Seven groups stacked over the same words: the first six all differ.
+    const stacked = {
+      ...scene,
+      brackets: Array.from({ length: 7 }, (_, k) => ({
+        ...(scene.brackets[0] as object),
+        nodeId: `b${k}`,
+        drops: k ? [{ nodeId: `b${k - 1}`, x: 0, y1: 0, y2: 0 }] : [],
+      })),
+    } as unknown as Scene;
+    const c = constructionColours(stacked);
+    const firstSix = Array.from({ length: 6 }, (_, k) => c.own(`b${k}`));
+    expect(new Set(firstSix).size).toBe(6);
   });
 });
 
 describe('oneLabelScene', () => {
-  it('shows a group with a role by its role alone, and the parent line starts under it', () => {
-    const withRole = {
+  it('drops the class row’s caption and keeps every group label and role', () => {
+    const withRows = {
       ...scene,
       rows: [
         { id: 'words', y: 0 },
         { id: 'type', y: 0 },
       ],
-      brackets: scene.brackets.map((b) =>
-        b.nodeId === 'g1' ? { ...b, role: { ...box(0), text: 'مفعول به', width: 96, y: 340 } } : b,
-      ),
     } as unknown as Scene;
-    const { S, roleLabelled } = oneLabelScene(withRole);
-    const g1 = S.brackets.find((b) => b.nodeId === 'g1');
-    expect(g1?.label.text).toBe('مفعول به');
-    expect(g1?.role).toBeNull();
-    expect([...roleLabelled]).toEqual(['g1']);
-    const drop = S.brackets.find((b) => b.nodeId === 's')?.drops.find((d) => d.nodeId === 'g1');
-    expect(drop?.y1).toBe((g1?.label.y ?? 0) + (g1?.label.height ?? 0));
+    const S = oneLabelScene(withRows);
     expect(S.rows.map((r) => r.id)).toEqual(['words']);
+    expect(S.brackets).toBe(withRows.brackets);
   });
 });

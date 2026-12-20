@@ -126,7 +126,6 @@ export function Diagram(props: DiagramProps) {
 /** Room the alternatives marker (before a group's label) and its collapse button (after it)
  * take, for keeping a bracket's labels on screen (3d). */
 const LABEL_SIDE = { before: 32, after: 32 };
-const NONE: ReadonlySet<Id> = new Set();
 
 function DiagramBody({
   doc,
@@ -176,7 +175,7 @@ function DiagramBody({
       view,
       { relations, collapsed, geometry, minWidth: viewWidth },
     );
-    return oneLabel ? oneLabelScene(raw) : { S: raw, roleLabelled: new Set<Id>() };
+    return { S: oneLabel ? oneLabelScene(raw) : raw };
   }, [doc, measured, view, relations, collapsed, viewWidth, translit, oneLabel]);
   const S = laid?.S ?? null;
   const nav = useMemo(() => (S ? buildNav(S, view) : null), [S, view]);
@@ -232,7 +231,6 @@ function DiagramBody({
   const body = S ? (
     <DiagramScene
       S={S}
-      roleLabelled={laid?.roleLabelled ?? NONE}
       oneLabel={oneLabel}
       hostRef={hostRef}
       zoom={zoom}
@@ -340,8 +338,6 @@ type SceneProps = Omit<
   | 'pending'
 > & {
   S: Scene;
-  /** Groups whose one label is their role (studyView.ts): drawn as a role chip. */
-  roleLabelled: ReadonlySet<Id>;
   /** One label per word: the class row is gone, the word's bracket sits under it. */
   oneLabel: boolean;
   hostRef: React.RefObject<HTMLDivElement | null>;
@@ -363,7 +359,6 @@ type SceneProps = Omit<
 /** The drawing itself, in host coordinates. */
 function DiagramScene({
   S,
-  roleLabelled,
   oneLabel,
   hostRef,
   zoom,
@@ -567,7 +562,7 @@ function DiagramScene({
                 data-dim={dim(b.nodeId)}
                 style={{
                   stroke: colours
-                    ? (toneOf(b.nodeId) ?? 'var(--link-neutral)')
+                    ? (colours.own(b.nodeId) ?? 'var(--link-neutral)')
                     : caseStyle(caseOfPosition(b.position)).stroke,
                 }}
               >
@@ -616,8 +611,8 @@ function DiagramScene({
               note={notes?.[b.nodeId]}
               filling={filling}
               shift={shift(b.nodeId)}
-              colour={toneOf(b.nodeId)}
-              asRole={roleLabelled.has(b.nodeId)}
+              colour={colours?.own(b.nodeId)}
+              roleColour={toneOf(b.nodeId)}
               translit={translit}
               dim={dim(b.nodeId) !== undefined}
               trace={traceProps(b.nodeId)}
@@ -961,7 +956,7 @@ function BracketLabels({
   filling,
   shift,
   colour,
-  asRole = false,
+  roleColour,
   translit = false,
   dim = false,
   trace,
@@ -981,10 +976,10 @@ function BracketLabels({
   filling: Id | null;
   /** How far the labels slid to stay on screen (a CSS length; 3d). */
   shift: string;
-  /** The colour of the construction this group is part of (studyView.ts), when colouring by group. */
+  /** The group's own colour (studyView.ts), the one its words wear: its bracket and type label. */
   colour?: string;
-  /** One label per group: the label is the group's role, drawn as a role chip. */
-  asRole?: boolean;
+  /** The colour of the construction this group is part of, for its role chip. */
+  roleColour?: string;
   /** Show the Latin line under the Arabic labels. */
   translit?: boolean;
   /** Faded: another node is being traced and this group is not on its chain. */
@@ -1005,17 +1000,10 @@ function BracketLabels({
     ...(colour ? { '--group-colour': colour } : {}),
   } as React.CSSProperties;
   const middle = b.label.y + b.label.height / 2;
-  const labelContent = asRole ? (
-    <Chip kind="role" case={c} tone={colour} style={{ width: '100%', height: '100%' }}>
-      <Dual text={b.label.text} on={translit} />
-    </Chip>
-  ) : (
-    <Dual text={b.label.text} on={translit} />
-  );
+  const labelContent = <Dual text={b.label.text} on={translit} />;
   const cls = [
     styles.groupLabel,
-    asRole && styles.groupLabelRole,
-    b.untyped && !asRole && styles.groupUntyped,
+    b.untyped && styles.groupUntyped,
     selected && studio.cursor,
     note?.highlight && styles.groupHighlight,
     note?.text && styles.groupNoted,
@@ -1039,7 +1027,7 @@ function BracketLabels({
           data-cursor={selected ? '' : undefined}
           data-picked={picked ? '' : undefined}
           data-pending={pending ? '' : undefined}
-          data-group-colour={colour && !asRole ? '' : undefined}
+          data-group-colour={colour ? '' : undefined}
           data-dim={dim ? '' : undefined}
           {...trace}
           aria-label={`Group ${b.label.text}${b.role ? `, ${b.role.text}` : ''}${b.discontinuous ? ', split' : ''}${note?.text ? ', has a note' : ''}${picked ? ', picked' : ''}`}
@@ -1061,7 +1049,7 @@ function BracketLabels({
           lang="ar"
           dir="rtl"
           data-group-label={b.nodeId}
-          data-group-colour={colour && !asRole ? '' : undefined}
+          data-group-colour={colour ? '' : undefined}
           data-dim={dim ? '' : undefined}
           {...trace}
           className={cls}
@@ -1133,7 +1121,7 @@ function BracketLabels({
             <Chip
               kind="role"
               case={c}
-              tone={colour}
+              tone={roleColour}
               style={{ width: '100%', height: b.role.height }}
             >
               <Dual text={b.role.text} on={translit} />
@@ -1148,7 +1136,7 @@ function BracketLabels({
             <Chip
               kind="role"
               case={c}
-              tone={colour}
+              tone={roleColour}
               style={{ width: '100%', height: b.role.height }}
             >
               <Dual text={b.role.text} on={translit} />
