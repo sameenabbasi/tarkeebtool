@@ -1854,23 +1854,30 @@ how students mark up a sentence by hand.
 - **Bracket ends.** Each bracket line ends in a short upturned cap at both ends (⎣ … ⎦), so where
   a group starts and stops is plain at a glance. In the export too.
 - **Colour by construction, on by default** (replaces the first version's soft boxes, which the
-  user found no easier to read). Each part wears the colour of the group it belongs to, so كان, its
-  اسم and its خبر share one colour while each keeps its own bracket, and a clause inside the خبر
-  stands out in another; the sentence wears its own (`render/studyView.ts`, `--group-1…6`). This
-  replaces the case colours in that view, as a learner's hand-coloured sheet does. Settings →
-  Colour by construction turns it off and brings the case colours back.
+  user found no easier to read). Each group has one colour, worn by its bracket line, its type
+  label and its parts; a group's role chip wears the colour of the group it is a part of. So كان,
+  اسم كان and the خبر كان chip share one colour while each keeps its own bracket, and the clause
+  inside the خبر stands out in another (`render/studyView.ts`, `--group-1…6`). Two groups that
+  overlap (one inside the other, or under the same words) never share a colour, so an unrelated
+  pair cannot look related; past six, the least used colour is reused. This replaces the case
+  colours in that view, as a learner's hand-coloured sheet does. Settings → Colour by construction
+  turns it off and brings the case colours back.
 - **One label per word, on by default.** The study view drops the class row: a word shows its most
   specific label (its role, or its type while it has none: حرف استئناف, not حرف and then حرف
-  استئناف), with a small bracket right under it; a group shows its role in its label's place, or
-  its type when it has none (the sentence). Modelled on students' hand tarkīb of Qiṣaṣ an-Nabiyyīn.
-  The full analysis is one switch away (Settings → One label per word), and the test setup pins it,
-  so the existing suites still describe it. The export still draws the full analysis.
-- **اسم كان / خبر كان, اسم إن / خبر إن in the shortlist.** These roles only showed once the words
-  were grouped, so a learner labelling word by word never met them. Now the nearest كان or إنّ
-  (or sister) a few parts back, by its label or its written form, puts its اسم and خبر first in
-  the shortlist; on the governor itself, فعل ناقص / الحرف المشبه بالفعل come first. An ordinary verb
-  in between stops the look-back, and a role another word has is not offered again. A suggestion
-  only (`editor/label/contextRoles.ts`): nothing is set without the learner.
+  استئناف), with a small bracket right under it. Groups keep both labels: what the group is
+  (جملة اسمية، مركب إضافي) and what it is in the larger one (خبر كان، مفعول به). Modelled on
+  students' hand tarkīb of Qiṣaṣ an-Nabiyyīn. The full analysis is one switch away (Settings → One
+  label per word), and the test setup pins it, so the existing suites still describe it. The
+  export still draws the full analysis.
+- **A shortlist that reads the neighbours.** The label shortlist used to start with the same five
+  roles for every اسم (فاعل، مبتدأ، خبر، مفعول به، مجرور). Now `editor/label/contextRoles.ts` ranks
+  first what the words around it suggest: مجرور after a حرف جر, مشار إليه after هذا, فاعل then
+  مفعول به after a verb, تأكيد for a repeated word, صفة / موصوف for two nouns alike in
+  definiteness, مضاف / مضاف إليه for an indefinite noun before a definite one, مفعول مطلق for جدًّا,
+  حرف جر / استئناف / عطف / نفي… for particles by form; then the اسم and خبر of a كان or إنّ a few
+  parts back (none past an ordinary verb, none right after a حرف جر); مبتدأ for a sentence's first
+  noun. Roles a sentence has once are not offered again once given. A suggestion only: nothing
+  is set without the learner, every role stays one search away.
 - **Transliteration, off by default.** Settings → Transliteration adds a Latin line under the
   diagram's labels and the label picker's choices (مبتدأ / mubtadaʾ). Off by default because the
   editor is Arabic-first (the picker tests assert Arabic-only choices). Readings come from a hand
