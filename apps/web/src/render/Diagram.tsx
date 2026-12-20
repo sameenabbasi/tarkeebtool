@@ -10,6 +10,7 @@ import {
   type View,
 } from '@tarkeeb/core';
 import { type MouseEvent as ReactMouseEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { useSettings } from '../app/settings.ts';
 import { arcKey, buildNav, holeKey, type NavGraph } from '../editor/nav.ts';
 import studio from '../styles/instruments.module.css';
 import { usePhone, useTouch } from '../ui/breakpoints.ts';
@@ -22,6 +23,7 @@ import { bracketCapsPath, bracketEnds } from './bracketEnds.ts';
 import { caseStyle } from './caseStyle.ts';
 import styles from './Diagram.module.css';
 import { setOverview, shiftVar } from './follow.ts';
+import { groupRegions } from './groupRegions.ts';
 import { useMeasure } from './measure.ts';
 import { useFollow, useLabelsAndEdges, useOverview, useWidth } from './useDiagramScroll.ts';
 import { type DragState, useDragMove } from './useDragMove.ts';
@@ -429,6 +431,9 @@ function DiagramScene({
     setOverview(false);
   };
   const isPicked = (id: Id) => picked.includes(id);
+  const showGroupColours = useSettings((st) => st.groupColours);
+  const regions = useMemo(() => (showGroupColours ? groupRegions(S) : []), [S, showGroupColours]);
+  const colourOf = new Map(regions.map((r) => [r.nodeId, r.colour]));
   const fingerDown = useRef(false);
   // Roving tabindex: the cursor's node is the diagram's one Tab stop (the first part without one).
   const tabStop = selected && nav?.byKey.has(selected) ? selected : (nav?.order[0] ?? null);
@@ -490,6 +495,26 @@ function DiagramScene({
               width: g.width,
               height: g.height,
             }}
+          />
+        ))}
+
+        {regions.map((r) => (
+          <Appear
+            key={`region-${r.key}`}
+            as="div"
+            cls="m-fade"
+            aria-hidden="true"
+            data-group-region={r.nodeId}
+            className={styles.region}
+            style={
+              {
+                left: r.x,
+                top: r.y,
+                width: r.width,
+                height: r.height,
+                '--group-colour': r.colour,
+              } as React.CSSProperties
+            }
           />
         ))}
 
@@ -570,6 +595,7 @@ function DiagramScene({
               note={notes?.[b.nodeId]}
               filling={filling}
               shift={shift(b.nodeId)}
+              colour={colourOf.get(b.nodeId)}
             />
           ))}
 
@@ -859,6 +885,7 @@ function BracketLabels({
   note,
   filling,
   shift,
+  colour,
 }: {
   b: Bracket;
   selected: boolean;
@@ -875,10 +902,18 @@ function BracketLabels({
   filling: Id | null;
   /** How far the labels slid to stay on screen (a CSS length; 3d). */
   shift: string;
+  /** The group's own colour (groupRegions.ts), when group colours are on. */
+  colour?: string;
 }) {
   const c = caseOfPosition(b.position);
   const at = (x: number) => `calc(${x}px + ${shift})`;
-  const box = { left: at(b.label.x), top: b.label.y, width: b.label.width, height: b.label.height };
+  const box = {
+    left: at(b.label.x),
+    top: b.label.y,
+    width: b.label.width,
+    height: b.label.height,
+    ...(colour ? { '--group-colour': colour } : {}),
+  } as React.CSSProperties;
   const middle = b.label.y + b.label.height / 2;
   const cls = [
     styles.groupLabel,
@@ -906,6 +941,7 @@ function BracketLabels({
           data-cursor={selected ? '' : undefined}
           data-picked={picked ? '' : undefined}
           data-pending={pending ? '' : undefined}
+          data-group-colour={colour ? '' : undefined}
           aria-label={`Group ${b.label.text}${b.role ? `, ${b.role.text}` : ''}${b.discontinuous ? ', split' : ''}${note?.text ? ', has a note' : ''}${picked ? ', picked' : ''}`}
           className={`${cls} m-state m-press`}
           style={box}
@@ -921,7 +957,14 @@ function BracketLabels({
           {pending && <span className={studio.sourceMark} aria-hidden="true" data-source-mark="" />}
         </button>
       ) : (
-        <div lang="ar" dir="rtl" data-group-label={b.nodeId} className={cls} style={box}>
+        <div
+          lang="ar"
+          dir="rtl"
+          data-group-label={b.nodeId}
+          data-group-colour={colour ? '' : undefined}
+          className={cls}
+          style={box}
+        >
           {b.label.text}
         </div>
       )}

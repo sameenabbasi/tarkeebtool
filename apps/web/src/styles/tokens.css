@@ -59,6 +59,15 @@
   --case-none-fill: #fcefcb;
   --case-none-edge: #ac8218;
 
+  /* group colours: one per group, so related words are boxed together. Hues kept clear of the
+     case colours above (blue, red, purple, teal, gold), since case stays the main colour signal. */
+  --group-1: #2f8a4c; /* green */
+  --group-2: #d06a1f; /* orange */
+  --group-3: #c23f7d; /* rose */
+  --group-4: #4f6478; /* slate */
+  --group-5: #7d8f1f; /* olive */
+  --group-6: #8a5a3b; /* brown */
+
   /* spacing (only these) */
   --space-2xs: 2px;
   --space-xs: 4px;

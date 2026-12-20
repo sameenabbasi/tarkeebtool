@@ -158,6 +158,23 @@
 
 /* ---------- brackets (spec §15.2) ---------- */
 
+/* Group colours: a soft box around each group's words, bracket and label (groupRegions.ts). Under
+   the tiles and chips, so it never hides them; boxes nest. */
+.region {
+  position: absolute;
+  border: 2px solid color-mix(in srgb, var(--group-colour) 55%, transparent);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--group-colour) 7%, transparent);
+  pointer-events: none;
+}
+
+/* The group's label wears its colour, so label and box are read as one. */
+.groupLabel[data-group-colour] {
+  border-color: var(--group-colour);
+  background: color-mix(in srgb, var(--group-colour) 12%, var(--surface-paper));
+  color: color-mix(in srgb, var(--group-colour) 45%, var(--structure-text));
+}
+
 /* Upturned ends: where a group starts (right, in Arabic order) and stops. A touch heavier than the
    line, so the ends are found at a glance. */
 .bracketCap {
