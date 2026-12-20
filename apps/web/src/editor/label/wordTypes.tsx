@@ -10,6 +10,7 @@ import {
   type WordClass,
   type WordType,
 } from '@tarkeeb/core';
+import { Latin } from '../../ui/Latin.tsx';
 import type { SearchGroup, SearchOption } from '../../ui/SearchMenu.tsx';
 import styles from './LabelPopover.module.css';
 
@@ -43,13 +44,16 @@ export function typeOption(c: WordClass, part: Part, sameName = false): SearchOp
     className: `${styles.chip} ${styles.chipType}`,
     data: { 'data-kind': 'type' },
     label: (
-      <span lang="ar" dir="rtl" className={styles.chipLabel}>
-        <span>{label}</span>
-        {sameName && (
-          <span className={styles.chipKind} aria-hidden="true">
-            نوع
-          </span>
-        )}
+      <span className={styles.chipStack}>
+        <span lang="ar" dir="rtl" className={styles.chipLabel}>
+          <span>{label}</span>
+          {sameName && (
+            <span className={styles.chipKind} aria-hidden="true">
+              نوع
+            </span>
+          )}
+        </span>
+        <Latin text={label} />
       </span>
     ),
   };

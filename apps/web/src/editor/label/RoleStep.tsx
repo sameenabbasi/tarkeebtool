@@ -18,6 +18,7 @@ import {
 import { type CSSProperties, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../../app/api.ts';
+import { Latin } from '../../ui/Latin.tsx';
 import { type SearchGroup, SearchMenu, type SearchOption } from '../../ui/SearchMenu.tsx';
 import styles from './LabelPopover.module.css';
 
@@ -87,21 +88,24 @@ export function roleOption(
     style: chipVars(role),
     data: { 'data-role-chip': '', 'data-kind': 'role', 'data-fit': fit.fit },
     label: (
-      <span lang="ar" dir="rtl" className={styles.chipLabel}>
-        <span>
-          {name}
-          {fit.fit === 'notes' && (
-            <span aria-hidden="true" className={styles.fitMark}>
-              {' '}
-              •
+      <span className={styles.chipStack}>
+        <span lang="ar" dir="rtl" className={styles.chipLabel}>
+          <span>
+            {name}
+            {fit.fit === 'notes' && (
+              <span aria-hidden="true" className={styles.fitMark}>
+                {' '}
+                •
+              </span>
+            )}
+          </span>
+          {kind === 'shared name' && (
+            <span className={styles.chipKind} aria-hidden="true">
+              دور
             </span>
           )}
         </span>
-        {kind === 'shared name' && (
-          <span className={styles.chipKind} aria-hidden="true">
-            دور
-          </span>
-        )}
+        <Latin text={name} />
       </span>
     ),
   };

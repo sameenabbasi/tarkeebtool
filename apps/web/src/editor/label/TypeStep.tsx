@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { useTouch } from '../../ui/breakpoints.ts';
 import { Icon } from '../../ui/Icon.tsx';
 import { Kbd } from '../../ui/Kbd.tsx';
+import { Latin } from '../../ui/Latin.tsx';
 import styles from './LabelPopover.module.css';
 import { canLeaveOut, canSplitPart } from './labelFlow.ts';
 import { dispatch } from './runtime.ts';
@@ -73,7 +74,10 @@ export function TypeStep({
           {part.type === type && (
             <Icon name="check" size={16} strokeWidth={2.25} className={styles.typeRecorded} />
           )}
-          {rootLabel(type)}
+          <span className={styles.typeStack}>
+            <span>{rootLabel(type)}</span>
+            <Latin text={rootLabel(type)} />
+          </span>
         </button>
       ))}
     </fieldset>

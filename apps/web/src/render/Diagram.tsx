@@ -25,6 +25,8 @@ import styles from './Diagram.module.css';
 import { setOverview, shiftVar } from './follow.ts';
 import { groupRegions } from './groupRegions.ts';
 import { useMeasure } from './measure.ts';
+import { transliterate } from './translit.ts';
+import { withTranslit, withTranslitMeasure } from './translitLayout.ts';
 import { useFollow, useLabelsAndEdges, useOverview, useWidth } from './useDiagramScroll.ts';
 import { type DragState, useDragMove } from './useDragMove.ts';
 
@@ -157,17 +159,24 @@ function DiagramBody({
   const hostRef = useRef<HTMLDivElement>(null);
   // The scroller's width is the drawing's minimum (3a): a short sentence is centred in what shows.
   const viewWidth = useWidth(scroller);
+  // Transliteration needs a Latin line in each chip: taller rows, chips as wide as either line.
+  const translit = useSettings((st) => st.transliteration);
   const S = useMemo(
     () =>
       measured && viewWidth
-        ? layoutScene(doc, measured.measure, view, {
-            relations,
-            collapsed,
-            geometry: GEOMETRY[measured.size],
-            minWidth: viewWidth,
-          })
+        ? layoutScene(
+            doc,
+            translit ? withTranslitMeasure(measured.measure, measured.size) : measured.measure,
+            view,
+            {
+              relations,
+              collapsed,
+              geometry: translit ? withTranslit(GEOMETRY[measured.size]) : GEOMETRY[measured.size],
+              minWidth: viewWidth,
+            },
+          )
         : null,
-    [doc, measured, view, relations, collapsed, viewWidth],
+    [doc, measured, view, relations, collapsed, viewWidth, translit],
   );
   const nav = useMemo(() => (S ? buildNav(S, view) : null), [S, view]);
   useEffect(() => {
@@ -432,6 +441,7 @@ function DiagramScene({
   };
   const isPicked = (id: Id) => picked.includes(id);
   const showGroupColours = useSettings((st) => st.groupColours);
+  const translit = useSettings((st) => st.transliteration);
   const regions = useMemo(() => (showGroupColours ? groupRegions(S) : []), [S, showGroupColours]);
   const colourOf = new Map(regions.map((r) => [r.nodeId, r.colour]));
   const fingerDown = useRef(false);
@@ -596,6 +606,7 @@ function DiagramScene({
               filling={filling}
               shift={shift(b.nodeId)}
               colour={colourOf.get(b.nodeId)}
+              translit={translit}
             />
           ))}
 
@@ -645,7 +656,7 @@ function DiagramScene({
           const barWidth = p.width - 2 * G.barInset;
           const roleChip = p.roleLabel ? (
             <Chip kind="role" case={c} style={{ height: G.roleHeight }}>
-              {p.roleLabel}
+              <Dual text={p.roleLabel} on={translit} />
             </Chip>
           ) : p.rolePlaceholder ? (
             <Chip kind="rolePlaceholder" style={{ height: G.roleHeight }}>
@@ -733,7 +744,7 @@ function DiagramScene({
               {p.classLabel && (
                 <Appear as="span" cls="m-rise" className={styles.slot} style={{ top: G.typeY }}>
                   <Chip kind={folded ? 'construction' : 'type'} style={{ height: G.typeHeight }}>
-                    {p.classLabel}
+                    <Dual text={p.classLabel} on={translit} />
                   </Chip>
                 </Appear>
               )}
@@ -799,6 +810,21 @@ function DiagramScene({
         </ul>
       </div>
     </>
+  );
+}
+
+/** An Arabic label with its Latin reading under it (translit.ts), when that is on and known. The
+ * Latin is for the eye only: the controls' names stay the Arabic. */
+function Dual({ text, on }: { text: string; on: boolean }) {
+  const lat = on ? transliterate(text) : null;
+  if (!lat) return <>{text}</>;
+  return (
+    <span className={styles.dual}>
+      <span>{text}</span>
+      <span className={styles.latin} lang="en-Latn" dir="ltr" aria-hidden="true" data-latin="">
+        {lat}
+      </span>
+    </span>
   );
 }
 
@@ -886,6 +912,7 @@ function BracketLabels({
   filling,
   shift,
   colour,
+  translit = false,
 }: {
   b: Bracket;
   selected: boolean;
@@ -904,6 +931,8 @@ function BracketLabels({
   shift: string;
   /** The group's own colour (groupRegions.ts), when group colours are on. */
   colour?: string;
+  /** Show the Latin line under the Arabic labels. */
+  translit?: boolean;
 }) {
   const c = caseOfPosition(b.position);
   const at = (x: number) => `calc(${x}px + ${shift})`;
@@ -948,7 +977,7 @@ function BracketLabels({
           title={note?.text || undefined}
           onClick={(e) => onNode(b.nodeId, e)}
         >
-          {b.label.text}
+          <Dual text={b.label.text} on={translit} />
           {picked && (
             <span className={studio.pickMark} aria-hidden="true" data-pick-mark="">
               <Icon name="check" size={12} strokeWidth={2.5} />
@@ -965,7 +994,7 @@ function BracketLabels({
           className={cls}
           style={box}
         >
-          {b.label.text}
+          <Dual text={b.label.text} on={translit} />
         </div>
       )}
       {onCollapse && (
@@ -1025,7 +1054,7 @@ function BracketLabels({
             onClick={() => onGroupRole(b.nodeId)}
           >
             <Chip kind="role" case={c} style={{ width: '100%', height: b.role.height }}>
-              {b.role.text}
+              <Dual text={b.role.text} on={translit} />
             </Chip>
           </button>
         ) : (
@@ -1034,7 +1063,7 @@ function BracketLabels({
             style={{ left: at(b.role.x), top: b.role.y, width: b.role.width }}
           >
             <Chip kind="role" case={c} style={{ width: '100%', height: b.role.height }}>
-              {b.role.text}
+              <Dual text={b.role.text} on={translit} />
             </Chip>
           </span>
         ))}

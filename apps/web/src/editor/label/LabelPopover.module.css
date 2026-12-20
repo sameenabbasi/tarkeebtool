@@ -274,6 +274,14 @@
   color: var(--structure-text);
 }
 
+/* The Arabic over its Latin reading (ui/Latin.tsx), when Transliteration is on. */
+.chipStack,
+.typeStack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+
 .chipLabel {
   display: inline-flex;
   align-items: baseline;

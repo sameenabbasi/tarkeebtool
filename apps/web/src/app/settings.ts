@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
-/** Preferences for this browser, not part of any sentence. Suggestions and generated text are off
- * by default; the reading aids (group colours, transliteration) are on. */
+/** Preferences for this browser, not part of any sentence. Suggestions, generated text and
+ * transliteration are off by default (the editor stays Arabic-first); group colours are on. */
 interface Settings {
   /** Suggest a position qualifier (مقدم / مؤخر) in the Inspector. */
   suggestions: boolean;
@@ -41,7 +41,7 @@ export const useSettings = create<Settings>()((set) => ({
   suggestions: readFlag(SUGGESTIONS),
   generatedText: readFlag(GENERATED_TEXT),
   groupColours: readFlag(GROUP_COLOURS, true),
-  transliteration: readFlag(TRANSLITERATION, true),
+  transliteration: readFlag(TRANSLITERATION),
   set: (patch) => {
     writeFlag(SUGGESTIONS, patch.suggestions);
     writeFlag(GENERATED_TEXT, patch.generatedText);

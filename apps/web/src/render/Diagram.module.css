@@ -158,6 +158,26 @@
 
 /* ---------- brackets (spec §15.2) ---------- */
 
+/* Transliteration: the Arabic label over its Latin reading (translit.ts, translitLayout.ts). */
+.dual {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.latin {
+  font: 500 11px / 14px var(--font-ui);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  opacity: 0.78;
+}
+
+.host[data-compact] .latin {
+  font-size: 10px;
+  line-height: 12px;
+}
+
 /* Group colours: a soft box around each group's words, bracket and label (groupRegions.ts). Under
    the tiles and chips, so it never hides them; boxes nest. */
 .region {
