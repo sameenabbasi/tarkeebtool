@@ -23,8 +23,8 @@ import { bracketCapsPath, bracketEnds } from './bracketEnds.ts';
 import { caseStyle } from './caseStyle.ts';
 import styles from './Diagram.module.css';
 import { setOverview, shiftVar } from './follow.ts';
-import { groupRegions } from './groupRegions.ts';
 import { useMeasure } from './measure.ts';
+import { constructionColours, oneLabelGeometry, oneLabelScene } from './studyView.ts';
 import { traceSet } from './trace.ts';
 import { transliterate } from './translit.ts';
 import { withTranslit, withTranslitMeasure } from './translitLayout.ts';
@@ -126,6 +126,7 @@ export function Diagram(props: DiagramProps) {
 /** Room the alternatives marker (before a group's label) and its collapse button (after it)
  * take, for keeping a bracket's labels on screen (3d). */
 const LABEL_SIDE = { before: 32, after: 32 };
+const NONE: ReadonlySet<Id> = new Set();
 
 function DiagramBody({
   doc,
@@ -162,23 +163,22 @@ function DiagramBody({
   const viewWidth = useWidth(scroller);
   // Transliteration needs a Latin line in each chip: taller rows, chips as wide as either line.
   const translit = useSettings((st) => st.transliteration);
-  const S = useMemo(
-    () =>
-      measured && viewWidth
-        ? layoutScene(
-            doc,
-            translit ? withTranslitMeasure(measured.measure, measured.size) : measured.measure,
-            view,
-            {
-              relations,
-              collapsed,
-              geometry: translit ? withTranslit(GEOMETRY[measured.size]) : GEOMETRY[measured.size],
-              minWidth: viewWidth,
-            },
-          )
-        : null,
-    [doc, measured, view, relations, collapsed, viewWidth, translit],
-  );
+  // One label per word and per group (studyView.ts): its own geometry, then one label per group.
+  const oneLabel = useSettings((st) => st.oneLabel);
+  const laid = useMemo(() => {
+    if (!measured || !viewWidth) return null;
+    let geometry = GEOMETRY[measured.size];
+    if (translit) geometry = withTranslit(geometry);
+    if (oneLabel) geometry = oneLabelGeometry(geometry);
+    const raw = layoutScene(
+      doc,
+      translit ? withTranslitMeasure(measured.measure, measured.size) : measured.measure,
+      view,
+      { relations, collapsed, geometry, minWidth: viewWidth },
+    );
+    return oneLabel ? oneLabelScene(raw) : { S: raw, roleLabelled: new Set<Id>() };
+  }, [doc, measured, view, relations, collapsed, viewWidth, translit, oneLabel]);
+  const S = laid?.S ?? null;
   const nav = useMemo(() => (S ? buildNav(S, view) : null), [S, view]);
   useEffect(() => {
     if (nav) onNav?.(nav);
@@ -232,6 +232,8 @@ function DiagramBody({
   const body = S ? (
     <DiagramScene
       S={S}
+      roleLabelled={laid?.roleLabelled ?? NONE}
+      oneLabel={oneLabel}
       hostRef={hostRef}
       zoom={zoom}
       viewWidth={viewWidth}
@@ -338,6 +340,10 @@ type SceneProps = Omit<
   | 'pending'
 > & {
   S: Scene;
+  /** Groups whose one label is their role (studyView.ts): drawn as a role chip. */
+  roleLabelled: ReadonlySet<Id>;
+  /** One label per word: the class row is gone, the word's bracket sits under it. */
+  oneLabel: boolean;
   hostRef: React.RefObject<HTMLDivElement | null>;
   zoom: ReturnType<typeof useOverview>['zoom'];
   viewWidth: number;
@@ -357,6 +363,8 @@ type SceneProps = Omit<
 /** The drawing itself, in host coordinates. */
 function DiagramScene({
   S,
+  roleLabelled,
+  oneLabel,
   hostRef,
   zoom,
   viewWidth,
@@ -443,8 +451,12 @@ function DiagramScene({
   const isPicked = (id: Id) => picked.includes(id);
   const showGroupColours = useSettings((st) => st.groupColours);
   const translit = useSettings((st) => st.transliteration);
-  const regions = useMemo(() => (showGroupColours ? groupRegions(S) : []), [S, showGroupColours]);
-  const colourOf = new Map(regions.map((r) => [r.nodeId, r.colour]));
+  // Colour by construction (studyView.ts): a part wears its group's colour instead of its case.
+  const colours = useMemo(
+    () => (showGroupColours ? constructionColours(S) : null),
+    [S, showGroupColours],
+  );
+  const toneOf = (id: Id) => colours?.of(id);
   // Hover to trace (trace.ts): a mouse over a word or group lights its chain and fades the rest.
   // Not while a label popover is open or something is dragged, and never for a finger.
   const [hover, setHover] = useState<Id | null>(null);
@@ -522,27 +534,6 @@ function DiagramScene({
           />
         ))}
 
-        {regions.map((r) => (
-          <Appear
-            key={`region-${r.key}`}
-            as="div"
-            cls="m-fade"
-            aria-hidden="true"
-            data-group-region={r.nodeId}
-            data-dim={dim(r.nodeId)}
-            className={styles.region}
-            style={
-              {
-                left: r.x,
-                top: r.y,
-                width: r.width,
-                height: r.height,
-                '--group-colour': r.colour,
-              } as React.CSSProperties
-            }
-          />
-        ))}
-
         {G.rowLabels &&
           S.rows.map((r) => (
             <Appear
@@ -574,7 +565,11 @@ function DiagramScene({
                 as="g"
                 cls="m-fade"
                 data-dim={dim(b.nodeId)}
-                style={{ stroke: caseStyle(caseOfPosition(b.position)).stroke }}
+                style={{
+                  stroke: colours
+                    ? (toneOf(b.nodeId) ?? 'var(--link-neutral)')
+                    : caseStyle(caseOfPosition(b.position)).stroke,
+                }}
               >
                 {b.pieces.map((p) => (
                   <line
@@ -621,7 +616,8 @@ function DiagramScene({
               note={notes?.[b.nodeId]}
               filling={filling}
               shift={shift(b.nodeId)}
-              colour={colourOf.get(b.nodeId)}
+              colour={toneOf(b.nodeId)}
+              asRole={roleLabelled.has(b.nodeId)}
               translit={translit}
               dim={dim(b.nodeId) !== undefined}
               trace={traceProps(b.nodeId)}
@@ -671,10 +667,26 @@ function DiagramScene({
           const c = caseOfPosition(p.position);
           const cs = caseStyle(c);
           const showCaseEdge = c !== 'none' || !!p.roleLabel;
+          // Colour by construction: the part wears its group's colour; the word stays ink.
+          const tone = toneOf(p.nodeId);
+          const edge = colours
+            ? (tone ?? 'var(--structure-edge)')
+            : showCaseEdge
+              ? cs.edge
+              : undefined;
+          // One label per word: the role, or the type while there is no role yet.
+          const onlyClass = oneLabel && !p.roleLabel && !!p.classLabel;
           const barWidth = p.width - 2 * G.barInset;
           const roleChip = p.roleLabel ? (
-            <Chip kind="role" case={c} style={{ height: G.roleHeight }}>
+            <Chip kind="role" case={c} tone={tone} style={{ height: G.roleHeight }}>
               <Dual text={p.roleLabel} on={translit} />
+            </Chip>
+          ) : onlyClass ? (
+            <Chip
+              kind={p.kind === 'group' ? 'construction' : 'type'}
+              style={{ height: G.roleHeight }}
+            >
+              <Dual text={p.classLabel} on={translit} />
             </Chip>
           ) : p.rolePlaceholder ? (
             <Chip kind="rolePlaceholder" style={{ height: G.roleHeight }}>
@@ -682,7 +694,7 @@ function DiagramScene({
             </Chip>
           ) : null;
           // A changed role re-keys the chip, so it lands again (§5d row 9).
-          const chipKey = p.roleLabel || 'placeholder';
+          const chipKey = p.roleLabel || (onlyClass ? `class:${p.classLabel}` : 'placeholder');
           // A collapsed group is one tile that acts as its group (label popover, role, tools).
           const folded = p.kind === 'group';
           const onTile = onNode;
@@ -705,8 +717,8 @@ function DiagramScene({
               <NewTile
                 className={`${styles.tile} m-tile m-press`}
                 style={{ top: G.tileY, width: p.width }}
-                edge={showCaseEdge ? cs.edge : undefined}
-                textColour={cs.text}
+                edge={edge}
+                textColour={colours ? 'var(--text-ink)' : cs.text}
                 labelled={p.done}
                 typed={!!p.classLabel}
                 selected={selected === p.nodeId}
@@ -761,7 +773,7 @@ function DiagramScene({
                 </button>
               )}
               {p.choiceId && <AltMarker choiceId={p.choiceId} onChoice={onChoice} />}
-              {p.classLabel && (
+              {p.classLabel && !oneLabel && (
                 <Appear as="span" cls="m-rise" className={styles.slot} style={{ top: G.typeY }}>
                   <Chip kind={folded ? 'construction' : 'type'} style={{ height: G.typeHeight }}>
                     <Dual text={p.classLabel} on={translit} />
@@ -799,13 +811,30 @@ function DiagramScene({
                   as="span"
                   cls="m-rise"
                   aria-hidden="true"
-                  className={styles.bar}
-                  style={{
-                    top: G.barY,
-                    width: barWidth,
-                    height: G.barHeight,
-                    background: showCaseEdge ? cs.stroke : 'var(--structure-edge)',
-                  }}
+                  className={oneLabel ? styles.wordBracket : styles.bar}
+                  style={
+                    oneLabel
+                      ? {
+                          top: G.barY,
+                          width: barWidth,
+                          height: G.barHeight,
+                          borderColor: colours
+                            ? (tone ?? 'var(--structure-edge)')
+                            : showCaseEdge
+                              ? cs.stroke
+                              : 'var(--structure-edge)',
+                        }
+                      : {
+                          top: G.barY,
+                          width: barWidth,
+                          height: G.barHeight,
+                          background: colours
+                            ? (tone ?? 'var(--structure-edge)')
+                            : showCaseEdge
+                              ? cs.stroke
+                              : 'var(--structure-edge)',
+                        }
+                  }
                 />
               )}
             </Appear>
@@ -932,6 +961,7 @@ function BracketLabels({
   filling,
   shift,
   colour,
+  asRole = false,
   translit = false,
   dim = false,
   trace,
@@ -951,8 +981,10 @@ function BracketLabels({
   filling: Id | null;
   /** How far the labels slid to stay on screen (a CSS length; 3d). */
   shift: string;
-  /** The group's own colour (groupRegions.ts), when group colours are on. */
+  /** The colour of the construction this group is part of (studyView.ts), when colouring by group. */
   colour?: string;
+  /** One label per group: the label is the group's role, drawn as a role chip. */
+  asRole?: boolean;
   /** Show the Latin line under the Arabic labels. */
   translit?: boolean;
   /** Faded: another node is being traced and this group is not on its chain. */
@@ -973,9 +1005,17 @@ function BracketLabels({
     ...(colour ? { '--group-colour': colour } : {}),
   } as React.CSSProperties;
   const middle = b.label.y + b.label.height / 2;
+  const labelContent = asRole ? (
+    <Chip kind="role" case={c} tone={colour} style={{ width: '100%', height: '100%' }}>
+      <Dual text={b.label.text} on={translit} />
+    </Chip>
+  ) : (
+    <Dual text={b.label.text} on={translit} />
+  );
   const cls = [
     styles.groupLabel,
-    b.untyped && styles.groupUntyped,
+    asRole && styles.groupLabelRole,
+    b.untyped && !asRole && styles.groupUntyped,
     selected && studio.cursor,
     note?.highlight && styles.groupHighlight,
     note?.text && styles.groupNoted,
@@ -999,7 +1039,7 @@ function BracketLabels({
           data-cursor={selected ? '' : undefined}
           data-picked={picked ? '' : undefined}
           data-pending={pending ? '' : undefined}
-          data-group-colour={colour ? '' : undefined}
+          data-group-colour={colour && !asRole ? '' : undefined}
           data-dim={dim ? '' : undefined}
           {...trace}
           aria-label={`Group ${b.label.text}${b.role ? `, ${b.role.text}` : ''}${b.discontinuous ? ', split' : ''}${note?.text ? ', has a note' : ''}${picked ? ', picked' : ''}`}
@@ -1008,7 +1048,7 @@ function BracketLabels({
           title={note?.text || undefined}
           onClick={(e) => onNode(b.nodeId, e)}
         >
-          <Dual text={b.label.text} on={translit} />
+          {labelContent}
           {picked && (
             <span className={studio.pickMark} aria-hidden="true" data-pick-mark="">
               <Icon name="check" size={12} strokeWidth={2.5} />
@@ -1021,13 +1061,13 @@ function BracketLabels({
           lang="ar"
           dir="rtl"
           data-group-label={b.nodeId}
-          data-group-colour={colour ? '' : undefined}
+          data-group-colour={colour && !asRole ? '' : undefined}
           data-dim={dim ? '' : undefined}
           {...trace}
           className={cls}
           style={box}
         >
-          <Dual text={b.label.text} on={translit} />
+          {labelContent}
         </div>
       )}
       {onCollapse && (
@@ -1090,7 +1130,12 @@ function BracketLabels({
             aria-label={`Role of the group ${b.label.text}: ${b.role.text}`}
             onClick={() => onGroupRole(b.nodeId)}
           >
-            <Chip kind="role" case={c} style={{ width: '100%', height: b.role.height }}>
+            <Chip
+              kind="role"
+              case={c}
+              tone={colour}
+              style={{ width: '100%', height: b.role.height }}
+            >
               <Dual text={b.role.text} on={translit} />
             </Chip>
           </button>
@@ -1100,7 +1145,12 @@ function BracketLabels({
             className={`${styles.chipSlot} ${styles.groupRole}`}
             style={{ left: at(b.role.x), top: b.role.y, width: b.role.width }}
           >
-            <Chip kind="role" case={c} style={{ width: '100%', height: b.role.height }}>
+            <Chip
+              kind="role"
+              case={c}
+              tone={colour}
+              style={{ width: '100%', height: b.role.height }}
+            >
               <Dual text={b.role.text} on={translit} />
             </Chip>
           </span>

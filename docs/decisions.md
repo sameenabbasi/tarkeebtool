@@ -1848,14 +1848,29 @@ then revised in [Type first, then optional labels](#type-first-then-optional-lab
 
 ## Reading aids in the diagram (proposal, branch `ux-enhancements`, 2026-12-20)
 
-Four changes to make the diagram easier to read, for the author to review.
+Changes to make the diagram easier to read, for the author to review. The second round follows
+how students mark up a sentence by hand.
 
 - **Bracket ends.** Each bracket line ends in a short upturned cap at both ends (⎣ … ⎦), so where
   a group starts and stops is plain at a glance. In the export too.
-- **Group colours, on by default.** Every group but the whole sentence gets a soft box in a colour
-  of its own (`--group-1…6`, kept clear of the case hues), around its words, bracket, label and
-  role; boxes nest, and a split group gets one box per run of its words. Case stays the main colour
-  signal (chips, bars, strokes are unchanged). Settings → Group colours turns it off.
+- **Colour by construction, on by default** (replaces the first version's soft boxes, which the
+  user found no easier to read). Each part wears the colour of the group it belongs to, so كان, its
+  اسم and its خبر share one colour while each keeps its own bracket, and a clause inside the خبر
+  stands out in another; the sentence wears its own (`render/studyView.ts`, `--group-1…6`). This
+  replaces the case colours in that view, as a learner's hand-coloured sheet does. Settings →
+  Colour by construction turns it off and brings the case colours back.
+- **One label per word, on by default.** The study view drops the class row: a word shows its most
+  specific label (its role, or its type while it has none: حرف استئناف, not حرف and then حرف
+  استئناف), with a small bracket right under it; a group shows its role in its label's place, or
+  its type when it has none (the sentence). Modelled on students' hand tarkīb of Qiṣaṣ an-Nabiyyīn.
+  The full analysis is one switch away (Settings → One label per word), and the test setup pins it,
+  so the existing suites still describe it. The export still draws the full analysis.
+- **اسم كان / خبر كان, اسم إن / خبر إن in the shortlist.** These roles only showed once the words
+  were grouped, so a learner labelling word by word never met them. Now the nearest كان or إنّ
+  (or sister) a few parts back, by its label or its written form, puts its اسم and خبر first in
+  the shortlist; on the governor itself, فعل ناقص / الحرف المشبه بالفعل come first. An ordinary verb
+  in between stops the look-back, and a role another word has is not offered again. A suggestion
+  only (`editor/label/contextRoles.ts`): nothing is set without the learner.
 - **Transliteration, off by default.** Settings → Transliteration adds a Latin line under the
   diagram's labels and the label picker's choices (مبتدأ / mubtadaʾ). Off by default because the
   editor is Arabic-first (the picker tests assert Arabic-only choices). Readings come from a hand

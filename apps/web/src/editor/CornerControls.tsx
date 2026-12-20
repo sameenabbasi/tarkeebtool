@@ -8,7 +8,8 @@ import styles from './CornerControls.module.css';
 
 /** Shared by the Settings popover and the Settings page in the phone's ⋯ menu. */
 export function SettingsPanel({ caption = true }: { caption?: boolean }) {
-  const { suggestions, generatedText, groupColours, transliteration, set } = useSettings();
+  const { suggestions, generatedText, groupColours, transliteration, oneLabel, set } =
+    useSettings();
   const { account } = useAccount();
   return (
     <>
@@ -26,8 +27,14 @@ export function SettingsPanel({ caption = true }: { caption?: boolean }) {
         onChange={(generatedText) => set({ generatedText })}
       />
       <SettingSwitch
-        label="Group colours"
-        hint="Give each group a colour of its own, so the words that belong together are boxed together."
+        label="One label per word"
+        hint="Show each word’s most specific label (حرف استئناف, not حرف and حرف استئناف) and each group’s role, with a bracket under every word."
+        checked={oneLabel}
+        onChange={(oneLabel) => set({ oneLabel })}
+      />
+      <SettingSwitch
+        label="Colour by construction"
+        hint="Give the parts of one construction one colour (كان, its اسم and its خبر), instead of colouring by case."
         checked={groupColours}
         onChange={(groupColours) => set({ groupColours })}
       />

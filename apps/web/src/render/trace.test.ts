@@ -1,6 +1,6 @@
 import { GEOMETRY, type Scene } from '@tarkeeb/core';
 import { describe, expect, it } from 'vitest';
-import { groupRegions } from './groupRegions.ts';
+import { constructionColours, oneLabelScene } from './studyView.ts';
 import { traceSet } from './trace.ts';
 
 /** قرأ الطالب كتاب النحو: words t1…t4 right to left; g1 = مركب إضافي (t3, t4); s = the
@@ -48,24 +48,39 @@ describe('traceSet', () => {
   });
 });
 
-describe('groupRegions', () => {
-  it('boxes every group but the sentence, in the first colour', () => {
-    const r = groupRegions(scene);
-    expect(r.map((x) => [x.nodeId, x.colour])).toEqual([['g1', 'var(--group-1)']]);
+describe('constructionColours', () => {
+  it('gives the parts of one construction its colour, and a construction inside it another', () => {
+    const c = constructionColours(scene);
+    // The sentence's parts (t1, t2 and the group g1) share the sentence's colour…
+    expect(c.of('t1')).toBe('var(--group-1)');
+    expect(c.of('g1')).toBe('var(--group-1)');
+    // …g1's own parts wear g1's, a different one; the sentence, with no parent, wears its own.
+    expect(c.of('t3')).toBe('var(--group-2)');
+    expect(c.of('t4')).toBe('var(--group-2)');
+    expect(c.of('s')).toBe('var(--group-1)');
+    expect(c.own('g1')).toBe('var(--group-2)');
   });
+});
 
-  it('gives a split group one box per run of its words', () => {
-    const split = {
+describe('oneLabelScene', () => {
+  it('shows a group with a role by its role alone, and the parent line starts under it', () => {
+    const withRole = {
       ...scene,
-      brackets: [
-        bracket('g1', 0, 550, ['t1', 't4'], 1, [
-          { x1: 0, x2: 100, dashed: false },
-          { x1: 100, x2: 450, dashed: true },
-          { x1: 450, x2: 550, dashed: false },
-        ]),
-        bracket('s', 0, 551, ['g1', 't2', 't3'], 2),
+      rows: [
+        { id: 'words', y: 0 },
+        { id: 'type', y: 0 },
       ],
+      brackets: scene.brackets.map((b) =>
+        b.nodeId === 'g1' ? { ...b, role: { ...box(0), text: 'مفعول به', width: 96, y: 340 } } : b,
+      ),
     } as unknown as Scene;
-    expect(groupRegions(split).filter((r) => r.nodeId === 'g1')).toHaveLength(2);
+    const { S, roleLabelled } = oneLabelScene(withRole);
+    const g1 = S.brackets.find((b) => b.nodeId === 'g1');
+    expect(g1?.label.text).toBe('مفعول به');
+    expect(g1?.role).toBeNull();
+    expect([...roleLabelled]).toEqual(['g1']);
+    const drop = S.brackets.find((b) => b.nodeId === 's')?.drops.find((d) => d.nodeId === 'g1');
+    expect(drop?.y1).toBe((g1?.label.y ?? 0) + (g1?.label.height ?? 0));
+    expect(S.rows.map((r) => r.id)).toEqual(['words']);
   });
 });
