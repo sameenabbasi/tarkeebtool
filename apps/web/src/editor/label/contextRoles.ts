@@ -3,7 +3,7 @@ import { type Part, partsInOrder, type View } from '@tarkeeb/core';
 /**
  * Roles the words before a part make likely, for the top of the label shortlist: after كان (or a
  * sister) its اسم and خبر, after إنّ (or a sister) its اسم and خبر; and on such a word itself,
- * فعل ناقص or الحرف المشبه بالفعل. Only a suggestion, put first: nothing is decided and every role
+ * فعل ناقص or الحرف المشبه بالفعل. A role another word already has is not offered again. Only a suggestion, put first: nothing is decided and every role
  * stays one search away. The governor is found by the label the learner gave it, or failing that
  * by its written form (a light check on the common forms, not a parser).
  */
@@ -12,13 +12,17 @@ export function contextRoles(view: View, part: Part): string[] {
   if (part.type === 'fiil' && isKana(part.text)) return ['role/fiil_naqis'];
   if (part.type === 'harf' && isInna(part.text)) return ['role/harf_nasikh'];
   if (part.type && part.type !== 'ism') return [];
-  // The nearest governor, a few parts back: what it governs follows it closely.
+  // The nearest governor, a few parts back: what it governs follows it closely. An ordinary verb
+  // in between governs what follows it instead (كان آزر يبيع الأصنام: الأصنام is يبيع's).
   const before = parts.filter((p) => p.order < part.order).slice(-WINDOW);
+  const taken = new Set(parts.filter((p) => p.id !== part.id).map((p) => p.role));
+  const open = (roles: string[]) => roles.filter((r) => !taken.has(r));
   for (const p of before.reverse()) {
     if (p.role === 'role/fiil_naqis' || (p.type !== 'ism' && isKana(p.text)))
-      return ['role/ism_kana', 'role/khabar_kana'];
+      return open(['role/ism_kana', 'role/khabar_kana']);
     if (p.role === 'role/harf_nasikh' || (p.type !== 'ism' && isInna(p.text)))
-      return ['role/ism_inna', 'role/khabar_inna'];
+      return open(['role/ism_inna', 'role/khabar_inna']);
+    if (p.type === 'fiil') return [];
   }
   return [];
 }

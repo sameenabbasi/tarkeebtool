@@ -1,4 +1,4 @@
-import { applyOp, makeView, newDoc, partsInOrder, setClassOp } from '@tarkeeb/core';
+import { applyOp, makeView, newDoc, partsInOrder, setClassOp, setRoleOp } from '@tarkeeb/core';
 import { describe, expect, it } from 'vitest';
 import { contextRoles, isInna, isKana } from './contextRoles.ts';
 
@@ -44,6 +44,23 @@ describe('contextRoles', () => {
     ]);
     expect(contextRoles(view, parts[3] as never)).toEqual(['role/ism_inna', 'role/khabar_inna']);
     expect(contextRoles(view, parts[2] as never)).toEqual(['role/harf_nasikh']);
+  });
+
+  it('stops at an ordinary verb, and leaves out a role another word has', () => {
+    let { view, parts } = typed('كَانَ آزَرُ يَبِيعُ الأَصْنَامَ', [
+      'class/fiil',
+      'class/ism',
+      'class/fiil',
+      'class/ism',
+    ]);
+    expect(contextRoles(view, parts[3] as never)).toEqual([]);
+    const op = setRoleOp(view, (parts[1] as { id: string }).id, 'role/ism_kana');
+    const doc = applyOp(view.doc, op as never).doc;
+    view = makeView(doc);
+    parts = partsInOrder(view);
+    expect(contextRoles(view, parts[2] as never)).toEqual([]);
+    // آزر keeps both: its own role is not "another word's".
+    expect(contextRoles(view, parts[1] as never)).toEqual(['role/ism_kana', 'role/khabar_kana']);
   });
 
   it('suggests nothing without a governor before the word', () => {
