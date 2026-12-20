@@ -1846,6 +1846,26 @@ then revised in [Type first, then optional labels](#type-first-then-optional-lab
 - **Skills live in `skills/` at the root** (user, 2026-12-17; was `.claude/skills/`):
   `.claude/skills` links to it for Claude Code, `.pi/settings.json` loads it for pi.
 
+## Reading aids in the diagram (proposal, branch `ux-enhancements`, 2026-12-20)
+
+Four changes to make the diagram easier to read, for the author to review.
+
+- **Bracket ends.** Each bracket line ends in a short upturned cap at both ends (⎣ … ⎦), so where
+  a group starts and stops is plain at a glance. In the export too.
+- **Group colours, on by default.** Every group but the whole sentence gets a soft box in a colour
+  of its own (`--group-1…6`, kept clear of the case hues), around its words, bracket, label and
+  role; boxes nest, and a split group gets one box per run of its words. Case stays the main colour
+  signal (chips, bars, strokes are unchanged). Settings → Group colours turns it off.
+- **Transliteration, off by default.** Settings → Transliteration adds a Latin line under the
+  diagram's labels and the label picker's choices (مبتدأ / mubtadaʾ). Off by default because the
+  editor is Arabic-first (the picker tests assert Arabic-only choices). Readings come from a hand
+  dictionary (`render/translit.ts`), because labels are unvowelled; a test fails when a registry
+  label uses a word it lacks, and an unknown word shows no reading. With it on, the diagram uses a
+  taller geometry (`render/translitLayout.ts`); core layout is unchanged.
+- **Hover to trace.** A mouse over a word or group label fades everything not on its chain (itself
+  and what is inside it, its partners in a group smaller than the sentence, the groups above).
+  Not on touch, during a drag, in the overview or while a label popover is open.
+
 ## For review, first thing (2026-12-17)
 
 Everything below was decided or left open by the assistant in one long session, without the
