@@ -1846,47 +1846,23 @@ then revised in [Type first, then optional labels](#type-first-then-optional-lab
 - **Skills live in `skills/` at the root** (user, 2026-12-17; was `.claude/skills/`):
   `.claude/skills` links to it for Claude Code, `.pi/settings.json` loads it for pi.
 
-## Reading aids in the diagram (proposal, branch `ux-enhancements`, 2026-12-20)
+## Reading aids in the diagram (PR #48, 2026-12-22; issues #49, #50)
 
-Changes to make the diagram easier to read, for the author to review. The second round follows
-how students mark up a sentence by hand.
+From sameenabbasi's `ux-enhancements` branch, cut down to the two aids that learners asked for. The
+study view (one label per word), hover tracing, bracket caps and the neighbour-based label
+shortlist were left out (see PR #48).
 
-- **Bracket ends.** Each bracket line ends in a short upturned cap at both ends (⎣ … ⎦), so where
-  a group starts and stops is plain at a glance. In the export too.
-- **Colour by construction, on by default** (replaces the first version's soft boxes, which the
-  user found no easier to read). Each group has one colour, worn by its bracket line, its type
-  label and its parts; a group's role chip wears the colour of the group it is a part of. So كان,
-  اسم كان and the خبر كان chip share one colour while each keeps its own bracket, and the clause
-  inside the خبر stands out in another (`render/studyView.ts`, `--group-1…6`). Two groups that
-  overlap (one inside the other, or under the same words) never share a colour, so an unrelated
-  pair cannot look related; past six, the least used colour is reused. This replaces the case
-  colours in that view, as a learner's hand-coloured sheet does. Settings → Colour by construction
-  turns it off and brings the case colours back.
-- **One label per word, on by default.** The study view drops the class row: a word shows its most
-  specific label (its role, or its type while it has none: حرف استئناف, not حرف and then حرف
-  استئناف), with a small bracket right under it. Groups keep both labels: what the group is
-  (جملة اسمية، مركب إضافي) and what it is in the larger one (خبر كان، مفعول به). Modelled on
-  students' hand tarkīb of Qiṣaṣ an-Nabiyyīn. The full analysis is one switch away (Settings → One
-  label per word), and the test setup pins it, so the existing suites still describe it. The
-  export still draws the full analysis.
-- **A shortlist that reads the neighbours.** The label shortlist used to start with the same five
-  roles for every اسم (فاعل، مبتدأ، خبر، مفعول به، مجرور). Now `editor/label/contextRoles.ts` ranks
-  first what the words around it suggest: مجرور after a حرف جر, مشار إليه after هذا, فاعل then
-  مفعول به after a verb, تأكيد for a repeated word, صفة / موصوف for two nouns alike in
-  definiteness, مضاف / مضاف إليه for an indefinite noun before a definite one, مفعول مطلق for جدًّا,
-  حرف جر / استئناف / عطف / نفي… for particles by form; then the اسم and خبر of a كان or إنّ a few
-  parts back (none past an ordinary verb, none right after a حرف جر); مبتدأ for a sentence's first
-  noun. Roles a sentence has once are not offered again once given. A suggestion only: nothing
-  is set without the learner, every role stays one search away.
-- **Transliteration, off by default.** Settings → Transliteration adds a Latin line under the
-  diagram's labels and the label picker's choices (مبتدأ / mubtadaʾ). Off by default because the
-  editor is Arabic-first (the picker tests assert Arabic-only choices). Readings come from a hand
+- **Colour by construction, off by default** (Settings → Colour by construction). Each group has
+  one colour, worn by its bracket line, its type label and its parts; a group's role chip wears the
+  colour of the group it is a part of, so كان, اسم كان and the خبر كان chip share one colour
+  (`render/constructionColours.ts`, `--group-1…6`). Groups that overlap never share a colour;
+  past six, the least used is reused. Off by default so the case colours stay the default (#49).
+  The export keeps the case colours.
+- **Transliteration, off by default** (Settings → Transliteration): a Latin line under the
+  diagram's labels and the label picker's choices (مبتدأ / mubtadaʾ). Readings come from a hand
   dictionary (`render/translit.ts`), because labels are unvowelled; a test fails when a registry
-  label uses a word it lacks, and an unknown word shows no reading. With it on, the diagram uses a
-  taller geometry (`render/translitLayout.ts`); core layout is unchanged.
-- **Hover to trace.** A mouse over a word or group label fades everything not on its chain (itself
-  and what is inside it, its partners in a group smaller than the sentence, the groups above).
-  Not on touch, during a drag, in the overview or while a label popover is open.
+  label uses a word it lacks, and an unknown word (a learner's own term) shows no reading. With it
+  on, the diagram uses a taller geometry (`render/translitLayout.ts`); core layout is unchanged.
 
 ## For review, first thing (2026-12-17)
 

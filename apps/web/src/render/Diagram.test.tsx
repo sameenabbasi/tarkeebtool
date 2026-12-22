@@ -187,23 +187,46 @@ describe('the diagram as a reading surface', () => {
   });
 });
 
-describe('the study view (one label per word, colour by construction)', () => {
-  beforeEach(() => useSettings.setState({ oneLabel: true, groupColours: true }));
+describe('colour by construction and transliteration (Settings)', () => {
+  afterEach(() => useSettings.setState({ groupColours: false, transliteration: false }));
 
-  it('shows one label per word, both labels per group, each part in its construction’s colour', () => {
+  it('colours each part by its construction instead of its case', () => {
+    useSettings.setState({ groupColours: true });
     const { container } = render(<Diagram {...props(examples.ex02 as AnalysisDoc)} />);
-    // No class row: no type chips and no CLASS caption, but a bracket under every word.
-    expect(container.querySelectorAll(`.${styles.wordBracket}`).length).toBeGreaterThan(0);
-    expect(container.querySelector(`.${styles.bar}`)).toBeNull();
-    expect(screen.queryByText('Class')).toBeNull();
-    // A group keeps its type label, in its own colour, and its role chip.
+    // A group's type label wears its own colour.
     expect(container.querySelectorAll('[data-group-colour]').length).toBeGreaterThan(0);
-    // Colours come from the construction palette, not the case colours.
-    const lines = [...container.querySelectorAll<SVGGElement>('g[data-dim], g')]
+    // Bracket lines come from the construction palette, not the case colours.
+    const lines = [...container.querySelectorAll<SVGGElement>('g')]
       .map((g) => g.style.stroke)
       .filter(Boolean);
     expect(lines.some((c) => c.includes('--group-'))).toBe(true);
     expect(lines.some((c) => c.includes('--case-'))).toBe(false);
+  });
+
+  it('colours an editable group label too', () => {
+    useSettings.setState({ groupColours: true });
+    render(<Diagram {...props(examples.ex02 as AnalysisDoc)} onNode={vi.fn()} />);
+    const groups = screen.getAllByRole('button', { name: /^Group / });
+    expect(groups.some((g) => g.hasAttribute('data-group-colour'))).toBe(true);
+  });
+
+  it('draws an unlabelled word and a group-less sentence in the structure colour', () => {
+    useSettings.setState({ groupColours: true });
+    const { container } = render(<Diagram {...props(newDoc('زيد هنا'))} />);
+    expect(container.querySelector('[data-group-colour]')).toBeNull();
+  });
+
+  it('keeps the case colours while it is off', () => {
+    const { container } = render(<Diagram {...props(examples.ex02 as AnalysisDoc)} />);
+    expect(container.querySelector('[data-group-colour]')).toBeNull();
+  });
+
+  it('writes a Latin line under each known label, for the eye only', () => {
+    useSettings.setState({ transliteration: true });
+    const { container } = render(<Diagram {...props(examples.ex01 as AnalysisDoc)} />);
+    const latin = [...container.querySelectorAll('[data-latin]')];
+    expect(latin.map((l) => l.textContent)).toContain('fāʿil');
+    expect(latin.every((l) => l.getAttribute('aria-hidden') === 'true')).toBe(true);
   });
 });
 

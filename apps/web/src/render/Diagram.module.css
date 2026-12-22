@@ -178,25 +178,11 @@
   line-height: 12px;
 }
 
-/* One label per word (studyView.ts): a small bracket right under the word, its label below. */
-.wordBracket {
-  border: 2.5px solid var(--structure-edge);
-  border-top: 0;
-  border-radius: 0 0 4px 4px;
-  pointer-events: none;
-}
-
 /* A group's type label wears the group's own colour, the one its bracket and words wear. */
 .groupLabel[data-group-colour] {
   border-color: var(--group-colour);
   background: color-mix(in srgb, var(--group-colour) 12%, var(--surface-paper));
   color: color-mix(in srgb, var(--group-colour) 45%, var(--structure-text));
-}
-
-/* Upturned ends: where a group starts (right, in Arabic order) and stops. A touch heavier than the
-   line, so the ends are found at a glance. */
-.bracketCap {
-  stroke-width: calc(var(--stroke-link) + 0.5px);
 }
 
 /* The bracket over non-members of a discontinuous group (§15.3). */
@@ -471,29 +457,5 @@ button.arcLabel {
 @media (prefers-reduced-motion: reduce) {
   .host .tile[data-lifted] {
     transform: none;
-  }
-}
-
-/* ---------- hover to trace (trace.ts) ---------- */
-
-/* Off the traced word's chain: faded. A filter, not opacity, so it composes with the entrance fades
-   (their animations own opacity). */
-[data-dim] {
-  filter: opacity(0.22) saturate(0.4);
-}
-
-.host [data-part-column],
-.host [data-group-region],
-.host [data-group-label],
-.host svg g {
-  transition: filter var(--dur-fast, 120ms) ease;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .host [data-part-column],
-  .host [data-group-region],
-  .host [data-group-label],
-  .host svg g {
-    transition: none;
   }
 }

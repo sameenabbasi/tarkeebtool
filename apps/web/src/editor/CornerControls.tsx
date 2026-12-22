@@ -8,8 +8,7 @@ import styles from './CornerControls.module.css';
 
 /** Shared by the Settings popover and the Settings page in the phone's ⋯ menu. */
 export function SettingsPanel({ caption = true }: { caption?: boolean }) {
-  const { suggestions, generatedText, groupColours, transliteration, oneLabel, set } =
-    useSettings();
+  const { suggestions, generatedText, groupColours, transliteration, set } = useSettings();
   const { account } = useAccount();
   return (
     <>
@@ -25,12 +24,6 @@ export function SettingsPanel({ caption = true }: { caption?: boolean }) {
         hint="Show I’rab, Tarkib and Sarf below the diagram."
         checked={generatedText}
         onChange={(generatedText) => set({ generatedText })}
-      />
-      <SettingSwitch
-        label="One label per word"
-        hint="Show each word’s most specific label (حرف استئناف, not حرف and حرف استئناف) and each group’s role, with a bracket under every word."
-        checked={oneLabel}
-        onChange={(oneLabel) => set({ oneLabel })}
       />
       <SettingSwitch
         label="Colour by construction"

@@ -26,6 +26,21 @@ export interface Deploy {
 
 export const DEPLOYS: readonly Deploy[] = [
   {
+    id: '2026-12-22',
+    date: '2026-12-22',
+    title: 'Colour by construction and transliteration',
+    changes: [
+      {
+        kind: 'added',
+        text: 'Settings → Colour by construction gives each construction one colour, so كان, its اسم and its خبر match.',
+      },
+      {
+        kind: 'added',
+        text: 'Settings → Transliteration writes each grammar label in Latin letters under the Arabic (مبتدأ · mubtadaʾ).',
+      },
+    ],
+  },
+  {
     id: '2026-12-19-2',
     date: '2026-12-19',
     title: 'Saving when you leave a sentence',

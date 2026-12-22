@@ -38,6 +38,8 @@ afterEach(() => {
   useSettings.setState(useSettings.getInitialState());
   localStorage.removeItem('tarkeeb.suggestions');
   localStorage.removeItem('tarkeeb.generated-text');
+  localStorage.removeItem('tarkeeb.group-colours');
+  localStorage.removeItem('tarkeeb.transliteration');
 });
 
 const button = (name: string) => screen.getByRole('button', { name });
@@ -103,6 +105,21 @@ describe('SettingsPanel', () => {
     expect(gear.getAttribute('aria-expanded')).toBe('true');
     fireEvent.click(gear);
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('turns colour by construction and transliteration on and off, both off at first', () => {
+    previewToolbar();
+    fireEvent.click(button('Settings'));
+    for (const [name, key] of [
+      ['Colour by construction', 'tarkeeb.group-colours'],
+      ['Transliteration', 'tarkeeb.transliteration'],
+    ] as const) {
+      const toggle = screen.getByRole('switch', { name });
+      expect(toggle.getAttribute('aria-checked')).toBe('false');
+      fireEvent.click(toggle);
+      expect(localStorage.getItem(key)).toBe('true');
+      expect(toggle.getAttribute('aria-checked')).toBe('true');
+    }
   });
 
   it('returns focus to the gear when Escape closes Settings', () => {

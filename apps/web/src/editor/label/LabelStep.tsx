@@ -4,7 +4,6 @@ import { Link } from 'react-router';
 import { Button } from '../../ui/Button.tsx';
 import { type SearchGroup, SearchMenu } from '../../ui/SearchMenu.tsx';
 import { partLabelled } from '../vimRuntime.ts';
-import { contextRoles } from './contextRoles.ts';
 import styles from './LabelPopover.module.css';
 import type { LabelPopoverState } from './labelFlow.ts';
 import { type RoleChoice, roleMenu, roleOption, useRoleUsage } from './RoleStep.tsx';
@@ -48,8 +47,6 @@ export function LabelStep({
       : [
           ...new Set([
             ...(part.role ? [part.role] : []),
-            // What the words before suggest (اسم كان after كان…), then the construction's roles.
-            ...contextRoles(view, part),
             ...here,
             ...(part.type ? COMMON[part.type] : []),
             ...allRoles.filter(({ fit }) => fit.fit !== 'unlisted').map(({ role }) => role.id),
