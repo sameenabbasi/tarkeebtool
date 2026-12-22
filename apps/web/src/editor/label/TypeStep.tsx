@@ -76,10 +76,14 @@ export function TypeStep({
           {part.type === type && (
             <Icon name="check" size={16} strokeWidth={2.25} className={styles.typeRecorded} />
           )}
-          <span className={styles.typeStack}>
-            <span>{rootLabel(type)}</span>
-            <Latin text={rootLabel(type)} on={translit} />
-          </span>
+          {translit ? (
+            <span className={styles.typeStack}>
+              <span>{rootLabel(type)}</span>
+              <Latin text={rootLabel(type)} on />
+            </span>
+          ) : (
+            rootLabel(type)
+          )}
         </button>
       ))}
     </fieldset>

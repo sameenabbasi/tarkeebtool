@@ -80,6 +80,24 @@ export function roleOption(
 ): SearchOption {
   const name = labelOf(role, TARKIB);
   const note = FIT_NOTE[fit.fit];
+  const chip = (
+    <span lang="ar" dir="rtl" className={styles.chipLabel}>
+      <span>
+        {name}
+        {fit.fit === 'notes' && (
+          <span aria-hidden="true" className={styles.fitMark}>
+            {' '}
+            •
+          </span>
+        )}
+      </span>
+      {kind === 'shared name' && (
+        <span className={styles.chipKind} aria-hidden="true">
+          دور
+        </span>
+      )}
+    </span>
+  );
   return {
     id: role.id,
     name: `${name}${kind ? ', role' : ''}${note ? `, ${note}` : ''}`,
@@ -89,26 +107,13 @@ export function roleOption(
     className: `${styles.chip} ${fit.fit === 'unlisted' ? styles.chipUnlisted : ''}`,
     style: chipVars(role),
     data: { 'data-role-chip': '', 'data-kind': 'role', 'data-fit': fit.fit },
-    label: (
+    label: translit ? (
       <span className={styles.chipStack}>
-        <span lang="ar" dir="rtl" className={styles.chipLabel}>
-          <span>
-            {name}
-            {fit.fit === 'notes' && (
-              <span aria-hidden="true" className={styles.fitMark}>
-                {' '}
-                •
-              </span>
-            )}
-          </span>
-          {kind === 'shared name' && (
-            <span className={styles.chipKind} aria-hidden="true">
-              دور
-            </span>
-          )}
-        </span>
-        <Latin text={name} on={translit} />
+        {chip}
+        <Latin text={name} on />
       </span>
+    ) : (
+      chip
     ),
   };
 }

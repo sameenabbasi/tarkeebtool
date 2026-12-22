@@ -42,24 +42,29 @@ export function typeOption(
   translit = false,
 ): SearchOption {
   const label = labelOf(c, TARKIB);
+  const chip = (
+    <span lang="ar" dir="rtl" className={styles.chipLabel}>
+      <span>{label}</span>
+      {sameName && (
+        <span className={styles.chipKind} aria-hidden="true">
+          نوع
+        </span>
+      )}
+    </span>
+  );
   return {
     id: c.id,
     name: `${label}, word type`,
     current: part.wordClass === c.id,
     className: `${styles.chip} ${styles.chipType}`,
     data: { 'data-kind': 'type' },
-    label: (
+    label: translit ? (
       <span className={styles.chipStack}>
-        <span lang="ar" dir="rtl" className={styles.chipLabel}>
-          <span>{label}</span>
-          {sameName && (
-            <span className={styles.chipKind} aria-hidden="true">
-              نوع
-            </span>
-          )}
-        </span>
-        <Latin text={label} on={translit} />
+        {chip}
+        <Latin text={label} on />
       </span>
+    ) : (
+      chip
     ),
   };
 }

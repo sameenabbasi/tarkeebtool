@@ -16,6 +16,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { examples } from '../../app/examples.ts';
+import { useSettings } from '../../app/settings.ts';
 import { MEDIA } from '../../ui/breakpoints.ts';
 import { ADVANCE_PAUSE, DUR } from '../../ui/motion.ts';
 import { SheetSlot } from '../../ui/Sheet.tsx';
@@ -337,6 +338,29 @@ describe('LabelStep: optional roles and precise types', () => {
     search('فعل');
     fireEvent.click(option(/^فعل, not listed/));
     expect(part()?.role).toBe('role/fiil');
+  });
+});
+
+describe('Transliteration in the label menus (Settings)', () => {
+  afterEach(() => useSettings.setState({ transliteration: false }));
+
+  it('writes a Latin line under word types, types and roles, for the eye only', () => {
+    useSettings.setState({ transliteration: true });
+    open();
+    const latin = () => [...document.querySelectorAll('[data-latin]')].map((l) => l.textContent);
+    expect(latin()).toContain('ism');
+    fireEvent.click(button('فعل'));
+    search('ماض');
+    expect(latin()).toContain('fiʿl māḍin');
+    search('');
+    expect(latin()).toContain('fiʿl');
+    expect(option(/^فعل, role/).textContent).toContain('fiʿl');
+  });
+
+  it('writes none while it is off', () => {
+    open();
+    fireEvent.click(button('فعل'));
+    expect(document.querySelector('[data-latin]')).toBeNull();
   });
 });
 

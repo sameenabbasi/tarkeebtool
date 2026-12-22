@@ -653,7 +653,7 @@ function DiagramScene({
           const barWidth = p.width - 2 * G.barInset;
           const roleChip = p.roleLabel ? (
             <Chip kind="role" case={c} tone={tone} style={{ height: G.roleHeight }}>
-              <Dual text={p.roleLabel} on={translit} />
+              {dual(p.roleLabel, translit)}
             </Chip>
           ) : p.rolePlaceholder ? (
             <Chip kind="rolePlaceholder" style={{ height: G.roleHeight }}>
@@ -741,7 +741,7 @@ function DiagramScene({
               {p.classLabel && (
                 <Appear as="span" cls="m-rise" className={styles.slot} style={{ top: G.typeY }}>
                   <Chip kind={folded ? 'construction' : 'type'} style={{ height: G.typeHeight }}>
-                    <Dual text={p.classLabel} on={translit} />
+                    {dual(p.classLabel, translit)}
                   </Chip>
                 </Appear>
               )}
@@ -812,9 +812,9 @@ function DiagramScene({
 
 /** An Arabic label with its Latin reading under it (translit.ts), when that is on and known. The
  * Latin is for the eye only: the controls' names stay the Arabic. */
-function Dual({ text, on }: { text: string; on: boolean }) {
+function dual(text: string, on: boolean): React.ReactNode {
   const lat = on ? transliterate(text) : null;
-  if (!lat) return <>{text}</>;
+  if (!lat) return text;
   return (
     <span className={styles.dual}>
       <span>{text}</span>
@@ -935,7 +935,7 @@ function BracketLabels({
     height: b.label.height,
     ...(colour ? { '--group-colour': colour } : {}),
   } as React.CSSProperties;
-  const labelContent = <Dual text={b.label.text} on={translit} />;
+  const labelContent = dual(b.label.text, translit);
   const middle = b.label.y + b.label.height / 2;
   const cls = [
     styles.groupLabel,
@@ -1052,7 +1052,7 @@ function BracketLabels({
               tone={roleColour}
               style={{ width: '100%', height: b.role.height }}
             >
-              <Dual text={b.role.text} on={translit} />
+              {dual(b.role.text, translit)}
             </Chip>
           </button>
         ) : (
@@ -1066,7 +1066,7 @@ function BracketLabels({
               tone={roleColour}
               style={{ width: '100%', height: b.role.height }}
             >
-              <Dual text={b.role.text} on={translit} />
+              {dual(b.role.text, translit)}
             </Chip>
           </span>
         ))}
