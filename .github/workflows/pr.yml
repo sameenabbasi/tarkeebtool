@@ -1,0 +1,110 @@
+# Checks every pull request: lint, typecheck, the unit and API tests at 100% coverage (per file,
+# TypeScript, Python and shell, reconciled with the tracked sources), and the e2e suite.
+# Mobile builds stay manual (mobile.yml); deploys run on master (deploy.yml).
+name: pr
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
+
+      # From this flake's nixpkgs: the same Node and Postgres as devenv.nix.
+      - name: Node 24, Postgres 17 and kcov
+        run: |
+          nix build --inputs-from . 'nixpkgs#nodejs_24^out' 'nixpkgs#postgresql_17^out' 'nixpkgs#kcov^out' \
+            --no-link --print-out-paths | sed 's|$|/bin|' >> "$GITHUB_PATH"
+
+      # A throwaway Postgres on the runner for the API tests, which migrate, empty and seed their
+      # *_test database themselves (apps/api/test/global-setup.ts). TCP only: no socket directory.
+      - name: Start a test database
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5433
+          PGUSER: tarkeebtool
+        run: |
+          initdb -D "$RUNNER_TEMP/pgdata" -U "$PGUSER" --auth=trust > /dev/null
+          pg_ctl -D "$RUNNER_TEMP/pgdata" -l "$RUNNER_TEMP/postgres.log" \
+            -o "-c listen_addresses=$PGHOST -c unix_socket_directories=" -w start
+          createdb tarkeebtool_test
+          echo "TEST_DATABASE_URL=postgresql://$PGUSER@$PGHOST:$PGPORT/tarkeebtool_test" >> "$GITHUB_ENV"
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run coverage
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - run: python -m pip install -r tests/python/requirements.txt
+      - run: npm run coverage:python
+      - run: npm run coverage:shell
+      - run: npm run coverage:check
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
+
+      # The same Node and Postgres as devenv.nix.
+      - name: Node 24 and Postgres 17
+        run: |
+          nix build --inputs-from . 'nixpkgs#nodejs_24^out' 'nixpkgs#postgresql_17^out' \
+            --no-link --print-out-paths | sed 's|$|/bin|' >> "$GITHUB_PATH"
+
+      - name: Start a test database
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5433
+          PGUSER: tarkeebtool
+        run: |
+          initdb -D "$RUNNER_TEMP/pgdata" -U "$PGUSER" --auth=trust > /dev/null
+          pg_ctl -D "$RUNNER_TEMP/pgdata" -l "$RUNNER_TEMP/postgres.log" \
+            -o "-c listen_addresses=$PGHOST -c unix_socket_directories=" -w start
+          createdb tarkeebtool_test
+          echo "TEST_DATABASE_URL=postgresql://$PGUSER@$PGHOST:$PGPORT/tarkeebtool_test" >> "$GITHUB_ENV"
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+
+      - run: npm ci
+      # Playwright's own Ubuntu builds of the pinned version: nixpkgs' WebKit (devenv's) closes at
+      # once outside NixOS.
+      - run: npx -w @tarkeeb/web playwright install --with-deps chromium webkit
+      # `line` prints each failure as it happens, so a cancelled run still shows why.
+      - run: npm run e2e -w @tarkeeb/web -- --reporter=line
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results

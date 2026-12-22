@@ -36,6 +36,7 @@ in
   # https://devenv.sh/packages/
   packages = [
     pkgs.git
+    pkgs.gh
     pkgs.pgweb
 
     # PDF pages as images for the AI book pipeline (npm run books:ai): pdftoppm, pdfinfo, pdftotext
