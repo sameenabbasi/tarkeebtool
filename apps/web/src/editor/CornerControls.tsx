@@ -8,7 +8,7 @@ import styles from './CornerControls.module.css';
 
 /** Shared by the Settings popover and the Settings page in the phone's ⋯ menu. */
 export function SettingsPanel({ caption = true }: { caption?: boolean }) {
-  const { suggestions, generatedText, set } = useSettings();
+  const { suggestions, generatedText, groupColours, transliteration, set } = useSettings();
   const { account } = useAccount();
   return (
     <>
@@ -24,6 +24,18 @@ export function SettingsPanel({ caption = true }: { caption?: boolean }) {
         hint="Show I’rab, Tarkib and Sarf below the diagram."
         checked={generatedText}
         onChange={(generatedText) => set({ generatedText })}
+      />
+      <SettingSwitch
+        label="Colour by construction"
+        hint="Give the parts of one construction one colour (كان, its اسم and its خبر), instead of colouring by case."
+        checked={groupColours}
+        onChange={(groupColours) => set({ groupColours })}
+      />
+      <SettingSwitch
+        label="Transliteration"
+        hint="Show each Arabic label in Latin letters too (مبتدأ · mubtadaʾ)."
+        checked={transliteration}
+        onChange={(transliteration) => set({ transliteration })}
       />
       <div className={styles.row}>
         <div className={styles.rowText}>

@@ -1,8 +1,10 @@
 import type { Part } from '@tarkeeb/core';
 import { useLayoutEffect, useRef } from 'react';
+import { useSettings } from '../../app/settings.ts';
 import { useTouch } from '../../ui/breakpoints.ts';
 import { Icon } from '../../ui/Icon.tsx';
 import { Kbd } from '../../ui/Kbd.tsx';
+import { Latin } from '../../ui/Latin.tsx';
 import styles from './LabelPopover.module.css';
 import { canLeaveOut, canSplitPart } from './labelFlow.ts';
 import { dispatch } from './runtime.ts';
@@ -19,6 +21,7 @@ export function TypeStep({
 }) {
   const group = useRef<HTMLFieldSetElement>(null);
   const touch = useTouch();
+  const translit = useSettings((s) => s.transliteration);
   useLayoutEffect(() => {
     if (active) group.current?.focus({ preventScroll: true });
   }, [active]);
@@ -73,7 +76,14 @@ export function TypeStep({
           {part.type === type && (
             <Icon name="check" size={16} strokeWidth={2.25} className={styles.typeRecorded} />
           )}
-          {rootLabel(type)}
+          {translit ? (
+            <span className={styles.typeStack}>
+              <span>{rootLabel(type)}</span>
+              <Latin text={rootLabel(type)} on />
+            </span>
+          ) : (
+            rootLabel(type)
+          )}
         </button>
       ))}
     </fieldset>

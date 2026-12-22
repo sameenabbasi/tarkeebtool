@@ -10,6 +10,7 @@ import {
   type View,
 } from '@tarkeeb/core';
 import { type MouseEvent as ReactMouseEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { useSettings } from '../app/settings.ts';
 import { arcKey, buildNav, holeKey, type NavGraph } from '../editor/nav.ts';
 import studio from '../styles/instruments.module.css';
 import { usePhone, useTouch } from '../ui/breakpoints.ts';
@@ -19,9 +20,12 @@ import { DUR, useReducedMotion } from '../ui/motion.ts';
 import { Tile, type TileProps } from '../ui/Tile.tsx';
 import { Appear, AppearProvider, useAppear } from './appear.tsx';
 import { caseStyle } from './caseStyle.ts';
+import { constructionColours } from './constructionColours.ts';
 import styles from './Diagram.module.css';
 import { setOverview, shiftVar } from './follow.ts';
 import { useMeasure } from './measure.ts';
+import { transliterate } from './translit.ts';
+import { withTranslit, withTranslitMeasure } from './translitLayout.ts';
 import { useFollow, useLabelsAndEdges, useOverview, useWidth } from './useDiagramScroll.ts';
 import { type DragState, useDragMove } from './useDragMove.ts';
 
@@ -154,18 +158,23 @@ function DiagramBody({
   const hostRef = useRef<HTMLDivElement>(null);
   // The scroller's width is the drawing's minimum (3a): a short sentence is centred in what shows.
   const viewWidth = useWidth(scroller);
-  const S = useMemo(
-    () =>
-      measured && viewWidth
-        ? layoutScene(doc, measured.measure, view, {
-            relations,
-            collapsed,
-            geometry: GEOMETRY[measured.size],
-            minWidth: viewWidth,
-          })
-        : null,
-    [doc, measured, view, relations, collapsed, viewWidth],
-  );
+  // Transliteration needs a Latin line in each chip: taller rows, chips as wide as either line.
+  const translit = useSettings((st) => st.transliteration);
+  const S = useMemo(() => {
+    if (!measured || !viewWidth) return null;
+    const geometry = GEOMETRY[measured.size];
+    return layoutScene(
+      doc,
+      translit ? withTranslitMeasure(measured.measure, measured.size) : measured.measure,
+      view,
+      {
+        relations,
+        collapsed,
+        geometry: translit ? withTranslit(geometry) : geometry,
+        minWidth: viewWidth,
+      },
+    );
+  }, [doc, measured, view, relations, collapsed, viewWidth, translit]);
   const nav = useMemo(() => (S ? buildNav(S, view) : null), [S, view]);
   useEffect(() => {
     if (nav) onNav?.(nav);
@@ -428,6 +437,14 @@ function DiagramScene({
     setOverview(false);
   };
   const isPicked = (id: Id) => picked.includes(id);
+  const showGroupColours = useSettings((st) => st.groupColours);
+  const translit = useSettings((st) => st.transliteration);
+  // Colour by construction (constructionColours.ts): a part wears its group's colour instead of its case.
+  const colours = useMemo(
+    () => (showGroupColours ? constructionColours(S) : null),
+    [S, showGroupColours],
+  );
+  const toneOf = (id: Id) => colours?.of(id);
   const fingerDown = useRef(false);
   // Roving tabindex: the cursor's node is the diagram's one Tab stop (the first part without one).
   const tabStop = selected && nav?.byKey.has(selected) ? selected : (nav?.order[0] ?? null);
@@ -522,7 +539,11 @@ function DiagramScene({
                 key={b.nodeId}
                 as="g"
                 cls="m-fade"
-                style={{ stroke: caseStyle(caseOfPosition(b.position)).stroke }}
+                style={{
+                  stroke: colours
+                    ? colours.own(b.nodeId)
+                    : caseStyle(caseOfPosition(b.position)).stroke,
+                }}
               >
                 {b.pieces.map((p) => (
                   <line
@@ -568,6 +589,9 @@ function DiagramScene({
               note={notes?.[b.nodeId]}
               filling={filling}
               shift={shift(b.nodeId)}
+              colour={colours?.own(b.nodeId)}
+              roleColour={toneOf(b.nodeId)}
+              translit={translit}
             />
           ))}
 
@@ -614,10 +638,22 @@ function DiagramScene({
           const c = caseOfPosition(p.position);
           const cs = caseStyle(c);
           const showCaseEdge = c !== 'none' || !!p.roleLabel;
+          // Colour by construction: the part wears its group's colour; the word stays ink.
+          const tone = toneOf(p.nodeId);
+          const edge = colours
+            ? (tone ?? 'var(--structure-edge)')
+            : showCaseEdge
+              ? cs.edge
+              : undefined;
+          const barColour = colours
+            ? (tone ?? 'var(--structure-edge)')
+            : showCaseEdge
+              ? cs.stroke
+              : 'var(--structure-edge)';
           const barWidth = p.width - 2 * G.barInset;
           const roleChip = p.roleLabel ? (
-            <Chip kind="role" case={c} style={{ height: G.roleHeight }}>
-              {p.roleLabel}
+            <Chip kind="role" case={c} tone={tone} style={{ height: G.roleHeight }}>
+              {dual(p.roleLabel, translit)}
             </Chip>
           ) : p.rolePlaceholder ? (
             <Chip kind="rolePlaceholder" style={{ height: G.roleHeight }}>
@@ -646,8 +682,8 @@ function DiagramScene({
               <NewTile
                 className={`${styles.tile} m-tile m-press`}
                 style={{ top: G.tileY, width: p.width }}
-                edge={showCaseEdge ? cs.edge : undefined}
-                textColour={cs.text}
+                edge={edge}
+                textColour={colours ? 'var(--text-ink)' : cs.text}
                 labelled={p.done}
                 typed={!!p.classLabel}
                 selected={selected === p.nodeId}
@@ -705,7 +741,7 @@ function DiagramScene({
               {p.classLabel && (
                 <Appear as="span" cls="m-rise" className={styles.slot} style={{ top: G.typeY }}>
                   <Chip kind={folded ? 'construction' : 'type'} style={{ height: G.typeHeight }}>
-                    {p.classLabel}
+                    {dual(p.classLabel, translit)}
                   </Chip>
                 </Appear>
               )}
@@ -745,7 +781,7 @@ function DiagramScene({
                     top: G.barY,
                     width: barWidth,
                     height: G.barHeight,
-                    background: showCaseEdge ? cs.stroke : 'var(--structure-edge)',
+                    background: barColour,
                   }}
                 />
               )}
@@ -771,6 +807,21 @@ function DiagramScene({
         </ul>
       </div>
     </>
+  );
+}
+
+/** An Arabic label with its Latin reading under it (translit.ts), when that is on and known. The
+ * Latin is for the eye only: the controls' names stay the Arabic. */
+function dual(text: string, on: boolean): React.ReactNode {
+  const lat = on ? transliterate(text) : null;
+  if (!lat) return text;
+  return (
+    <span className={styles.dual}>
+      <span>{text}</span>
+      <span className={styles.latin} lang="en-Latn" dir="ltr" aria-hidden="true" data-latin="">
+        {lat}
+      </span>
+    </span>
   );
 }
 
@@ -849,6 +900,9 @@ function BracketLabels({
   note,
   filling,
   shift,
+  colour,
+  roleColour,
+  translit = false,
 }: {
   b: Bracket;
   selected: boolean;
@@ -865,10 +919,23 @@ function BracketLabels({
   filling: Id | null;
   /** How far the labels slid to stay on screen (a CSS length; 3d). */
   shift: string;
+  /** The group's own colour (constructionColours.ts), the one its words wear: its bracket and type label. */
+  colour?: string;
+  /** The colour of the construction this group is part of, for its role chip. */
+  roleColour?: string;
+  /** Show the Latin line under the Arabic labels. */
+  translit?: boolean;
 }) {
   const c = caseOfPosition(b.position);
   const at = (x: number) => `calc(${x}px + ${shift})`;
-  const box = { left: at(b.label.x), top: b.label.y, width: b.label.width, height: b.label.height };
+  const box = {
+    left: at(b.label.x),
+    top: b.label.y,
+    width: b.label.width,
+    height: b.label.height,
+    ...(colour ? { '--group-colour': colour } : {}),
+  } as React.CSSProperties;
+  const labelContent = dual(b.label.text, translit);
   const middle = b.label.y + b.label.height / 2;
   const cls = [
     styles.groupLabel,
@@ -896,13 +963,14 @@ function BracketLabels({
           data-cursor={selected ? '' : undefined}
           data-picked={picked ? '' : undefined}
           data-pending={pending ? '' : undefined}
+          data-group-colour={colour ? '' : undefined}
           aria-label={`Group ${b.label.text}${b.role ? `, ${b.role.text}` : ''}${b.discontinuous ? ', split' : ''}${note?.text ? ', has a note' : ''}${picked ? ', picked' : ''}`}
           className={`${cls} m-state m-press`}
           style={box}
           title={note?.text || undefined}
           onClick={(e) => onNode(b.nodeId, e)}
         >
-          {b.label.text}
+          {labelContent}
           {picked && (
             <span className={studio.pickMark} aria-hidden="true" data-pick-mark="">
               <Icon name="check" size={12} strokeWidth={2.5} />
@@ -911,8 +979,15 @@ function BracketLabels({
           {pending && <span className={studio.sourceMark} aria-hidden="true" data-source-mark="" />}
         </button>
       ) : (
-        <div lang="ar" dir="rtl" data-group-label={b.nodeId} className={cls} style={box}>
-          {b.label.text}
+        <div
+          lang="ar"
+          dir="rtl"
+          data-group-label={b.nodeId}
+          data-group-colour={colour ? '' : undefined}
+          className={cls}
+          style={box}
+        >
+          {labelContent}
         </div>
       )}
       {onCollapse && (
@@ -971,8 +1046,13 @@ function BracketLabels({
             aria-label={`Role of the group ${b.label.text}: ${b.role.text}`}
             onClick={() => onGroupRole(b.nodeId)}
           >
-            <Chip kind="role" case={c} style={{ width: '100%', height: b.role.height }}>
-              {b.role.text}
+            <Chip
+              kind="role"
+              case={c}
+              tone={roleColour}
+              style={{ width: '100%', height: b.role.height }}
+            >
+              {dual(b.role.text, translit)}
             </Chip>
           </button>
         ) : (
@@ -980,8 +1060,13 @@ function BracketLabels({
             className={`${styles.chipSlot} ${styles.groupRole}`}
             style={{ left: at(b.role.x), top: b.role.y, width: b.role.width }}
           >
-            <Chip kind="role" case={c} style={{ width: '100%', height: b.role.height }}>
-              {b.role.text}
+            <Chip
+              kind="role"
+              case={c}
+              tone={roleColour}
+              style={{ width: '100%', height: b.role.height }}
+            >
+              {dual(b.role.text, translit)}
             </Chip>
           </span>
         ))}

@@ -59,6 +59,15 @@
   --case-none-fill: #fcefcb;
   --case-none-edge: #ac8218;
 
+  /* construction colours (Settings → Colour by construction): each group's parts wear one, as a
+     learner colours by hand. Distinct and strong enough for a thin bracket on paper. */
+  --group-1: #d2691e; /* orange */
+  --group-2: #c2407d; /* rose */
+  --group-3: #2f8a4c; /* green */
+  --group-4: #3461c1; /* blue */
+  --group-5: #8a4cb3; /* purple */
+  --group-6: #1f8a8a; /* teal */
+
   /* spacing (only these) */
   --space-2xs: 2px;
   --space-xs: 4px;

@@ -1846,6 +1846,24 @@ then revised in [Type first, then optional labels](#type-first-then-optional-lab
 - **Skills live in `skills/` at the root** (user, 2026-12-17; was `.claude/skills/`):
   `.claude/skills` links to it for Claude Code, `.pi/settings.json` loads it for pi.
 
+## Reading aids in the diagram (PR #48, 2026-12-22; issues #49, #50)
+
+From sameenabbasi's `ux-enhancements` branch, cut down to the two aids that learners asked for. The
+study view (one label per word), hover tracing, bracket caps and the neighbour-based label
+shortlist were left out (see PR #48).
+
+- **Colour by construction, off by default** (Settings → Colour by construction). Each group has
+  one colour, worn by its bracket line, its type label and its parts; a group's role chip wears the
+  colour of the group it is a part of, so كان, اسم كان and the خبر كان chip share one colour
+  (`render/constructionColours.ts`, `--group-1…6`). Groups that overlap never share a colour;
+  past six, the least used is reused. Off by default so the case colours stay the default (#49).
+  The export keeps the case colours.
+- **Transliteration, off by default** (Settings → Transliteration): a Latin line under the
+  diagram's labels and the label picker's choices (مبتدأ / mubtadaʾ). Readings come from a hand
+  dictionary (`render/translit.ts`), because labels are unvowelled; a test fails when a registry
+  label uses a word it lacks, and an unknown word (a learner's own term) shows no reading. With it
+  on, the diagram uses a taller geometry (`render/translitLayout.ts`); core layout is unchanged.
+
 ## For review, first thing (2026-12-17)
 
 Everything below was decided or left open by the assistant in one long session, without the

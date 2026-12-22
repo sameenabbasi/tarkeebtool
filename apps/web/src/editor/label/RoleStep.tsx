@@ -18,6 +18,8 @@ import {
 import { type CSSProperties, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../../app/api.ts';
+import { useSettings } from '../../app/settings.ts';
+import { Latin } from '../../ui/Latin.tsx';
 import { type SearchGroup, SearchMenu, type SearchOption } from '../../ui/SearchMenu.tsx';
 import styles from './LabelPopover.module.css';
 
@@ -74,9 +76,28 @@ export function roleOption(
   { role, fit }: RoleChoice,
   current: string | null | undefined,
   kind?: 'role' | 'shared name',
+  translit = false,
 ): SearchOption {
   const name = labelOf(role, TARKIB);
   const note = FIT_NOTE[fit.fit];
+  const chip = (
+    <span lang="ar" dir="rtl" className={styles.chipLabel}>
+      <span>
+        {name}
+        {fit.fit === 'notes' && (
+          <span aria-hidden="true" className={styles.fitMark}>
+            {' '}
+            •
+          </span>
+        )}
+      </span>
+      {kind === 'shared name' && (
+        <span className={styles.chipKind} aria-hidden="true">
+          دور
+        </span>
+      )}
+    </span>
+  );
   return {
     id: role.id,
     name: `${name}${kind ? ', role' : ''}${note ? `, ${note}` : ''}`,
@@ -86,23 +107,13 @@ export function roleOption(
     className: `${styles.chip} ${fit.fit === 'unlisted' ? styles.chipUnlisted : ''}`,
     style: chipVars(role),
     data: { 'data-role-chip': '', 'data-kind': 'role', 'data-fit': fit.fit },
-    label: (
-      <span lang="ar" dir="rtl" className={styles.chipLabel}>
-        <span>
-          {name}
-          {fit.fit === 'notes' && (
-            <span aria-hidden="true" className={styles.fitMark}>
-              {' '}
-              •
-            </span>
-          )}
-        </span>
-        {kind === 'shared name' && (
-          <span className={styles.chipKind} aria-hidden="true">
-            دور
-          </span>
-        )}
+    label: translit ? (
+      <span className={styles.chipStack}>
+        {chip}
+        <Latin text={name} on />
       </span>
+    ) : (
+      chip
     ),
   };
 }
@@ -190,6 +201,7 @@ export function RoleStep({
   actions: RoleStepActions;
 }) {
   const usage = useRoleUsage();
+  const translit = useSettings((s) => s.transliteration);
   const groups = useMemo(
     () => roleMenu(view, filler, parentId, query, usage),
     [view, filler, parentId, query, usage],
@@ -202,7 +214,7 @@ export function RoleStep({
         {g.ar}
       </span>
     ),
-    options: g.roles.map((choice) => roleOption(choice, current)),
+    options: g.roles.map((choice) => roleOption(choice, current, undefined, translit)),
   }));
 
   return (
