@@ -1948,3 +1948,12 @@ Node 24 · npm 11 · TypeScript 7 · React 19 · React Router 8 · Vite 8 · @vi
 Vitest 5 · TanStack Query 5 · Zustand 5 · Immer 11 · zundo 2 · Zod 4 · nanoid 6 · Hono 4 ·
 @hono/node-server 2 · drizzle-orm 0.45 · drizzle-kit 0.31 · postgres.js 4 · Biome 2 ·
 Playwright 1.64 (pinned to nixpkgs) · lucide-react 1 · @floating-ui/react 0.27 · jsdom 31 · Testing Library React 16 · Fontsource 5 · PostgreSQL 17.
+
+## Dark theme (2026-12-22, issues #16 and #47)
+
+- **One dark block in `tokens.css`** (`:root[data-theme="dark"]`) — the ramps keep their names and jobs with the lightness turned round, so no component asks which theme is on. Mirrored as `dark` in core `colour/tokens.ts`; the contrast and sync tests run over both themes.
+- **Charcoal, with muted gold only on the primary button and progress** (user) — elsewhere gold sat too close to the case colours. New tokens: `--primary-fill`, `--primary-text`, `--progress-fill`.
+- **Light, Dark or Match device; Light by default** — no learner's screen changes until they choose. Kept in the browser, like the other settings.
+- **`index.html` sets the theme before the first paint** — otherwise a dark page flashes gold while the app loads.
+- **The construction colours have lighter dark versions** (`--group-1…6`) — same hues, so a construction keeps its colour family; each is at least 3:1 on the dark paper.
+- **Exported files stay light** — they are for paper and other pages.

@@ -27,8 +27,8 @@
 
 /* One filled (ink) primary per view. */
 .primary {
-  background: var(--ink);
-  color: var(--text-on-ink);
+  background: var(--primary-fill);
+  color: var(--primary-text);
   font-weight: 600;
 }
 

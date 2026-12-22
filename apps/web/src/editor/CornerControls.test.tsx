@@ -122,6 +122,19 @@ describe('SettingsPanel', () => {
     }
   });
 
+  it('offers light, dark and the device’s theme', () => {
+    previewToolbar();
+    fireEvent.click(button('Settings'));
+    const theme = within(screen.getByRole('group', { name: 'Theme' }));
+    expect(theme.getByRole('button', { name: 'Light', pressed: true })).toBeTruthy();
+    fireEvent.click(theme.getByRole('button', { name: 'Dark' }));
+    expect(theme.getByRole('button', { name: 'Dark', pressed: true })).toBeTruthy();
+    expect(localStorage.getItem('tarkeeb.theme')).toBe('dark');
+    fireEvent.click(theme.getByRole('button', { name: 'Match device' }));
+    expect(localStorage.getItem('tarkeeb.theme')).toBe('system');
+    fireEvent.click(theme.getByRole('button', { name: 'Light' }));
+  });
+
   it('returns focus to the gear when Escape closes Settings', () => {
     previewToolbar();
     fireEvent.click(button('Settings'));

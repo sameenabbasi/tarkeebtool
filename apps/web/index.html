@@ -5,6 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <link rel="icon" href="data:," />
     <title>Tarkeeb</title>
+    <script>
+      // The chosen theme before the first paint; src/app/theme.ts keeps it in step from there.
+      try {
+        const theme = localStorage.getItem('tarkeeb.theme');
+        const dark =
+          theme === 'dark' ||
+          (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch {
+        // Without storage, the page starts light.
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

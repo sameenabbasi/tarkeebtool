@@ -1,15 +1,23 @@
 import { useId } from 'react';
 import { Link } from 'react-router';
 import { signOut, useAccount } from '../app/auth.ts';
-import { useSettings } from '../app/settings.ts';
+import { type Theme, useSettings } from '../app/settings.ts';
 import { Button, buttonClass } from '../ui/Button.tsx';
 import { Switch } from '../ui/Switch.tsx';
+import forms from '../vocab/forms.module.css';
 import styles from './CornerControls.module.css';
+
+const THEME_CHOICES: { id: Theme; label: string }[] = [
+  { id: 'light', label: 'Light' },
+  { id: 'dark', label: 'Dark' },
+  { id: 'system', label: 'Match device' },
+];
 
 /** Shared by the Settings popover and the Settings page in the phone's ⋯ menu. */
 export function SettingsPanel({ caption = true }: { caption?: boolean }) {
-  const { suggestions, generatedText, groupColours, transliteration, set } = useSettings();
+  const { suggestions, generatedText, groupColours, transliteration, theme, set } = useSettings();
   const { account } = useAccount();
+  const themeId = useId();
   return (
     <>
       {caption && <h2 className={styles.caption}>Settings</h2>}
@@ -37,6 +45,24 @@ export function SettingsPanel({ caption = true }: { caption?: boolean }) {
         checked={transliteration}
         onChange={(transliteration) => set({ transliteration })}
       />
+      <div className={styles.theme}>
+        <span id={themeId} className={styles.rowLabel}>
+          Theme
+        </span>
+        <fieldset className={forms.segmented} aria-labelledby={themeId}>
+          {THEME_CHOICES.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className={`${forms.segment} ${styles.themeChoice} m-state`}
+              aria-pressed={theme === t.id}
+              onClick={() => set({ theme: t.id })}
+            >
+              {t.label}
+            </button>
+          ))}
+        </fieldset>
+      </div>
       <div className={styles.row}>
         <div className={styles.rowText}>
           <span className={styles.rowLabel}>My terms</span>

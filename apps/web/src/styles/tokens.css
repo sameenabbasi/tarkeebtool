@@ -2,7 +2,11 @@
  * Design tokens — Gold & Parchment (HANDOFF §7). The only place values live.
  * Mirrored in packages/core/src/colour/tokens.ts (a test keeps the colours in sync).
  */
-:root {
+/* The light set also answers to an element of its own: an export stays light in the dark theme. */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
   /* gold ramp */
   --gold-50: #fff9eb;
   --gold-100: #fcefcb;
@@ -25,6 +29,9 @@
   --surface-workspace: var(--gold-400);
   --surface-toolbar: var(--gold-500);
   --surface-paper: var(--gold-50);
+  --primary-fill: var(--ink); /* the one filled button of a view */
+  --primary-text: var(--gold-50);
+  --progress-fill: var(--ink);
   --fill-subtle: var(--gold-100);
   --border-subtle: var(--gold-200);
   --border-default: var(--gold-600);
@@ -257,4 +264,78 @@
   --ar-entry: 700 40px / 56px var(--font-ar);
   --ar-option: 700 32px / 40px var(--font-ar);
   --caption-tracking: 0.05em;
+}
+
+/*
+ * Dark theme (Settings → Theme): charcoal, with muted gold kept for the primary button and progress.
+ * The ramps keep their names and jobs (50 paper … 900 strongest text) with their lightness turned
+ * round, so a component never asks which theme is on. Mirrored in core like the light colours.
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --gold-50: #222427;
+  --gold-100: #2c2f33;
+  --gold-200: #3d4045;
+  --gold-300: #5a5f66;
+  --gold-400: #6f757d;
+  --gold-500: #7c838b;
+  --gold-600: #8b9199;
+  --gold-700: #a3a9b0;
+  --gold-800: #c3c7cc;
+  --gold-900: #e2e3e1;
+  --ink: #f1f1ef;
+
+  --graphite-100: #303439;
+  --graphite-500: #9aa0a7;
+  --graphite-800: #d3d7db;
+
+  --surface-workspace: #121314;
+  --surface-toolbar: #1a1b1d;
+  --primary-fill: #cfb67c;
+  --primary-text: #1f1a0f;
+  --progress-fill: #cfb67c;
+  --failure-text: #ffbf94;
+  --failure-fill: #46291a;
+  --highlight: #2b3517;
+  --selected-glow: rgba(241, 241, 239, 0.18);
+  --toolbar-control-bg: rgba(241, 241, 239, 0.06);
+  --toolbar-control-bg-open: rgba(241, 241, 239, 0.12);
+  --toolbar-control-edge: rgba(241, 241, 239, 0.45);
+  --toolbar-control-edge-subtle: rgba(241, 241, 239, 0.2);
+
+  --case-raf-text: #b3c8ff;
+  --case-raf-fill: #2a3350;
+  --case-raf-edge: #7f9beb;
+  --case-nasb-text: #ffb5ab;
+  --case-nasb-fill: #4a2a28;
+  --case-nasb-edge: #e07a6e;
+  --case-jarr-text: #ddbbf5;
+  --case-jarr-fill: #3e2d4b;
+  --case-jarr-edge: #b583d6;
+  --case-jazm-text: #8edcdb;
+  --case-jazm-fill: #1f3d40;
+  --case-jazm-edge: #4fa9ae;
+  --case-none-text: #e6e2d8;
+  --case-none-fill: #35342f;
+  --case-none-edge: #9c968a;
+
+  --group-1: #eea06c; /* orange */
+  --group-2: #ee90ba; /* rose */
+  --group-3: #6cc488; /* green */
+  --group-4: #8fb0f5; /* blue */
+  --group-5: #cb9beb; /* purple */
+  --group-6: #4fc0c0; /* teal */
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.3);
+  --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+  --shadow-sheet: 0 -8px 24px rgba(0, 0, 0, 0.45), 0 -1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-sheet-side: -8px 0 24px rgba(0, 0, 0, 0.45), -1px 0 2px rgba(0, 0, 0, 0.3);
+  --text-disabled: rgba(241, 241, 239, 0.42);
+  --workspace-dot: rgba(241, 241, 239, 0.05);
+  --modal-backdrop: rgba(0, 0, 0, 0.6);
+  --sheet-scrim: rgba(0, 0, 0, 0.5);
+  --badge-quiet: rgba(241, 241, 239, 0.14);
+  --kbd-on-ink-edge: rgba(34, 36, 39, 0.6);
+  --surface-ghost: rgba(34, 36, 39, 0.35);
 }

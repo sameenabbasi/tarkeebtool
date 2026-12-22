@@ -5,6 +5,7 @@ import {
   caseOfPosition,
   caseVar,
   contrast,
+  dark,
   gold,
   highlight,
   ink,
@@ -13,7 +14,6 @@ import {
 
 const TEXT = 7;
 const NON_TEXT = 3;
-const paper = semantic.surfacePaper;
 const cases = Object.keys(caseColours) as Case[];
 
 describe('contrast()', () => {
@@ -27,7 +27,14 @@ describe('contrast()', () => {
   });
 });
 
-describe('token contrast (HANDOFF §7)', () => {
+const themes = [
+  { theme: 'light', caseColours, highlight, ink, semantic },
+  { theme: 'dark', ...dark },
+];
+
+describe.each(themes)('token contrast, $theme (HANDOFF §7)', (t) => {
+  const { caseColours, highlight, ink, semantic } = t;
+  const paper = semantic.surfacePaper;
   const textPairs: [string, string, string][] = [
     ['ink on paper', ink, paper],
     ['ink on subtle fill', ink, semantic.fillSubtle],
@@ -35,7 +42,8 @@ describe('token contrast (HANDOFF §7)', () => {
     ['ink on workspace', ink, semantic.surfaceWorkspace],
     ['muted text on paper', semantic.textMuted, paper],
     ['muted text on subtle fill', semantic.textMuted, semantic.fillSubtle],
-    ['paper text on ink (primary button)', paper, ink],
+    ['paper text on ink', paper, ink],
+    ['primary button', semantic.primaryText, semantic.primaryFill],
     ['graphite on a type tag', semantic.structureText, semantic.structureFill],
     ['graphite on paper (construction and relation labels)', semantic.structureText, paper],
     ['graphite on a highlighted label', semantic.structureText, highlight],
@@ -52,6 +60,8 @@ describe('token contrast (HANDOFF §7)', () => {
 
   const nonTextPairs: [string, string, string][] = [
     ['default border on paper', semantic.borderDefault, paper],
+    ['primary button on paper', semantic.primaryFill, paper],
+    ['progress on its track', semantic.progressFill, semantic.borderSubtle],
     ['neutral link on paper', semantic.linkNeutral, paper],
     ['focus ring on paper', semantic.selectedRing, paper],
     ['focus ring on toolbar', semantic.selectedRing, semantic.surfaceToolbar],
@@ -80,7 +90,9 @@ describe('token contrast (HANDOFF §7)', () => {
   it.each(nonTextPairs)('%s ≥ 3:1', (_, fg, bg) => {
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(NON_TEXT);
   });
+});
 
+describe('case colour names', () => {
   it('names CSS tokens for recorded and unknown positions', () => {
     expect(caseVar(caseOfPosition('rafa'), 'text')).toBe('--case-raf-text');
     expect(caseVar(caseOfPosition('jarr'), 'fill')).toBe('--case-jarr-fill');
@@ -89,6 +101,7 @@ describe('token contrast (HANDOFF §7)', () => {
 
   it('keeps nasb (red) and jazm (teal) apart in hue', () => {
     expect(caseColours.nasb.text).not.toBe(caseColours.jazm.text);
-    expect(gold[50]).toBe(paper);
+    expect(dark.caseColours.nasb.text).not.toBe(dark.caseColours.jazm.text);
+    expect(gold[50]).toBe(semantic.surfacePaper);
   });
 });

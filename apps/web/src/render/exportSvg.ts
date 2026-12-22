@@ -209,5 +209,14 @@ export async function exportDiagramSvg(
   // The export keeps the standard sizes and its 960 px minimum, whatever the screen.
   const S = layoutScene(doc, measure, view, { ...opts, geometry: G, minWidth: G.exportMinWidth });
   const fontCss = await embeddedAmiriCss();
-  return sceneToSvg(S, cssResolver(getComputedStyle(document.documentElement)), fontCss);
+  // A file is for paper and other pages, so it is light whatever the theme on screen.
+  const light = document.createElement('div');
+  light.dataset.theme = 'light';
+  light.hidden = true;
+  document.body.append(light);
+  try {
+    return sceneToSvg(S, cssResolver(getComputedStyle(light)), fontCss);
+  } finally {
+    light.remove();
+  }
 }

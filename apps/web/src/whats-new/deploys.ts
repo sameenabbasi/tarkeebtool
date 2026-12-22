@@ -26,6 +26,17 @@ export interface Deploy {
 
 export const DEPLOYS: readonly Deploy[] = [
   {
+    id: '2026-12-22-2',
+    date: '2026-12-22',
+    title: 'Dark theme',
+    changes: [
+      {
+        kind: 'added',
+        text: 'Settings has a Theme choice: Light, Dark or Match device. Diagrams you export stay light, so they print well.',
+      },
+    ],
+  },
+  {
     id: '2026-12-22',
     date: '2026-12-22',
     title: 'Colour by construction and transliteration',

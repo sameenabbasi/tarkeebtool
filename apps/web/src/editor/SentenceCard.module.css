@@ -147,7 +147,7 @@
 .fill {
   display: block;
   height: 100%;
-  background: var(--text-ink);
+  background: var(--progress-fill);
 }
 
 .reading {
