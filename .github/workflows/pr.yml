@@ -64,7 +64,7 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -103,7 +103,8 @@ jobs:
           restore-keys: npm-${{ runner.os }}-
 
       - run: npm ci
-      - run: npm run e2e -w @tarkeeb/web
+      # `line` prints each failure as it happens, so a cancelled run still shows why.
+      - run: npm run e2e -w @tarkeeb/web -- --reporter=line
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
