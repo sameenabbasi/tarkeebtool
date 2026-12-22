@@ -35,7 +35,12 @@ export function wordTypeGroup(options: SearchOption[]): SearchGroup {
   };
 }
 
-export function typeOption(c: WordClass, part: Part, sameName = false): SearchOption {
+export function typeOption(
+  c: WordClass,
+  part: Part,
+  sameName = false,
+  translit = false,
+): SearchOption {
   const label = labelOf(c, TARKIB);
   return {
     id: c.id,
@@ -53,7 +58,7 @@ export function typeOption(c: WordClass, part: Part, sameName = false): SearchOp
             </span>
           )}
         </span>
-        <Latin text={label} />
+        <Latin text={label} on={translit} />
       </span>
     ),
   };

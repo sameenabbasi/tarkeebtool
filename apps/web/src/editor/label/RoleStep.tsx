@@ -18,6 +18,7 @@ import {
 import { type CSSProperties, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../../app/api.ts';
+import { useSettings } from '../../app/settings.ts';
 import { Latin } from '../../ui/Latin.tsx';
 import { type SearchGroup, SearchMenu, type SearchOption } from '../../ui/SearchMenu.tsx';
 import styles from './LabelPopover.module.css';
@@ -75,6 +76,7 @@ export function roleOption(
   { role, fit }: RoleChoice,
   current: string | null | undefined,
   kind?: 'role' | 'shared name',
+  translit = false,
 ): SearchOption {
   const name = labelOf(role, TARKIB);
   const note = FIT_NOTE[fit.fit];
@@ -105,7 +107,7 @@ export function roleOption(
             </span>
           )}
         </span>
-        <Latin text={name} />
+        <Latin text={name} on={translit} />
       </span>
     ),
   };
@@ -194,6 +196,7 @@ export function RoleStep({
   actions: RoleStepActions;
 }) {
   const usage = useRoleUsage();
+  const translit = useSettings((s) => s.transliteration);
   const groups = useMemo(
     () => roleMenu(view, filler, parentId, query, usage),
     [view, filler, parentId, query, usage],
@@ -206,7 +209,7 @@ export function RoleStep({
         {g.ar}
       </span>
     ),
-    options: g.roles.map((choice) => roleOption(choice, current)),
+    options: g.roles.map((choice) => roleOption(choice, current, undefined, translit)),
   }));
 
   return (

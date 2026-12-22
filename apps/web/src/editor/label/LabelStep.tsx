@@ -1,6 +1,7 @@
 import { labelOf, type Part, searchTerms, TARKIB, type View } from '@tarkeeb/core';
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { useSettings } from '../../app/settings.ts';
 import { Button } from '../../ui/Button.tsx';
 import { type SearchGroup, SearchMenu } from '../../ui/SearchMenu.tsx';
 import { partLabelled } from '../vimRuntime.ts';
@@ -33,6 +34,7 @@ export function LabelStep({
   const mixed = step === 'label';
   const optional = mixed || back === 'label';
   const usage = useRoleUsage();
+  const translit = useSettings((s) => s.transliteration);
   const [browse, setBrowse] = useState(false);
   const searching = !!query.trim();
 
@@ -80,6 +82,7 @@ export function LabelStep({
         choice,
         part.role,
         typeNames.has(nameOf(choice.role)) ? 'shared name' : mixed ? 'role' : undefined,
+        translit,
       ),
     ),
   });
@@ -87,7 +90,9 @@ export function LabelStep({
     browse && !searching
       ? families.map((g) => roleGroup(g.id, g.ar, g.roles))
       : [roleGroup('roles', 'الإعراب', roles)];
-  const typeGroup = wordTypeGroup(types.map((c) => typeOption(c, part, roleNames.has(nameOf(c)))));
+  const typeGroup = wordTypeGroup(
+    types.map((c) => typeOption(c, part, roleNames.has(nameOf(c)), translit)),
+  );
   const firstRole = roles[0]?.role;
   const firstType = types[0];
   const typeLeads =
