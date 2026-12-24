@@ -196,7 +196,7 @@ describe('MoreMenu', () => {
     finishCopy();
     await pending;
     expect(props.onMessage).toHaveBeenCalledWith('Copied the text.');
-    choose(/^Diagram/);
+    choose(/^Diagram, light/);
     await Promise.resolve();
     expect(props.onExport).toHaveBeenLastCalledWith('svg');
     expect(props.onMessage).toHaveBeenCalledOnce();

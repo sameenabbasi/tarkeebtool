@@ -132,6 +132,21 @@ describe('browser diagram export', () => {
     expect(root.querySelector('style')?.textContent).toBe('@font-face{font-family:Amiri}');
   });
 
+  it('resolves the colours in the theme asked for, light unless told, and leaves nothing behind', async () => {
+    vi.spyOn(measurements, 'loadMeasure').mockResolvedValue({ ...measure, sentence: () => 64 });
+    vi.spyOn(fonts, 'embeddedAmiriCss').mockResolvedValue('');
+    const worn: (string | undefined)[] = [];
+    const style = document.createElement('div').style;
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el) => {
+      worn.push((el as HTMLElement).dataset.theme);
+      return style;
+    });
+    await exportDiagramSvg(doc, view, {});
+    await exportDiagramSvg(doc, view, {}, 'dark');
+    expect(worn).toEqual(['light', 'dark']);
+    expect(document.querySelector('[data-theme]')).toBeNull();
+  });
+
   it('reports missing text measurement before loading the fonts for embedding', async () => {
     vi.spyOn(measurements, 'loadMeasure').mockResolvedValue(null);
     const embed = vi.spyOn(fonts, 'embeddedAmiriCss').mockResolvedValue('');

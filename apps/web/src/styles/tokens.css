@@ -2,9 +2,10 @@
  * Design tokens — Gold & Parchment (HANDOFF §7). The only place values live.
  * Mirrored in packages/core/src/colour/tokens.ts (a test keeps the colours in sync).
  */
-/* The light set also answers to an element of its own: an export stays light in the dark theme. */
+/* An element can wear a theme of its own (an export picks light or dark), so both sets answer to
+   any [data-theme]; the dark block below, later in the file, wins where it is dark. */
 :root,
-[data-theme="light"] {
+[data-theme] {
   color-scheme: light;
 
   /* gold ramp */
@@ -271,7 +272,7 @@
  * The ramps keep their names and jobs (50 paper … 900 strongest text) with their lightness turned
  * round, so a component never asks which theme is on. Mirrored in core like the light colours.
  */
-:root[data-theme="dark"] {
+[data-theme="dark"] {
   color-scheme: dark;
 
   --gold-50: #222427;

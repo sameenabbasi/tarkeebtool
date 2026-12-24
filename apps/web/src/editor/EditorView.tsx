@@ -403,16 +403,19 @@ export function EditorView(p: EditorViewProps) {
     const name = `sentence-${p.book?.position ?? 1}`;
     if (kind === 'json')
       download(`${name}.json`, `${JSON.stringify(doc, null, 2)}\n`, 'application/json');
-    else if (kind === 'svg')
+    else if (kind === 'svg' || kind === 'svg-dark') {
+      const dark = kind === 'svg-dark';
       download(
-        `${name}.svg`,
-        await exportDiagramSvg(doc, view, {
-          relations: ui.relations,
-          collapsed: ui.collapsed,
-        }),
+        `${name}${dark ? '-dark' : ''}.svg`,
+        await exportDiagramSvg(
+          doc,
+          view,
+          { relations: ui.relations, collapsed: ui.collapsed },
+          dark ? 'dark' : 'light',
+        ),
         'image/svg+xml',
       );
-    else if (kind === 'text')
+    } else if (kind === 'text')
       download(`${name}.txt`, exportText(doc, view, diagramNotes), 'text/plain;charset=utf-8');
     else await navigator.clipboard.writeText(exportText(doc, view, diagramNotes));
   };

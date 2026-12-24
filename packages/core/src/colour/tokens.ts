@@ -71,7 +71,7 @@ export const caseColours: Record<Case, CaseColours> = {
   none: { text: '#3D2C0B', fill: '#FCEFCB', edge: '#AC8218' },
 };
 
-/** The dark theme (`:root[data-theme="dark"]` in tokens.css): the same names and jobs, charcoal.
+/** The dark theme (`[data-theme="dark"]` in tokens.css): the same names and jobs, charcoal.
  * Exports never use it; the contrast and sync tests do. */
 const darkGold = {
   50: '#222427',

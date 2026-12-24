@@ -19,7 +19,7 @@ describe('ExportMenu', () => {
     render(<ExportMenu onExport={vi.fn()} />);
     const button = trigger();
     fireEvent.click(button);
-    const first = item(/^Diagram/);
+    const first = item(/^Diagram, light/);
     const last = item(/^Analysis/);
     expect(document.activeElement).toBe(first);
     fireEvent.keyDown(first, { key: 'ArrowUp' });
@@ -50,7 +50,7 @@ describe('ExportMenu', () => {
     fireEvent.click(button);
     fireEvent.pointerDown(item(/^Copy text/));
     expect(button.getAttribute('aria-expanded')).toBe('true');
-    expect(fireEvent.keyDown(item(/^Diagram/), { key: 'Tab' })).toBe(false);
+    expect(fireEvent.keyDown(item(/^Diagram, light/), { key: 'Tab' })).toBe(false);
     expect(document.activeElement).toBe(button);
     expect(screen.queryByRole('menu')).toBeNull();
     expect(fireEvent.keyDown(button, { key: 'Tab' })).toBe(true);
@@ -70,7 +70,7 @@ describe('ExportMenu', () => {
     );
     const { rerender } = render(editor('visible'));
     fireEvent.click(trigger());
-    const diagram = item(/^Diagram/);
+    const diagram = item(/^Diagram, light/);
     const next = screen.getByRole('button', { name: 'Next sentence' });
     // Navigation hides the editor before the same key bubbles to the menu.
     diagram.addEventListener(
@@ -86,7 +86,8 @@ describe('ExportMenu', () => {
   });
 
   it.each([
-    [/^Diagram/, 'svg', 'Export'],
+    [/^Diagram, light/, 'svg', 'Export'],
+    [/^Diagram, dark/, 'svg-dark', 'Export'],
     [/^Generated text/, 'text', 'Export'],
     [/^Copy text/, 'copy', 'Copied'],
     [/^Analysis/, 'json', 'Export failed: disk full'],

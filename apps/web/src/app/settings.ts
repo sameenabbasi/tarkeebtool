@@ -1,7 +1,12 @@
 import { create } from 'zustand';
-
-export const THEMES = ['light', 'dark', 'system'] as const;
-export type Theme = (typeof THEMES)[number];
+import {
+  readFlag,
+  readTheme,
+  SETTING_KEYS,
+  type SettingName,
+  type Theme,
+  writeSetting,
+} from './settingsStorage.ts';
 
 /** Preferences for this browser, not part of any sentence. Switches are off by default. */
 interface Settings {
@@ -19,45 +24,16 @@ interface Settings {
   set: (patch: Partial<Omit<Settings, 'set'>>) => void;
 }
 
-const SUGGESTIONS = 'tarkeeb.suggestions';
-const GENERATED_TEXT = 'tarkeeb.generated-text';
-const GROUP_COLOURS = 'tarkeeb.group-colours';
-const TRANSLITERATION = 'tarkeeb.transliteration';
-/** Also read by index.html, before the first paint. */
-const THEME = 'tarkeeb.theme';
-
-function read(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-const readFlag = (key: string) => read(key) === 'true';
-const readTheme = () => THEMES.find((t) => t === read(THEME)) ?? 'light';
-
-function write(key: string, value: boolean | Theme | undefined) {
-  if (value === undefined) return;
-  try {
-    localStorage.setItem(key, String(value));
-  } catch {
-    // Without storage, the setting lasts for this visit.
-  }
-}
+const NAMES = Object.keys(SETTING_KEYS) as SettingName[];
 
 export const useSettings = create<Settings>()((set) => ({
-  suggestions: readFlag(SUGGESTIONS),
-  generatedText: readFlag(GENERATED_TEXT),
-  groupColours: readFlag(GROUP_COLOURS),
-  transliteration: readFlag(TRANSLITERATION),
+  suggestions: readFlag('suggestions'),
+  generatedText: readFlag('generatedText'),
+  groupColours: readFlag('groupColours'),
+  transliteration: readFlag('transliteration'),
   theme: readTheme(),
   set: (patch) => {
-    write(SUGGESTIONS, patch.suggestions);
-    write(GENERATED_TEXT, patch.generatedText);
-    write(GROUP_COLOURS, patch.groupColours);
-    write(TRANSLITERATION, patch.transliteration);
-    write(THEME, patch.theme);
+    for (const name of NAMES) writeSetting(name, patch[name]);
     set(patch);
   },
 }));

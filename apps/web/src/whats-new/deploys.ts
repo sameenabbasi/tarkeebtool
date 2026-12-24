@@ -32,7 +32,7 @@ export const DEPLOYS: readonly Deploy[] = [
     changes: [
       {
         kind: 'added',
-        text: 'Settings has a Theme choice: Light, Dark or Match device. Diagrams you export stay light, so they print well.',
+        text: 'Settings has a Theme choice: Light, Dark or Match device. Export has the diagram in both: light prints well, dark suits a dark page.',
       },
     ],
   },

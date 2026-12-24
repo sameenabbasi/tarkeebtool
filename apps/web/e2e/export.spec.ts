@@ -8,14 +8,14 @@ test('Export offers the diagram as SVG and the generated text', async ({ page: p
   await expect(p.getByRole('region', { name: 'Generated text' })).toHaveCount(0);
   await p.getByRole('button', { name: 'Export' }).click();
   const menu = p.getByRole('menu', { name: 'Export' });
-  await expect(menu.getByRole('menuitem')).toHaveCount(4);
+  await expect(menu.getByRole('menuitem')).toHaveCount(5);
   if (process.env.SHOTS) {
     await p.waitForTimeout(400);
     await p.screenshot({ path: `${process.env.SHOTS}/export-menu.png` });
   }
 
   const svgDownload = p.waitForEvent('download');
-  await menu.getByRole('menuitem', { name: /Diagram/ }).click();
+  await menu.getByRole('menuitem', { name: /Diagram, light/ }).click();
   const svgFile = await svgDownload;
   expect(svgFile.suggestedFilename()).toMatch(/\.svg$/);
   const svg = await readFile((await svgFile.path()) as string, 'utf8');

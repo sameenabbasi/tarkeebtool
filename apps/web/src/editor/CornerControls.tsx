@@ -1,7 +1,8 @@
 import { useId } from 'react';
 import { Link } from 'react-router';
 import { signOut, useAccount } from '../app/auth.ts';
-import { type Theme, useSettings } from '../app/settings.ts';
+import { useSettings } from '../app/settings.ts';
+import type { Theme } from '../app/settingsStorage.ts';
 import { Button, buttonClass } from '../ui/Button.tsx';
 import { Switch } from '../ui/Switch.tsx';
 import forms from '../vocab/forms.module.css';

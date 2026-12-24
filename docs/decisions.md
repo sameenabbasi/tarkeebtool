@@ -1951,9 +1951,10 @@ Playwright 1.64 (pinned to nixpkgs) · lucide-react 1 · @floating-ui/react 0.27
 
 ## Dark theme (2026-12-22, issues #16 and #47)
 
-- **One dark block in `tokens.css`** (`:root[data-theme="dark"]`) — the ramps keep their names and jobs with the lightness turned round, so no component asks which theme is on. Mirrored as `dark` in core `colour/tokens.ts`; the contrast and sync tests run over both themes.
+- **One dark block in `tokens.css`** (`[data-theme="dark"]`) — the ramps keep their names and jobs with the lightness turned round, so no component asks which theme is on. Mirrored as `dark` in core `colour/tokens.ts`; the contrast and sync tests run over both themes.
 - **Charcoal, with muted gold only on the primary button and progress** (user) — elsewhere gold sat too close to the case colours. New tokens: `--primary-fill`, `--primary-text`, `--progress-fill`.
 - **Light, Dark or Match device; Light by default** — no learner's screen changes until they choose. Kept in the browser, like the other settings.
 - **`index.html` sets the theme before the first paint** — otherwise a dark page flashes gold while the app loads.
 - **The construction colours have lighter dark versions** (`--group-1…6`) — same hues, so a construction keeps its colour family; each is at least 3:1 on the dark paper.
-- **Exported files stay light** — they are for paper and other pages.
+- **A diagram exports in light or dark, whichever the learner picks** (user) — Export lists both whatever the theme on screen: light prints well, dark suits a dark page. The Grammar map's download stays light.
+- **One file names, reads and writes the stored settings** (`app/settingsStorage.ts`) — `vite.config.ts` gives `index.html` the theme's key from it, so the two cannot drift apart.

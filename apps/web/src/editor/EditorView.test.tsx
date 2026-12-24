@@ -688,12 +688,17 @@ describe('EditorView: exports', () => {
       'text/plain;charset=utf-8',
     );
     click(/^Collapse group مركب إضافي/);
-    await save(/^Diagram/);
-    expect(download).toHaveBeenCalledWith(
-      'sentence-2.svg',
-      expect.stringContaining('كِتَابَ النَّحْوِ'),
-      'image/svg+xml',
-    );
+    for (const [name, file] of [
+      [/^Diagram, light/, 'sentence-2.svg'],
+      [/^Diagram, dark/, 'sentence-2-dark.svg'],
+    ] as const) {
+      await save(name);
+      expect(download).toHaveBeenLastCalledWith(
+        file,
+        expect.stringContaining('كِتَابَ النَّحْوِ'),
+        'image/svg+xml',
+      );
+    }
   });
 
   it('replaces a copy toast with an export failure and clears it after the hold', async () => {

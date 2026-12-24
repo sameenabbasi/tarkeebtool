@@ -7,8 +7,9 @@
     <title>Tarkeeb</title>
     <script>
       // The chosen theme before the first paint; src/app/theme.ts keeps it in step from there.
+      // vite.config.ts fills in the key from src/app/settingsStorage.ts.
       try {
-        const theme = localStorage.getItem('tarkeeb.theme');
+        const theme = localStorage.getItem('%THEME_KEY%');
         const dark =
           theme === 'dark' ||
           (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);

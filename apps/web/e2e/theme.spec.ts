@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
+import { SETTING_KEYS } from '../src/app/settingsStorage.ts';
 
 const html = (p: Page) => p.locator('html');
 const choose = async (p: Page, name: string) => {
@@ -32,13 +33,26 @@ test('Match device follows the device as it changes', async ({ page: p }) => {
   await expect(html(p)).toHaveAttribute('data-theme', 'dark');
 });
 
-test('a diagram exported in the dark theme keeps the light colours', async ({ page: p }) => {
+test('a diagram exports in light or dark, whatever the theme on screen', async ({ page: p }) => {
   await p.goto('/preview/examples/ex01');
-  await choose(p, 'Dark');
-  await p.getByRole('button', { name: 'Export' }).click();
-  const download = p.waitForEvent('download');
-  await p.getByRole('menuitem', { name: /Diagram/ }).click();
-  const svg = await readFile((await (await download).path()) as string, 'utf8');
-  expect(svg).toContain('fill="#fff9eb"');
-  expect(svg).not.toContain('#222427');
+  const save = async (name: string) => {
+    await p.getByRole('button', { name: 'Export' }).click();
+    const download = p.waitForEvent('download');
+    await p.getByRole('menuitem', { name }).click();
+    return readFile((await (await download).path()) as string, 'utf8');
+  };
+  for (const screen of ['Light', 'Dark']) {
+    await choose(p, screen);
+    const light = await save('Diagram, light');
+    expect(light).toContain('fill="#fff9eb"');
+    expect(light).not.toContain('#222427');
+    const dark = await save('Diagram, dark');
+    expect(dark).toContain('fill="#222427"');
+    expect(dark).not.toContain('#fff9eb');
+  }
+});
+
+test('the page reads the stored theme before the app loads', async ({ page: p }) => {
+  const html = await (await p.request.get('/')).text();
+  expect(html).toContain(`localStorage.getItem('${SETTING_KEYS.theme}')`);
 });

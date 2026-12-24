@@ -4,16 +4,17 @@ import { Icon } from '../ui/Icon.tsx';
 import { DUR, usePresence, useReducedMotion } from '../ui/motion.ts';
 import styles from './ExportMenu.module.css';
 
-export type ExportKind = 'json' | 'svg' | 'text' | 'copy';
+export type ExportKind = 'json' | 'svg' | 'svg-dark' | 'text' | 'copy';
 
 export const EXPORTS: { id: ExportKind; label: string; hint: string }[] = [
-  { id: 'svg', label: 'Diagram', hint: 'SVG image' },
+  { id: 'svg', label: 'Diagram, light', hint: 'SVG image' },
+  { id: 'svg-dark', label: 'Diagram, dark', hint: 'SVG image' },
   { id: 'text', label: 'Generated text', hint: ".txt, i'rab and tarkib" },
   { id: 'copy', label: 'Copy text', hint: 'to the clipboard' },
   { id: 'json', label: 'Analysis', hint: 'spec JSON' },
 ];
 
-/** Export ▾ in the card header: diagram, generated text (file or clipboard), analysis JSON. Focus
+/** Export ▾ in the card header: diagram (light or dark), generated text (file or clipboard), analysis JSON. Focus
  * goes to the first item when it opens; ↑ ↓ move; Esc or Tab close it and focus goes back to the
  * button; with focus inside, no editor shortcut fires (role="menu"). */
 export function ExportMenu({

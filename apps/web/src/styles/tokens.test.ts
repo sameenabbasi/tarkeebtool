@@ -15,7 +15,7 @@ import { GROUP_COLOURS } from '../render/constructionColours.ts';
 
 // Vitest stubs CSS imports, so read the file itself (tests run from apps/web).
 const css = readFileSync(resolve(process.cwd(), 'src/styles/tokens.css'), 'utf8');
-const [lightCss, darkCss] = css.split(':root[data-theme="dark"] {') as [string, string];
+const [lightCss, darkCss] = css.split('\n[data-theme="dark"] {') as [string, string];
 const find = (block: string, name: string) =>
   new RegExp(`--${name}:\\s*([^;]+);`).exec(block)?.[1]?.trim().toUpperCase();
 
